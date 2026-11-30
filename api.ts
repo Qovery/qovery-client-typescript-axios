@@ -25611,7 +25611,7 @@ export interface OrganizationWebhookCreateRequest {
      */
     'target_url': string;
     /**
-     * Make sure you receive a payload to sign the Qovery request with your secret. Qovery will add a HTTP header `Qovery-Signature: <Your Secret>` to every webhook requests sent to your target URL. 
+     * Make sure you receive a payload to sign the Qovery request with your secret. Qovery will add a HTTP header `Qovery-Signature: <Your Secret>` to every webhook requests sent to your target URL. When editing a webhook, send `SECRET_VALUE_UNCHANGED` to keep the existing secret. Only accepted when `target_url` and `kind` are unchanged. Not accepted when creating a webhook. 
      * @type {string}
      * @memberof OrganizationWebhookCreateRequest
      */
