@@ -2236,7 +2236,7 @@ export type AnnotationsGroupAssociatedItemType = typeof AnnotationsGroupAssociat
 
 
 /**
- * 
+ * `source` says where the application image comes from. `git_repository`, `build_mode`, `dockerfile_path`, `docker_target_build_stage` and `build_settings` are returned only for an application with a Git repository source. 
  * @export
  * @interface Application
  */
@@ -2283,6 +2283,12 @@ export interface Application {
      * @memberof Application
      */
     'git_repository'?: ApplicationGitRepository;
+    /**
+     * 
+     * @type {ContainerSourceResponse}
+     * @memberof Application
+     */
+    'source'?: ContainerSourceResponse;
     /**
      * 
      * @type {BuildSettings}
@@ -2857,7 +2863,7 @@ export interface ApplicationDeploymentRestrictionResponseList {
     'results'?: Array<ApplicationDeploymentRestriction>;
 }
 /**
- * 
+ * `source` switches the application between an image and a Git repository; the flat fields never do. See `source` for the rules. 
  * @export
  * @interface ApplicationEditRequest
  */
@@ -2886,6 +2892,12 @@ export interface ApplicationEditRequest {
      * @memberof ApplicationEditRequest
      */
     'git_repository'?: ApplicationGitRepositoryRequest;
+    /**
+     * 
+     * @type {ContainerSourceRequest}
+     * @memberof ApplicationEditRequest
+     */
+    'source'?: ContainerSourceRequest;
     /**
      * 
      * @type {BuildModeEnum}
@@ -2965,7 +2977,7 @@ export interface ApplicationEditRequest {
      */
     'entrypoint'?: string;
     /**
-     * Specify if the application will be automatically updated after receiving a new commit.
+     * Specify if the application will be automatically updated after receiving a new commit. With an image source, `true` returns 400, unless it equals the stored value: see `source`. 
      * @type {boolean}
      * @memberof ApplicationEditRequest
      */
@@ -3174,7 +3186,7 @@ export interface ApplicationNetworkRequest {
     'sticky_session'?: boolean;
 }
 /**
- * 
+ * Send either `git_repository` or `source`: neither, or both, returns 400. See `source` for the rules. 
  * @export
  * @interface ApplicationRequest
  */
@@ -3208,7 +3220,13 @@ export interface ApplicationRequest {
      * @type {ApplicationGitRepositoryRequest}
      * @memberof ApplicationRequest
      */
-    'git_repository': ApplicationGitRepositoryRequest;
+    'git_repository'?: ApplicationGitRepositoryRequest;
+    /**
+     * 
+     * @type {ContainerSourceRequest}
+     * @memberof ApplicationRequest
+     */
+    'source'?: ContainerSourceRequest;
     /**
      * 
      * @type {BuildModeEnum}
@@ -3282,7 +3300,7 @@ export interface ApplicationRequest {
      */
     'entrypoint'?: string;
     /**
-     * Specify if the application will be automatically updated after receiving a new commit.
+     * Specify if the application will be automatically updated after receiving a new commit. With an image source, `true` returns 400, unless it equals the stored value: see `source`. 
      * @type {boolean}
      * @memberof ApplicationRequest
      */
@@ -10992,7 +11010,7 @@ export interface ContainerDeployRequest {
     'git_commit_id'?: string | null;
 }
 /**
- * The Git repository and the Dockerfile that Qovery builds into the container image. `owner` and `name` are not needed: the repository is read from `url`. They are still accepted, and ignored. 
+ * The Git repository and the Dockerfile that Qovery builds into the service image. `owner` and `name` are not needed: the repository is read from `url`. They are still accepted, and ignored. 
  * @export
  * @interface ContainerGitRepositorySourceRequest
  */
@@ -11043,7 +11061,7 @@ export interface ContainerGitRepositorySourceRequest {
 
 
 /**
- * The Git repository and the Dockerfile that Qovery builds into the container image.
+ * The Git repository and the Dockerfile that Qovery builds into the service image.
  * @export
  * @interface ContainerGitRepositorySourceResponse
  */
@@ -12093,7 +12111,7 @@ export interface ContainerSource {
 }
 /**
  * @type ContainerSourceRequest
- * Where the container image comes from. Send exactly one of `image` or `git_repository`; both, or neither, returns 400. A `null` `image` or `git_repository` counts as not sent. - `image`: an image from a container registry, like the flat `registry_id`, `image_name` and `tag` fields. - `git_repository`: a Git repository with a Dockerfile. Qovery builds the image from the deployed commit. Accepted on create (`POST /environment/{environmentId}/container`) and on update (`PUT /container/{containerId}`). Building from Git needs Qovery engine v1.417.0 or later on the cluster: on an older engine, the deployment fails.  Switching the source keeps the same container: its id, Kubernetes names, volumes and built-in variables. The switch does not deploy; the next deployment uses the new source.  A container with a Git repository source has three more built-in variables. `<ID>` is the identifier its other built-in variables use, as in `QOVERY_CONTAINER_<ID>_HOST_INTERNAL`: - `QOVERY_CONTAINER_<ID>_GIT_COMMIT_ID`: the deployed commit; - `QOVERY_CONTAINER_<ID>_GIT_BRANCH`: the branch configured on the source; - `QOVERY_CONTAINER_<ID>_GIT_REPOSITORY_URL`: the repository URL, without credentials, query or fragment.  They are added when missing, when the container is created from, or switched to, a Git repository. A switch back to an image keeps them, with empty values.  Rules: - On update (`PUT /container/{containerId}`), `source` is ignored when it repeats the stored source, and the flat `registry_id`, `image_name` and `tag` fields are ignored when every one sent equals the image the container runs (the `registry.id`, `image_name` and `tag` that GET returns). A body built from the GET response is accepted as is; only the side the client changed is applied. - On update, `source` and the flat fields both asking for a change returns 400, unless both name the same image. This includes a `source.git_repository` change sent with changed flat fields. On create, sending `source` together with the flat fields still returns 400. - On update of a container with an image source, `source.image.registry_id` may be omitted: the stored registry is kept. Switching a container with a Git repository source back to an image, and create, require it. - When `source` is not sent, the stored source is kept. Flat fields never switch the source. - On a container with a Git repository source, flat fields equal to the `registry.id`, `image_name` and `tag` that GET returns are accepted and change nothing; different values return 400 unless `source.image` asks for the same image. A deployment that finishes between the GET and the PUT changes these values: get the container again and retry. Send `source.image` to switch back to an image. - `auto_deploy` and `auto_preview` are accepted with a `git_repository` source. When not sent, they are set to false on a create from, or a switch to, `git_repository`, and keep their stored values on an update that keeps `git_repository`. A switch from `git_repository` to an image without `auto_preview` sets it to false. - With `auto_deploy` true, a push to the source branch deploys the container: anyone who can push to that branch can deploy it. Deployment restrictions (`/service/{serviceId}/deploymentRestriction`) limit which changed paths trigger it. - With `auto_preview` true, a pull request starts a preview environment that builds the pull request\'s code, pull requests from forks included, and runs it with the environment\'s variables and secrets. Later pushes to the pull request redeploy the preview\'s copy of the container only when that copy has `auto_deploy` true, as for applications. 
+ * Where the image of a container or an application comes from. Send exactly one of `image` or `git_repository`; both, or neither, returns 400. A `null` `image` or `git_repository` counts as not sent. - `image`: an image from a container registry. For a container, like the flat `registry_id`, `image_name` and `tag` fields. - `git_repository`: a Git repository with a Dockerfile. Qovery builds the image from the deployed commit. For a container, accepted on create (`POST /environment/{environmentId}/container`) and on update (`PUT /container/{containerId}`); building a container from Git needs Qovery engine v1.417.0 or later on the cluster: on an older engine, the deployment fails.  Switching the source keeps the same service, of the same kind: its id, Kubernetes names, volumes and built-in variables. The switch does not deploy; the next deployment uses the new source.  A container with a Git repository source has three more built-in variables. `<ID>` is the identifier its other built-in variables use, as in `QOVERY_CONTAINER_<ID>_HOST_INTERNAL`: - `QOVERY_CONTAINER_<ID>_GIT_COMMIT_ID`: the deployed commit; - `QOVERY_CONTAINER_<ID>_GIT_BRANCH`: the branch configured on the source; - `QOVERY_CONTAINER_<ID>_GIT_REPOSITORY_URL`: the repository URL, without credentials, query or fragment.  They are added when missing, when the container is created from, or switched to, a Git repository. A switch back to an image keeps them, with empty values.  Rules for a container: - On update (`PUT /container/{containerId}`), `source` is ignored when it repeats the stored source, and the flat `registry_id`, `image_name` and `tag` fields are ignored when every one sent equals the image the container runs (the `registry.id`, `image_name` and `tag` that GET returns). A body built from the GET response is accepted as is; only the side the client changed is applied. - On update, `source` and the flat fields both asking for a change returns 400, unless both name the same image. This includes a `source.git_repository` change sent with changed flat fields. On create, sending `source` together with the flat fields still returns 400. - On update of a container with an image source, `source.image.registry_id` may be omitted: the stored registry is kept. Switching a container with a Git repository source back to an image, and create, require it. - When `source` is not sent, the stored source is kept. Flat fields never switch the source. - On a container with a Git repository source, flat fields equal to the `registry.id`, `image_name` and `tag` that GET returns are accepted and change nothing; different values return 400 unless `source.image` asks for the same image. A deployment that finishes between the GET and the PUT changes these values: get the container again and retry. Send `source.image` to switch back to an image. - `auto_deploy` and `auto_preview` are accepted with a `git_repository` source. When not sent, they are set to false on a create from, or a switch to, `git_repository`, and keep their stored values on an update that keeps `git_repository`. A switch from `git_repository` to an image without `auto_preview` sets it to false. - With `auto_deploy` true, a push to the source branch deploys the container: anyone who can push to that branch can deploy it. Deployment restrictions (`/service/{serviceId}/deploymentRestriction`) limit which changed paths trigger it. - With `auto_preview` true, a pull request starts a preview environment that builds the pull request\'s code, pull requests from forks included, and runs it with the environment\'s variables and secrets. Later pushes to the pull request redeploy the preview\'s copy of the container only when that copy has `auto_deploy` true, as for applications.  Rules for an application: - Accepted on create (`POST /environment/{environmentId}/application`) and on update (`PUT /application/{applicationId}`). On create, send either `source` or the flat `git_repository`: neither, or both, returns 400. - `source.image` makes the application run that image as is: Qovery builds nothing. `source.git_repository` builds it from Git with its Dockerfile, as the flat `git_repository`, `dockerfile_path` and `docker_target_build_stage` fields with `build_mode` `DOCKER` do. - `source.image.registry_id` must name a container registry of the application\'s organization. A registry of another organization returns 404, without its name. - An image source needs a Qovery engine that supports it. When the cluster runs its own Qovery engine and that engine is older than the minimum version Qovery requires for image sources, creating an application with an image source, switching one to it, or cloning one returns 400 asking to update the engine. - On update, when `source` is not sent, the stored source is kept, and `source` is ignored when it repeats the stored source. On an application with an image source, `source.image.registry_id` may be omitted: the stored registry is kept. Flat fields never switch the source. A body built from the GET response is accepted as is, with either source. - When the application keeps an image source, or `source.image` is sent, the flat `git_repository`, `dockerfile_path`, `docker_target_build_stage` or `build_settings` returns 400 naming `source`, and `build_mode` is ignored. A `null` value counts as not sent. - On update, when the application keeps, or switches to, a Git repository source, the flat `git_repository`, `build_mode`, `dockerfile_path`, `docker_target_build_stage` and `build_settings` are accepted. `source` and the flat fields both asking for a change returns 400, unless both name the same repository and Dockerfile. On create, `build_settings` is accepted with `source.git_repository`, as for containers. - A switch never turns a trigger on by itself. When left out, `auto_preview` is set to false on any switch, and `auto_deploy` is set to false on a switch to `git_repository`. On a switch, a flag sent equal to its stored value counts as left out, so a body built from the GET response turns nothing on. A different value sent with the switch is applied: `auto_preview: true`, or `auto_deploy: true` on a switch to `git_repository`. - With an image source, `auto_deploy` is stored as false: nothing redeploys the application on a new tag. Sending `auto_deploy: true` with an image source returns 400 naming `auto_deploy`, on create and on update, before any registry or Git call. A value equal to the stored one counts as left out. - `/organization/{organizationId}/container/deploy` does not redeploy applications. `/organization/{organizationId}/container/preview` clones the environments its containers select; in each clone, an application with an image source running the pushed `image_name` gets the new tag, as a container does. - A switch to an image deletes the Git repository link and the build settings. `QOVERY_APPLICATION_<ID>_GIT_COMMIT_ID` and `QOVERY_APPLICATION_<ID>_GIT_BRANCH` exist on either source, with empty values on an image source. - Deploy an application with an image source by tag: `image_tag` in `POST /application/{applicationId}/deploy` or in `POST /environment/{environmentId}/service/deploy`. 
  * @export
  */
 export type ContainerSourceRequest = ContainerSourceRequestOneOf | ContainerSourceRequestOneOf1;
@@ -12151,7 +12169,7 @@ export interface ContainerSourceRequestOneOfImage {
 }
 /**
  * @type ContainerSourceResponse
- * Where the container image comes from: - `image`: an image from a container registry; - `git_repository`: a Git repository with a Dockerfile, that Qovery builds.  Only the key of the current source is returned. The other key is omitted, never sent as `null`.  Always returned by API servers that support container sources; absent on older servers. 
+ * Where the image of a container or an application comes from: - `image`: an image from a container registry; - `git_repository`: a Git repository with a Dockerfile, that Qovery builds.  Only the key of the current source is returned. The other key is omitted, never sent as `null`.  Always returned by API servers that support sources for that kind of service; absent on older servers. 
  * @export
  */
 export type ContainerSourceResponse = ContainerSourceResponseOneOf | ContainerSourceResponseOneOf1;
@@ -13759,11 +13777,17 @@ export interface DeployAllRequestApplicationsInner {
      */
     'application_id': string;
     /**
-     * Commit ID to deploy. Can be empty only if the service has been already deployed (in this case the service version won\'t be changed)
+     * Commit ID to deploy. Can be empty only if the service has been already deployed (in this case the service version won\'t be changed). Ignored for an application with an image source. An empty value counts as not sent. 
      * @type {string}
      * @memberof DeployAllRequestApplicationsInner
      */
     'git_commit_id'?: string;
+    /**
+     * Image tag to deploy, for an application with an image source. When not sent, the stored tag is deployed. Sending it for an application with a Git repository source returns 400. An empty value counts as not sent. 
+     * @type {string}
+     * @memberof DeployAllRequestApplicationsInner
+     */
+    'image_tag'?: string;
 }
 /**
  * 
@@ -13853,11 +13877,17 @@ export interface DeployAllRequestJobsInner {
  */
 export interface DeployRequest {
     /**
-     * Commit ID to deploy
+     * Commit ID to deploy, for an application with a Git repository source. When not sent, the stored commit is deployed. Sending it for an application with an image source returns 400. An empty value counts as not sent. 
      * @type {string}
      * @memberof DeployRequest
      */
-    'git_commit_id': string;
+    'git_commit_id'?: string;
+    /**
+     * Image tag to deploy, for an application with an image source. When not sent, the stored tag is deployed. Sending it for an application with a Git repository source returns 400. An empty value counts as not sent. 
+     * @type {string}
+     * @memberof DeployRequest
+     */
+    'image_tag'?: string;
 }
 /**
  * 
@@ -36052,7 +36082,7 @@ export class AlertRulesApi extends BaseAPI {
 export const ApplicationActionsApiAxiosParamCreator = function (configuration?: Configuration) {
     return {
         /**
-         * You must provide a git commit id
+         * - For an application with a Git repository source, send `git_commit_id` to deploy another commit; when not sent, the stored commit is deployed. - For an application with an image source, send `image_tag` to deploy another tag; when not sent, the stored tag is deployed. 
          * @summary Deploy application
          * @param {string} applicationId Application ID
          * @param {DeployRequest} [deployRequest] 
@@ -36275,7 +36305,7 @@ export const ApplicationActionsApiFp = function(configuration?: Configuration) {
     const localVarAxiosParamCreator = ApplicationActionsApiAxiosParamCreator(configuration)
     return {
         /**
-         * You must provide a git commit id
+         * - For an application with a Git repository source, send `git_commit_id` to deploy another commit; when not sent, the stored commit is deployed. - For an application with an image source, send `image_tag` to deploy another tag; when not sent, the stored tag is deployed. 
          * @summary Deploy application
          * @param {string} applicationId Application ID
          * @param {DeployRequest} [deployRequest] 
@@ -36352,7 +36382,7 @@ export const ApplicationActionsApiFactory = function (configuration?: Configurat
     const localVarFp = ApplicationActionsApiFp(configuration)
     return {
         /**
-         * You must provide a git commit id
+         * - For an application with a Git repository source, send `git_commit_id` to deploy another commit; when not sent, the stored commit is deployed. - For an application with an image source, send `image_tag` to deploy another tag; when not sent, the stored tag is deployed. 
          * @summary Deploy application
          * @param {string} applicationId Application ID
          * @param {DeployRequest} [deployRequest] 
@@ -36414,7 +36444,7 @@ export const ApplicationActionsApiFactory = function (configuration?: Configurat
  */
 export class ApplicationActionsApi extends BaseAPI {
     /**
-     * You must provide a git commit id
+     * - For an application with a Git repository source, send `git_commit_id` to deploy another commit; when not sent, the stored commit is deployed. - For an application with an image source, send `image_tag` to deploy another tag; when not sent, the stored tag is deployed. 
      * @summary Deploy application
      * @param {string} applicationId Application ID
      * @param {DeployRequest} [deployRequest] 
