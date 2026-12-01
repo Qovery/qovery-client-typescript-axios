@@ -23198,17 +23198,23 @@ export interface Member {
      */
     'role'?: InviteMemberRoleEnum;
     /**
-     * the role linked to the user
+     * the role linked to the user. It is the name of the first of `roles`, kept for clients that know a single role per member
      * @type {string}
      * @memberof Member
      */
     'role_name'?: string;
     /**
-     * 
+     * the id of the role linked to the user. It is the id of the first of `roles`, kept for clients that know a single role per member
      * @type {string}
      * @memberof Member
      */
     'role_id'?: string;
+    /**
+     * Every role of the member in the organization, the first one first. The organization owner is listed with the owner role alone.
+     * @type {Array<MemberRole>}
+     * @memberof Member
+     */
+    'roles'?: Array<MemberRole>;
 }
 
 
@@ -23247,6 +23253,25 @@ export interface MemberResponseList {
 /**
  * 
  * @export
+ * @interface MemberRole
+ */
+export interface MemberRole {
+    /**
+     * 
+     * @type {string}
+     * @memberof MemberRole
+     */
+    'id': string;
+    /**
+     * the name of the role, a default role such as `Admin` or the name of a custom role
+     * @type {string}
+     * @memberof MemberRole
+     */
+    'name': string;
+}
+/**
+ * 
+ * @export
  * @interface MemberRoleUpdateRequest
  */
 export interface MemberRoleUpdateRequest {
@@ -23257,11 +23282,18 @@ export interface MemberRoleUpdateRequest {
      */
     'user_id': string;
     /**
-     * 
+     * Deprecated, use `role_ids`. Gives the member this single role, as `role_ids` does with one item. Send exactly one of `role_id` and `role_ids`.
      * @type {string}
      * @memberof MemberRoleUpdateRequest
+     * @deprecated
      */
-    'role_id': string;
+    'role_id'?: string;
+    /**
+     * The roles the member holds in the organization from now on. They replace every role the member had. Send exactly one of `role_id` and `role_ids`: sending both or none is a 400. Between 1 and 10 roles, each at most once, an unknown role is a 404. The organization owner cannot be given roles: that is a 400.
+     * @type {Set<string>}
+     * @memberof MemberRoleUpdateRequest
+     */
+    'role_ids'?: Set<string>;
 }
 /**
  * 
@@ -72361,7 +72393,7 @@ export const MembersApiAxiosParamCreator = function (configuration?: Configurati
             };
         },
         /**
-         * Edit an organization member role
+         * Set the roles of a member of the organization with `role_ids`. The list replaces every role the member had in the organization. The organization owner cannot be given roles: ownership only changes through the transfer of ownership endpoint. The rules of the body (exactly one of `role_id` and `role_ids`, number of roles, unknown roles) are described on `MemberRoleUpdateRequest`.
          * @summary Edit an organization member role
          * @param {string} organizationId Organization ID
          * @param {MemberRoleUpdateRequest} [memberRoleUpdateRequest] 
@@ -72706,7 +72738,7 @@ export const MembersApiFp = function(configuration?: Configuration) {
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
-         * Edit an organization member role
+         * Set the roles of a member of the organization with `role_ids`. The list replaces every role the member had in the organization. The organization owner cannot be given roles: ownership only changes through the transfer of ownership endpoint. The rules of the body (exactly one of `role_id` and `role_ids`, number of roles, unknown roles) are described on `MemberRoleUpdateRequest`.
          * @summary Edit an organization member role
          * @param {string} organizationId Organization ID
          * @param {MemberRoleUpdateRequest} [memberRoleUpdateRequest] 
@@ -72834,7 +72866,7 @@ export const MembersApiFactory = function (configuration?: Configuration, basePa
             return localVarFp.deleteMember(organizationId, deleteMemberRequest, options).then((request) => request(axios, basePath));
         },
         /**
-         * Edit an organization member role
+         * Set the roles of a member of the organization with `role_ids`. The list replaces every role the member had in the organization. The organization owner cannot be given roles: ownership only changes through the transfer of ownership endpoint. The rules of the body (exactly one of `role_id` and `role_ids`, number of roles, unknown roles) are described on `MemberRoleUpdateRequest`.
          * @summary Edit an organization member role
          * @param {string} organizationId Organization ID
          * @param {MemberRoleUpdateRequest} [memberRoleUpdateRequest] 
@@ -72945,7 +72977,7 @@ export class MembersApi extends BaseAPI {
     }
 
     /**
-     * Edit an organization member role
+     * Set the roles of a member of the organization with `role_ids`. The list replaces every role the member had in the organization. The organization owner cannot be given roles: ownership only changes through the transfer of ownership endpoint. The rules of the body (exactly one of `role_id` and `role_ids`, number of roles, unknown roles) are described on `MemberRoleUpdateRequest`.
      * @summary Edit an organization member role
      * @param {string} organizationId Organization ID
      * @param {MemberRoleUpdateRequest} [memberRoleUpdateRequest] 
