@@ -27954,6 +27954,214 @@ export interface RoutingCapabilitiesResponse {
     'can_share': boolean;
 }
 /**
+ * Why the environment cannot move to `PER_HOSTNAME_LISTENER_SET` now. * `BETA_FEATURE_NOT_ENABLED`: the organization is not enabled for the beta. Ask Qovery support. * `ALREADY_MIGRATED`: the environment already uses `PER_HOSTNAME_LISTENER_SET`. * `CLUSTER_WITHOUT_GATEWAY_API`: the cluster does not deploy and use the Gateway API. * `CLUSTER_NOT_READY`: the cluster is not ready for a deployment. * `ENVIRONMENT_STOPPED`: the environment is stopped, uninstalled or deleted. Start it first. * `DEPLOYMENT_IN_PROGRESS`: a deployment is queued or running. * `PUBLIC_REGEX_HTTP_PATH`: a public HTTP port uses a regex path. The environment router matches path prefixes only. * `SEVERAL_PUBLIC_PORTS_NOT_SUPPORTED_YET`: a service has more than one public port. * `EXPOSED_HELM_NOT_SUPPORTED_YET`: a Helm service has a public port. * `PUBLIC_PORT_NOT_DEFAULT_NOT_SUPPORTED_YET`: a service with a public HTTP or gRPC port has a private port marked as default. Make the public port the default one. A service with no default port is not blocked: the deploy marks its public port as default.  The `NOT_SUPPORTED_YET` values are no longer returned once support widens. More values may be added: treat an unknown value as a blocker. 
+ * @export
+ * @enum {string}
+ */
+
+export const RoutingModeMigrationBlocker = {
+    BETA_FEATURE_NOT_ENABLED: 'BETA_FEATURE_NOT_ENABLED',
+    ALREADY_MIGRATED: 'ALREADY_MIGRATED',
+    CLUSTER_WITHOUT_GATEWAY_API: 'CLUSTER_WITHOUT_GATEWAY_API',
+    CLUSTER_NOT_READY: 'CLUSTER_NOT_READY',
+    ENVIRONMENT_STOPPED: 'ENVIRONMENT_STOPPED',
+    DEPLOYMENT_IN_PROGRESS: 'DEPLOYMENT_IN_PROGRESS',
+    PUBLIC_REGEX_HTTP_PATH: 'PUBLIC_REGEX_HTTP_PATH',
+    SEVERAL_PUBLIC_PORTS_NOT_SUPPORTED_YET: 'SEVERAL_PUBLIC_PORTS_NOT_SUPPORTED_YET',
+    EXPOSED_HELM_NOT_SUPPORTED_YET: 'EXPOSED_HELM_NOT_SUPPORTED_YET',
+    PUBLIC_PORT_NOT_DEFAULT_NOT_SUPPORTED_YET: 'PUBLIC_PORT_NOT_DEFAULT_NOT_SUPPORTED_YET'
+} as const;
+
+export type RoutingModeMigrationBlocker = typeof RoutingModeMigrationBlocker[keyof typeof RoutingModeMigrationBlocker];
+
+
+/**
+ * A problem detail (RFC 9457).
+ * @export
+ * @interface RoutingModeMigrationProblemResponse
+ */
+export interface RoutingModeMigrationProblemResponse {
+    /**
+     * 
+     * @type {string}
+     * @memberof RoutingModeMigrationProblemResponse
+     */
+    'type'?: string;
+    /**
+     * 
+     * @type {string}
+     * @memberof RoutingModeMigrationProblemResponse
+     */
+    'title': string;
+    /**
+     * 
+     * @type {number}
+     * @memberof RoutingModeMigrationProblemResponse
+     */
+    'status': number;
+    /**
+     * Why the request failed. On a 409 for blockers, lists them.
+     * @type {string}
+     * @memberof RoutingModeMigrationProblemResponse
+     */
+    'detail': string;
+    /**
+     * The request path.
+     * @type {string}
+     * @memberof RoutingModeMigrationProblemResponse
+     */
+    'instance'?: string;
+}
+/**
+ * What the routing mode migration changes, or would change on a dry run.
+ * @export
+ * @interface RoutingModeMigrationResponse
+ */
+export interface RoutingModeMigrationResponse {
+    /**
+     * `true` when nothing was changed. `false` when the migration is committed and its deploy is queued.
+     * @type {boolean}
+     * @memberof RoutingModeMigrationResponse
+     */
+    'dry_run': boolean;
+    /**
+     * Why the migration cannot run now. The migration runs only when this is empty. Always empty when `dry_run` is `false`.
+     * @type {Array<RoutingModeMigrationBlocker>}
+     * @memberof RoutingModeMigrationResponse
+     */
+    'blockers': Array<RoutingModeMigrationBlocker>;
+    /**
+     * The services with a public HTTP or gRPC port, which move to the environment router. Sorted by `service_id`.
+     * @type {Array<RoutingModeMigrationServiceChange>}
+     * @memberof RoutingModeMigrationResponse
+     */
+    'services': Array<RoutingModeMigrationServiceChange>;
+    /**
+     * The services with a router but no public HTTP or gRPC port. They do not join the environment router and lose their host variables. Sorted by `service_id`.
+     * @type {Array<RoutingModeMigrationUnroutedService>}
+     * @memberof RoutingModeMigrationResponse
+     */
+    'unrouted_services': Array<RoutingModeMigrationUnroutedService>;
+    /**
+     * IDs of the services not up to date (out of date or never deployed). The migration redeploys the whole environment, so their pending changes are deployed with it. Services skipped from deployment are left out. Sorted.
+     * @type {Array<string>}
+     * @memberof RoutingModeMigrationResponse
+     */
+    'services_with_pending_changes': Array<string>;
+}
+/**
+ * The Qovery hostname a service gets, and the ones it keeps serving.
+ * @export
+ * @interface RoutingModeMigrationServiceChange
+ */
+export interface RoutingModeMigrationServiceChange {
+    /**
+     * 
+     * @type {string}
+     * @memberof RoutingModeMigrationServiceChange
+     */
+    'service_id': string;
+    /**
+     * 
+     * @type {RoutingModeMigrationServiceType}
+     * @memberof RoutingModeMigrationServiceChange
+     */
+    'service_type': RoutingModeMigrationServiceType;
+    /**
+     * Current Qovery hostname of the service\'s default port. Kept served until the service is deleted.
+     * @type {string}
+     * @memberof RoutingModeMigrationServiceChange
+     */
+    'legacy_hostname': string;
+    /**
+     * Every current Qovery hostname of the service, kept served until the service is deleted. `legacy_hostname` first, then one `<portName>-<legacy_hostname>` per public HTTP or gRPC port. Computed from the saved port configuration: a port renamed since the last deploy is listed under its new name, and the alias of its old name is not kept. 
+     * @type {Array<string>}
+     * @memberof RoutingModeMigrationServiceChange
+     */
+    'legacy_hostnames': Array<string>;
+    /**
+     * The Qovery hostname the environment router serves for the service.
+     * @type {string}
+     * @memberof RoutingModeMigrationServiceChange
+     */
+    'new_hostname': string;
+    /**
+     * The service\'s `HOST_EXTERNAL` and `HOSTS_EXTERNAL` variables, moved to the new hostname.
+     * @type {Array<RoutingModeMigrationVariableChange>}
+     * @memberof RoutingModeMigrationServiceChange
+     */
+    'variables': Array<RoutingModeMigrationVariableChange>;
+}
+
+
+/**
+ * Type of a service that has its own router.
+ * @export
+ * @enum {string}
+ */
+
+export const RoutingModeMigrationServiceType = {
+    APPLICATION: 'APPLICATION',
+    CONTAINER: 'CONTAINER',
+    HELM: 'HELM'
+} as const;
+
+export type RoutingModeMigrationServiceType = typeof RoutingModeMigrationServiceType[keyof typeof RoutingModeMigrationServiceType];
+
+
+/**
+ * A service with a router but no public HTTP or gRPC port. Its host variables pointed to a hostname no router served.
+ * @export
+ * @interface RoutingModeMigrationUnroutedService
+ */
+export interface RoutingModeMigrationUnroutedService {
+    /**
+     * 
+     * @type {string}
+     * @memberof RoutingModeMigrationUnroutedService
+     */
+    'service_id': string;
+    /**
+     * 
+     * @type {RoutingModeMigrationServiceType}
+     * @memberof RoutingModeMigrationUnroutedService
+     */
+    'service_type': RoutingModeMigrationServiceType;
+    /**
+     * Names of the host variables the migration removes. Each is removed only if it exists, so a name listed here may not exist on the service. The environment router creates them again if the service gets a public port later.
+     * @type {Array<string>}
+     * @memberof RoutingModeMigrationUnroutedService
+     */
+    'removed_variables': Array<string>;
+}
+
+
+/**
+ * A built-in host variable, with its value resolved on the legacy and on the new hostname. The migration updates the variable, or creates it when it does not exist.
+ * @export
+ * @interface RoutingModeMigrationVariableChange
+ */
+export interface RoutingModeMigrationVariableChange {
+    /**
+     * Name of the variable.
+     * @type {string}
+     * @memberof RoutingModeMigrationVariableChange
+     */
+    'name': string;
+    /**
+     * Value built from the legacy hostname. Computed, so it does not prove the variable exists.
+     * @type {string}
+     * @memberof RoutingModeMigrationVariableChange
+     */
+    'old_value': string;
+    /**
+     * Value pointing to the new hostname.
+     * @type {string}
+     * @memberof RoutingModeMigrationVariableChange
+     */
+    'new_value': string;
+}
+/**
  * 
  * @export
  * @interface ScalarArrayItemResponse
@@ -59131,6 +59339,52 @@ export const EnvironmentActionsApiAxiosParamCreator = function (configuration?: 
             };
         },
         /**
+         * Move the environment from `PER_ROUTER_LISTENER_SET` (one router per service) to `PER_HOSTNAME_LISTENER_SET` (one router for the environment), so several services can share a custom domain by path.  Beta: only organizations enabled by Qovery support can migrate. For the others, the response lists the `BETA_FEATURE_NOT_ENABLED` blocker. Needs the same permission as deploying the environment.  With `dryRun=true`, nothing changes: the response lists the blockers and what the migration would change. Call it first.  Without `dryRun`, the migration is refused with a 409 while any blocker applies. Otherwise it switches the routing mode, updates the services\' `HOST_EXTERNAL` and `HOSTS_EXTERNAL` variables to the new hostnames, and queues a deploy of the whole environment. The deploy installs the environment router next to the service routers, then uninstalls the service routers once the new hostnames serve. Until then the old routing keeps serving. Legacy Qovery hostnames listed in `legacy_hostnames` stay served until the service is deleted. There is no reverse migration. 
+         * @summary Migrate the environment routing mode
+         * @param {string} environmentId Environment ID
+         * @param {boolean} [dryRun] When &#x60;true&#x60;, change nothing and return what the migration would do, with its blockers.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        migrateEnvironmentRoutingMode: async (environmentId: string, dryRun?: boolean, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'environmentId' is not null or undefined
+            assertParamExists('migrateEnvironmentRoutingMode', 'environmentId', environmentId)
+            const localVarPath = `/environment/{environmentId}/routingMode/migrate`
+                .replace(`{${"environmentId"}}`, encodeURIComponent(String(environmentId)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'POST', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication ApiKeyAuth required
+            await setApiKeyToObject(localVarHeaderParameter, "Authorization", configuration)
+
+            // authentication bearerAuth required
+            // http bearer authentication required
+            await setBearerAuthToObject(localVarHeaderParameter, configuration)
+
+            if (dryRun !== undefined) {
+                localVarQueryParameter['dryRun'] = dryRun;
+            }
+
+
+    
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
          * Move environment to another project and start it
          * @summary Move environment to another project and start it
          * @param {string} environmentId Environment ID
@@ -59569,6 +59823,20 @@ export const EnvironmentActionsApiFp = function(configuration?: Configuration) {
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
+         * Move the environment from `PER_ROUTER_LISTENER_SET` (one router per service) to `PER_HOSTNAME_LISTENER_SET` (one router for the environment), so several services can share a custom domain by path.  Beta: only organizations enabled by Qovery support can migrate. For the others, the response lists the `BETA_FEATURE_NOT_ENABLED` blocker. Needs the same permission as deploying the environment.  With `dryRun=true`, nothing changes: the response lists the blockers and what the migration would change. Call it first.  Without `dryRun`, the migration is refused with a 409 while any blocker applies. Otherwise it switches the routing mode, updates the services\' `HOST_EXTERNAL` and `HOSTS_EXTERNAL` variables to the new hostnames, and queues a deploy of the whole environment. The deploy installs the environment router next to the service routers, then uninstalls the service routers once the new hostnames serve. Until then the old routing keeps serving. Legacy Qovery hostnames listed in `legacy_hostnames` stay served until the service is deleted. There is no reverse migration. 
+         * @summary Migrate the environment routing mode
+         * @param {string} environmentId Environment ID
+         * @param {boolean} [dryRun] When &#x60;true&#x60;, change nothing and return what the migration would do, with its blockers.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async migrateEnvironmentRoutingMode(environmentId: string, dryRun?: boolean, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<RoutingModeMigrationResponse>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.migrateEnvironmentRoutingMode(environmentId, dryRun, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['EnvironmentActionsApi.migrateEnvironmentRoutingMode']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
          * Move environment to another project and start it
          * @summary Move environment to another project and start it
          * @param {string} environmentId Environment ID
@@ -59753,6 +60021,17 @@ export const EnvironmentActionsApiFactory = function (configuration?: Configurat
             return localVarFp.deployEnvironment(environmentId, options).then((request) => request(axios, basePath));
         },
         /**
+         * Move the environment from `PER_ROUTER_LISTENER_SET` (one router per service) to `PER_HOSTNAME_LISTENER_SET` (one router for the environment), so several services can share a custom domain by path.  Beta: only organizations enabled by Qovery support can migrate. For the others, the response lists the `BETA_FEATURE_NOT_ENABLED` blocker. Needs the same permission as deploying the environment.  With `dryRun=true`, nothing changes: the response lists the blockers and what the migration would change. Call it first.  Without `dryRun`, the migration is refused with a 409 while any blocker applies. Otherwise it switches the routing mode, updates the services\' `HOST_EXTERNAL` and `HOSTS_EXTERNAL` variables to the new hostnames, and queues a deploy of the whole environment. The deploy installs the environment router next to the service routers, then uninstalls the service routers once the new hostnames serve. Until then the old routing keeps serving. Legacy Qovery hostnames listed in `legacy_hostnames` stay served until the service is deleted. There is no reverse migration. 
+         * @summary Migrate the environment routing mode
+         * @param {string} environmentId Environment ID
+         * @param {boolean} [dryRun] When &#x60;true&#x60;, change nothing and return what the migration would do, with its blockers.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        migrateEnvironmentRoutingMode(environmentId: string, dryRun?: boolean, options?: RawAxiosRequestConfig): AxiosPromise<RoutingModeMigrationResponse> {
+            return localVarFp.migrateEnvironmentRoutingMode(environmentId, dryRun, options).then((request) => request(axios, basePath));
+        },
+        /**
          * Move environment to another project and start it
          * @summary Move environment to another project and start it
          * @param {string} environmentId Environment ID
@@ -59922,6 +60201,19 @@ export class EnvironmentActionsApi extends BaseAPI {
      */
     public deployEnvironment(environmentId: string, options?: RawAxiosRequestConfig) {
         return EnvironmentActionsApiFp(this.configuration).deployEnvironment(environmentId, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * Move the environment from `PER_ROUTER_LISTENER_SET` (one router per service) to `PER_HOSTNAME_LISTENER_SET` (one router for the environment), so several services can share a custom domain by path.  Beta: only organizations enabled by Qovery support can migrate. For the others, the response lists the `BETA_FEATURE_NOT_ENABLED` blocker. Needs the same permission as deploying the environment.  With `dryRun=true`, nothing changes: the response lists the blockers and what the migration would change. Call it first.  Without `dryRun`, the migration is refused with a 409 while any blocker applies. Otherwise it switches the routing mode, updates the services\' `HOST_EXTERNAL` and `HOSTS_EXTERNAL` variables to the new hostnames, and queues a deploy of the whole environment. The deploy installs the environment router next to the service routers, then uninstalls the service routers once the new hostnames serve. Until then the old routing keeps serving. Legacy Qovery hostnames listed in `legacy_hostnames` stay served until the service is deleted. There is no reverse migration. 
+     * @summary Migrate the environment routing mode
+     * @param {string} environmentId Environment ID
+     * @param {boolean} [dryRun] When &#x60;true&#x60;, change nothing and return what the migration would do, with its blockers.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof EnvironmentActionsApi
+     */
+    public migrateEnvironmentRoutingMode(environmentId: string, dryRun?: boolean, options?: RawAxiosRequestConfig) {
+        return EnvironmentActionsApiFp(this.configuration).migrateEnvironmentRoutingMode(environmentId, dryRun, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**
