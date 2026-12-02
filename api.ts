@@ -7500,6 +7500,12 @@ export interface ClusterAdvancedSettings {
      */
     'load_balancer.size'?: string;
     /**
+     * Number of availability zones the cluster nodes run in. A value below 3 is only accepted on non-production AWS EKS clusters with Karpenter, Azure AKS clusters and Scaleway Kapsule clusters. AWS: nodes and NAT gateways run in the first zones of the region. The VPC keeps all its subnets in every zone, so managed databases are not affected; the private subnets of the other zones route through the first zone\'s NAT gateway. Azure: subnets, NAT gateways and node pools are created in the first zones of the region. Scaleway: node pools are created in the cluster zone first, where the public gateway runs. It can only be set before the first deployment of the cluster. When absent, it defaults to 3, which keeps the current zone layout. 
+     * @type {number}
+     * @memberof ClusterAdvancedSettings
+     */
+    'cluster.zones_count'?: number;
+    /**
      * Deny public access to any PostgreSQL database
      * @type {boolean}
      * @memberof ClusterAdvancedSettings
