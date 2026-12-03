@@ -14717,7 +14717,8 @@ export interface DeploymentHistoryServiceDetailsOneOf2 {
 
 export const DeploymentHistoryServiceDetailsOneOf2JobTypeEnum = {
     CRON: 'CRON',
-    LIFECYCLE: 'LIFECYCLE'
+    LIFECYCLE: 'LIFECYCLE',
+    KEDA: 'KEDA'
 } as const;
 
 export type DeploymentHistoryServiceDetailsOneOf2JobTypeEnum = typeof DeploymentHistoryServiceDetailsOneOf2JobTypeEnum[keyof typeof DeploymentHistoryServiceDetailsOneOf2JobTypeEnum];
@@ -20696,10 +20697,149 @@ export const JobForceEvent = {
     START: 'START',
     STOP: 'STOP',
     DELETE: 'DELETE',
-    CRON: 'CRON'
+    CRON: 'CRON',
+    KEDA: 'KEDA'
 } as const;
 
 export type JobForceEvent = typeof JobForceEvent[keyof typeof JobForceEvent];
+
+
+/**
+ * Runs the job with KEDA, through a ScaledJob: KEDA polls the scalers and starts one Kubernetes Job per pending event, up to `max_replica_count` at the same time. KEDA must be enabled on the cluster of the job\'s environment, otherwise the request is refused. Cannot be combined with `cronjob`, `on_start`, `on_stop` or `on_delete`. Moving the job to another schedule deletes these settings.
+ * @export
+ * @interface JobKedaScheduleRequest
+ */
+export interface JobKedaScheduleRequest {
+    /**
+     * Arguments of the job\'s container. Omitted means none.
+     * @type {Array<string>}
+     * @memberof JobKedaScheduleRequest
+     */
+    'arguments'?: Array<string>;
+    /**
+     * optional entrypoint when launching container
+     * @type {string}
+     * @memberof JobKedaScheduleRequest
+     */
+    'entrypoint'?: string | null;
+    /**
+     * KEDA ScaledJob `pollingInterval`, in seconds: how often KEDA checks the scalers for pending events.
+     * @type {number}
+     * @memberof JobKedaScheduleRequest
+     */
+    'polling_interval_seconds'?: number;
+    /**
+     * KEDA ScaledJob `maxReplicaCount`: maximum number of jobs running at the same time.
+     * @type {number}
+     * @memberof JobKedaScheduleRequest
+     */
+    'max_replica_count': number;
+    /**
+     * KEDA ScaledJob `minReplicaCount`: jobs kept running even without pending events. The job\'s code must then wait for work instead of exiting, or KEDA restarts it at every poll. Must not exceed `max_replica_count`. Omitted or null leaves KEDA\'s default (0).
+     * @type {number}
+     * @memberof JobKedaScheduleRequest
+     */
+    'min_replica_count'?: number | null;
+    /**
+     * KEDA ScaledJob `successfulJobsHistoryLimit`: finished successful jobs kept. Omitted or null keeps 1, as for a cron job.
+     * @type {number}
+     * @memberof JobKedaScheduleRequest
+     */
+    'successful_jobs_history_limit'?: number | null;
+    /**
+     * KEDA ScaledJob `failedJobsHistoryLimit`: failed jobs kept. Omitted or null keeps 1, as for a cron job.
+     * @type {number}
+     * @memberof JobKedaScheduleRequest
+     */
+    'failed_jobs_history_limit'?: number | null;
+    /**
+     * 
+     * @type {KedaJobScalingStrategy}
+     * @memberof JobKedaScheduleRequest
+     */
+    'scaling_strategy'?: KedaJobScalingStrategy | null;
+    /**
+     * 
+     * @type {KedaMultipleScalersCalculation}
+     * @memberof JobKedaScheduleRequest
+     */
+    'multiple_scalers_calculation'?: KedaMultipleScalersCalculation | null;
+    /**
+     * The KEDA triggers of the job, with their trigger authentication. At least one must be enabled.
+     * @type {Array<KedaScalerRequest>}
+     * @memberof JobKedaScheduleRequest
+     */
+    'scalers': Array<KedaScalerRequest>;
+}
+
+
+/**
+ * The KEDA settings of a job run by KEDA. Fields left to KEDA\'s default are omitted.
+ * @export
+ * @interface JobKedaScheduleResponse
+ */
+export interface JobKedaScheduleResponse {
+    /**
+     * 
+     * @type {Array<string>}
+     * @memberof JobKedaScheduleResponse
+     */
+    'arguments': Array<string>;
+    /**
+     * optional entrypoint when launching container
+     * @type {string}
+     * @memberof JobKedaScheduleResponse
+     */
+    'entrypoint'?: string | null;
+    /**
+     * KEDA ScaledJob `pollingInterval`, in seconds.
+     * @type {number}
+     * @memberof JobKedaScheduleResponse
+     */
+    'polling_interval_seconds': number;
+    /**
+     * Maximum number of jobs running at the same time.
+     * @type {number}
+     * @memberof JobKedaScheduleResponse
+     */
+    'max_replica_count': number;
+    /**
+     * Jobs kept running even without pending events. Absent means KEDA\'s default (0).
+     * @type {number}
+     * @memberof JobKedaScheduleResponse
+     */
+    'min_replica_count'?: number | null;
+    /**
+     * Finished successful jobs kept. Absent means 1.
+     * @type {number}
+     * @memberof JobKedaScheduleResponse
+     */
+    'successful_jobs_history_limit'?: number | null;
+    /**
+     * Failed jobs kept. Absent means 1.
+     * @type {number}
+     * @memberof JobKedaScheduleResponse
+     */
+    'failed_jobs_history_limit'?: number | null;
+    /**
+     * 
+     * @type {KedaJobScalingStrategy}
+     * @memberof JobKedaScheduleResponse
+     */
+    'scaling_strategy'?: KedaJobScalingStrategy | null;
+    /**
+     * 
+     * @type {KedaMultipleScalersCalculation}
+     * @memberof JobKedaScheduleResponse
+     */
+    'multiple_scalers_calculation'?: KedaMultipleScalersCalculation | null;
+    /**
+     * 
+     * @type {Array<KedaScalerResponse>}
+     * @memberof JobKedaScheduleResponse
+     */
+    'scalers': Array<KedaScalerResponse>;
+}
 
 
 /**
@@ -20860,7 +21000,7 @@ export interface JobRequest {
 
 
 /**
- * If you want to define a Cron job, only the `cronjob` property must be filled   A Lifecycle job should contain at least one property `on_XXX` among the 3 properties: `on_start`, `on_stop`, `on_delete` 
+ * If you want to define a Cron job, only the `cronjob` property must be filled   If you want the job to be run by KEDA, one job per pending event of its scalers, only the `keda` property must be filled   A Lifecycle job should contain at least one property `on_XXX` among the 3 properties: `on_start`, `on_stop`, `on_delete` 
  * @export
  * @interface JobRequestAllOfSchedule
  */
@@ -20889,6 +21029,12 @@ export interface JobRequestAllOfSchedule {
      * @memberof JobRequestAllOfSchedule
      */
     'cronjob'?: JobRequestAllOfScheduleCronjob;
+    /**
+     * 
+     * @type {JobKedaScheduleRequest}
+     * @memberof JobRequestAllOfSchedule
+     */
+    'keda'?: JobKedaScheduleRequest;
     /**
      * 
      * @type {JobLifecycleTypeEnum}
@@ -21027,7 +21173,7 @@ export interface JobRequestAllOfSourceImage {
  * @type JobResponse
  * @export
  */
-export type JobResponse = { job_type: 'CRON' } & CronJobResponse | { job_type: 'LIFECYCLE' } & LifecycleJobResponse;
+export type JobResponse = { job_type: 'CRON' } & CronJobResponse | { job_type: 'KEDA' } & KedaJobResponse | { job_type: 'LIFECYCLE' } & LifecycleJobResponse;
 
 /**
  * 
@@ -21097,7 +21243,8 @@ export interface JobSourceDockerResponse {
 
 export const JobTypeEnum = {
     LIFECYCLE: 'LIFECYCLE',
-    CRON: 'CRON'
+    CRON: 'CRON',
+    KEDA: 'KEDA'
 } as const;
 
 export type JobTypeEnum = typeof JobTypeEnum[keyof typeof JobTypeEnum];
@@ -21563,6 +21710,233 @@ export interface KedaAutoscalingResponse {
      */
     'scalers': Array<KedaScalerResponse>;
 }
+
+
+/**
+ * 
+ * @export
+ * @interface KedaJobResponse
+ */
+export interface KedaJobResponse {
+    /**
+     * 
+     * @type {string}
+     * @memberof KedaJobResponse
+     */
+    'id': string;
+    /**
+     * 
+     * @type {string}
+     * @memberof KedaJobResponse
+     */
+    'created_at': string;
+    /**
+     * 
+     * @type {string}
+     * @memberof KedaJobResponse
+     */
+    'updated_at'?: string;
+    /**
+     * Non-blocking problems found while applying a service edit. Only present on the response of an edit, and only when there is at least one warning. The edit itself is saved. 
+     * @type {Array<ServiceEditWarning>}
+     * @memberof KedaJobResponse
+     */
+    'warnings'?: Array<ServiceEditWarning>;
+    /**
+     * 
+     * @type {ReferenceObject}
+     * @memberof KedaJobResponse
+     */
+    'environment': ReferenceObject;
+    /**
+     * 
+     * @type {BuildSettings}
+     * @memberof KedaJobResponse
+     */
+    'build_settings'?: BuildSettings;
+    /**
+     * Maximum cpu that can be allocated to the job based on organization cluster configuration. unit is millicores (m). 1000m = 1 cpu
+     * @type {number}
+     * @memberof KedaJobResponse
+     */
+    'maximum_cpu': number;
+    /**
+     * Maximum memory that can be allocated to the job based on organization cluster configuration. unit is MB. 1024 MB = 1GB
+     * @type {number}
+     * @memberof KedaJobResponse
+     */
+    'maximum_memory': number;
+    /**
+     * Maximum memory that can be allocated to the job based on organization cluster configuration. unit is MB. 1024 MB = 1GB
+     * @type {number}
+     * @memberof KedaJobResponse
+     */
+    'maximum_gpu': number;
+    /**
+     * name is case insensitive
+     * @type {string}
+     * @memberof KedaJobResponse
+     */
+    'name': string;
+    /**
+     * 
+     * @type {string}
+     * @memberof KedaJobResponse
+     */
+    'description'?: string;
+    /**
+     * unit is millicores (m). 1000m = 1 cpu
+     * @type {number}
+     * @memberof KedaJobResponse
+     */
+    'cpu': number;
+    /**
+     * unit is MB. 1024 MB = 1GB
+     * @type {number}
+     * @memberof KedaJobResponse
+     */
+    'memory': number;
+    /**
+     * 
+     * @type {number}
+     * @memberof KedaJobResponse
+     */
+    'gpu': number;
+    /**
+     * Ephemeral storage of the service in GiB. When omitted, the platform default is used.
+     * @type {number}
+     * @memberof KedaJobResponse
+     */
+    'ephemeral_storage_in_gib'?: number;
+    /**
+     * CPU architecture this service runs on. If null, the cluster default architecture is used.
+     * @type {CpuArchitectureEnum}
+     * @memberof KedaJobResponse
+     */
+    'cpu_architecture'?: CpuArchitectureEnum | null;
+    /**
+     * Maximum number of restart allowed before the job is considered as failed 0 means that no restart/crash of the job is allowed 
+     * @type {number}
+     * @memberof KedaJobResponse
+     */
+    'max_nb_restart'?: number;
+    /**
+     * Maximum number of seconds allowed for the job to run before killing it and mark it as failed 
+     * @type {number}
+     * @memberof KedaJobResponse
+     */
+    'max_duration_seconds'?: number;
+    /**
+     * Indicates if the \'environment preview option\' is enabled for this container.   If enabled, a preview environment will be automatically cloned when `/preview` endpoint is called.   If not specified, it takes the value of the `auto_preview` property from the associated environment. 
+     * @type {boolean}
+     * @memberof KedaJobResponse
+     */
+    'auto_preview': boolean;
+    /**
+     * Port where to run readiness and liveliness probes checks. The port will not be exposed externally
+     * @type {number}
+     * @memberof KedaJobResponse
+     */
+    'port'?: number | null;
+    /**
+     * 
+     * @type {BaseJobResponseAllOfSource}
+     * @memberof KedaJobResponse
+     */
+    'source': BaseJobResponseAllOfSource;
+    /**
+     * 
+     * @type {Healthcheck}
+     * @memberof KedaJobResponse
+     */
+    'healthchecks': Healthcheck;
+    /**
+     * Specify if the job will be automatically updated after receiving a new image tag or a new commit according to the source type.  The new image tag shall be communicated via the \"Auto Deploy job\" endpoint https://api-doc.qovery.com/#tag/Jobs/operation/autoDeployJobEnvironments 
+     * @type {boolean}
+     * @memberof KedaJobResponse
+     */
+    'auto_deploy'?: boolean;
+    /**
+     * Icon URI representing the job.
+     * @type {string}
+     * @memberof KedaJobResponse
+     */
+    'icon_uri': string;
+    /**
+     * 
+     * @type {ServiceTypeEnum}
+     * @memberof KedaJobResponse
+     */
+    'service_type': ServiceTypeEnum;
+    /**
+     * 
+     * @type {JobTypeEnum}
+     * @memberof KedaJobResponse
+     */
+    'job_type': JobTypeEnum;
+    /**
+     * 
+     * @type {KedaJobResponseAllOfSchedule}
+     * @memberof KedaJobResponse
+     */
+    'schedule': KedaJobResponseAllOfSchedule;
+    /**
+     * 
+     * @type {Array<OrganizationAnnotationsGroupResponse>}
+     * @memberof KedaJobResponse
+     */
+    'annotations_groups'?: Array<OrganizationAnnotationsGroupResponse>;
+    /**
+     * 
+     * @type {Array<OrganizationLabelsGroupResponse>}
+     * @memberof KedaJobResponse
+     */
+    'labels_groups'?: Array<OrganizationLabelsGroupResponse>;
+}
+
+
+/**
+ * 
+ * @export
+ * @interface KedaJobResponseAllOfSchedule
+ */
+export interface KedaJobResponseAllOfSchedule {
+    /**
+     * 
+     * @type {JobKedaScheduleResponse}
+     * @memberof KedaJobResponseAllOfSchedule
+     */
+    'keda'?: JobKedaScheduleResponse;
+}
+/**
+ * KEDA ScaledJob `scalingStrategy.strategy`: how pending events and running jobs give the number of jobs to start at each poll. - `DEFAULT`: pending events minus running jobs. Fits scalers whose count still includes the events running jobs process. - `ACCURATE`: for scalers whose count excludes the events already taken by a job (e.g. locked queue messages). - `EAGER`: fills every free slot up to `max_replica_count`. Omitted or null leaves KEDA\'s default (`DEFAULT`).
+ * @export
+ * @enum {string}
+ */
+
+export const KedaJobScalingStrategy = {
+    DEFAULT: 'DEFAULT',
+    ACCURATE: 'ACCURATE',
+    EAGER: 'EAGER'
+} as const;
+
+export type KedaJobScalingStrategy = typeof KedaJobScalingStrategy[keyof typeof KedaJobScalingStrategy];
+
+
+/**
+ * KEDA ScaledJob `scalingStrategy.multipleScalersCalculation`: how the pending events of several scalers combine. Omitted or null leaves KEDA\'s default (`MAX`).
+ * @export
+ * @enum {string}
+ */
+
+export const KedaMultipleScalersCalculation = {
+    MAX: 'MAX',
+    MIN: 'MIN',
+    AVG: 'AVG',
+    SUM: 'SUM'
+} as const;
+
+export type KedaMultipleScalersCalculation = typeof KedaMultipleScalersCalculation[keyof typeof KedaMultipleScalersCalculation];
 
 
 /**
@@ -27545,7 +27919,8 @@ export interface QueuedDeploymentRequestWithStagesStagesInnerServicesInnerDetail
 
 export const QueuedDeploymentRequestWithStagesStagesInnerServicesInnerDetailsOneOfJobTypeEnum = {
     CRON: 'CRON',
-    LIFECYCLE: 'LIFECYCLE'
+    LIFECYCLE: 'LIFECYCLE',
+    KEDA: 'KEDA'
 } as const;
 
 export type QueuedDeploymentRequestWithStagesStagesInnerServicesInnerDetailsOneOfJobTypeEnum = typeof QueuedDeploymentRequestWithStagesStagesInnerServicesInnerDetailsOneOfJobTypeEnum[keyof typeof QueuedDeploymentRequestWithStagesStagesInnerServicesInnerDetailsOneOfJobTypeEnum];
