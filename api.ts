@@ -36709,11 +36709,12 @@ export class AlertRulesApi extends BaseAPI {
 export const ApplicationActionsApiAxiosParamCreator = function (configuration?: Configuration) {
     return {
         /**
-         * - For an application with a Git repository source, send `git_commit_id` to deploy another commit; when not sent, the stored commit is deployed. - For an application with an image source, send `image_tag` to deploy another tag; when not sent, the stored tag is deployed. 
+         * - For an application with a Git repository source, send `git_commit_id` to deploy another commit; when not sent, the stored commit is deployed. - For an application with an image source, send `image_tag` to deploy another tag; when not sent, the stored tag is deployed.  Deprecated: use `POST /service/{serviceId}/deploy` (operationId `deployService`), which takes any application, container or job id. 
          * @summary Deploy application
          * @param {string} applicationId Application ID
          * @param {DeployRequest} [deployRequest] 
          * @param {*} [options] Override http request option.
+         * @deprecated
          * @throws {RequiredError}
          */
         deployApplication: async (applicationId: string, deployRequest?: DeployRequest, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
@@ -36795,10 +36796,11 @@ export const ApplicationActionsApiAxiosParamCreator = function (configuration?: 
             };
         },
         /**
-         * 
+         * Deprecated: use `POST /service/{serviceId}/redeploy` (operationId `redeployService`), which takes any application, container or job id. 
          * @summary Redeploy application
          * @param {string} applicationId Application ID
          * @param {*} [options] Override http request option.
+         * @deprecated
          * @throws {RequiredError}
          */
         redeployApplication: async (applicationId: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
@@ -36836,10 +36838,11 @@ export const ApplicationActionsApiAxiosParamCreator = function (configuration?: 
             };
         },
         /**
-         * 
+         * Deprecated: use `POST /service/{serviceId}/stop` (operationId `stopService`), which takes any application, container or job id. 
          * @summary Stop application
          * @param {string} applicationId Application ID
          * @param {*} [options] Override http request option.
+         * @deprecated
          * @throws {RequiredError}
          */
         stopApplication: async (applicationId: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
@@ -36877,11 +36880,12 @@ export const ApplicationActionsApiAxiosParamCreator = function (configuration?: 
             };
         },
         /**
-         * Delete the resources of an application but keep the Qovery config. 
+         * Delete the resources of an application but keep the Qovery config.  Deprecated: use `POST /service/{serviceId}/uninstall` (operationId `uninstallService`), which takes any application, container or job id. 
          * @summary Uninstall application
          * @param {string} applicationId Application ID
          * @param {object} [body] 
          * @param {*} [options] Override http request option.
+         * @deprecated
          * @throws {RequiredError}
          */
         uninstallApplication: async (applicationId: string, body?: object, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
@@ -36932,11 +36936,12 @@ export const ApplicationActionsApiFp = function(configuration?: Configuration) {
     const localVarAxiosParamCreator = ApplicationActionsApiAxiosParamCreator(configuration)
     return {
         /**
-         * - For an application with a Git repository source, send `git_commit_id` to deploy another commit; when not sent, the stored commit is deployed. - For an application with an image source, send `image_tag` to deploy another tag; when not sent, the stored tag is deployed. 
+         * - For an application with a Git repository source, send `git_commit_id` to deploy another commit; when not sent, the stored commit is deployed. - For an application with an image source, send `image_tag` to deploy another tag; when not sent, the stored tag is deployed.  Deprecated: use `POST /service/{serviceId}/deploy` (operationId `deployService`), which takes any application, container or job id. 
          * @summary Deploy application
          * @param {string} applicationId Application ID
          * @param {DeployRequest} [deployRequest] 
          * @param {*} [options] Override http request option.
+         * @deprecated
          * @throws {RequiredError}
          */
         async deployApplication(applicationId: string, deployRequest?: DeployRequest, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<Status>> {
@@ -36959,10 +36964,11 @@ export const ApplicationActionsApiFp = function(configuration?: Configuration) {
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
-         * 
+         * Deprecated: use `POST /service/{serviceId}/redeploy` (operationId `redeployService`), which takes any application, container or job id. 
          * @summary Redeploy application
          * @param {string} applicationId Application ID
          * @param {*} [options] Override http request option.
+         * @deprecated
          * @throws {RequiredError}
          */
         async redeployApplication(applicationId: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<Status>> {
@@ -36972,10 +36978,11 @@ export const ApplicationActionsApiFp = function(configuration?: Configuration) {
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
-         * 
+         * Deprecated: use `POST /service/{serviceId}/stop` (operationId `stopService`), which takes any application, container or job id. 
          * @summary Stop application
          * @param {string} applicationId Application ID
          * @param {*} [options] Override http request option.
+         * @deprecated
          * @throws {RequiredError}
          */
         async stopApplication(applicationId: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<Status>> {
@@ -36985,11 +36992,12 @@ export const ApplicationActionsApiFp = function(configuration?: Configuration) {
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
-         * Delete the resources of an application but keep the Qovery config. 
+         * Delete the resources of an application but keep the Qovery config.  Deprecated: use `POST /service/{serviceId}/uninstall` (operationId `uninstallService`), which takes any application, container or job id. 
          * @summary Uninstall application
          * @param {string} applicationId Application ID
          * @param {object} [body] 
          * @param {*} [options] Override http request option.
+         * @deprecated
          * @throws {RequiredError}
          */
         async uninstallApplication(applicationId: string, body?: object, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<Status>> {
@@ -37009,11 +37017,12 @@ export const ApplicationActionsApiFactory = function (configuration?: Configurat
     const localVarFp = ApplicationActionsApiFp(configuration)
     return {
         /**
-         * - For an application with a Git repository source, send `git_commit_id` to deploy another commit; when not sent, the stored commit is deployed. - For an application with an image source, send `image_tag` to deploy another tag; when not sent, the stored tag is deployed. 
+         * - For an application with a Git repository source, send `git_commit_id` to deploy another commit; when not sent, the stored commit is deployed. - For an application with an image source, send `image_tag` to deploy another tag; when not sent, the stored tag is deployed.  Deprecated: use `POST /service/{serviceId}/deploy` (operationId `deployService`), which takes any application, container or job id. 
          * @summary Deploy application
          * @param {string} applicationId Application ID
          * @param {DeployRequest} [deployRequest] 
          * @param {*} [options] Override http request option.
+         * @deprecated
          * @throws {RequiredError}
          */
         deployApplication(applicationId: string, deployRequest?: DeployRequest, options?: RawAxiosRequestConfig): AxiosPromise<Status> {
@@ -37030,31 +37039,34 @@ export const ApplicationActionsApiFactory = function (configuration?: Configurat
             return localVarFp.rebootApplication(applicationId, options).then((request) => request(axios, basePath));
         },
         /**
-         * 
+         * Deprecated: use `POST /service/{serviceId}/redeploy` (operationId `redeployService`), which takes any application, container or job id. 
          * @summary Redeploy application
          * @param {string} applicationId Application ID
          * @param {*} [options] Override http request option.
+         * @deprecated
          * @throws {RequiredError}
          */
         redeployApplication(applicationId: string, options?: RawAxiosRequestConfig): AxiosPromise<Status> {
             return localVarFp.redeployApplication(applicationId, options).then((request) => request(axios, basePath));
         },
         /**
-         * 
+         * Deprecated: use `POST /service/{serviceId}/stop` (operationId `stopService`), which takes any application, container or job id. 
          * @summary Stop application
          * @param {string} applicationId Application ID
          * @param {*} [options] Override http request option.
+         * @deprecated
          * @throws {RequiredError}
          */
         stopApplication(applicationId: string, options?: RawAxiosRequestConfig): AxiosPromise<Status> {
             return localVarFp.stopApplication(applicationId, options).then((request) => request(axios, basePath));
         },
         /**
-         * Delete the resources of an application but keep the Qovery config. 
+         * Delete the resources of an application but keep the Qovery config.  Deprecated: use `POST /service/{serviceId}/uninstall` (operationId `uninstallService`), which takes any application, container or job id. 
          * @summary Uninstall application
          * @param {string} applicationId Application ID
          * @param {object} [body] 
          * @param {*} [options] Override http request option.
+         * @deprecated
          * @throws {RequiredError}
          */
         uninstallApplication(applicationId: string, body?: object, options?: RawAxiosRequestConfig): AxiosPromise<Status> {
@@ -37071,11 +37083,12 @@ export const ApplicationActionsApiFactory = function (configuration?: Configurat
  */
 export class ApplicationActionsApi extends BaseAPI {
     /**
-     * - For an application with a Git repository source, send `git_commit_id` to deploy another commit; when not sent, the stored commit is deployed. - For an application with an image source, send `image_tag` to deploy another tag; when not sent, the stored tag is deployed. 
+     * - For an application with a Git repository source, send `git_commit_id` to deploy another commit; when not sent, the stored commit is deployed. - For an application with an image source, send `image_tag` to deploy another tag; when not sent, the stored tag is deployed.  Deprecated: use `POST /service/{serviceId}/deploy` (operationId `deployService`), which takes any application, container or job id. 
      * @summary Deploy application
      * @param {string} applicationId Application ID
      * @param {DeployRequest} [deployRequest] 
      * @param {*} [options] Override http request option.
+     * @deprecated
      * @throws {RequiredError}
      * @memberof ApplicationActionsApi
      */
@@ -37096,10 +37109,11 @@ export class ApplicationActionsApi extends BaseAPI {
     }
 
     /**
-     * 
+     * Deprecated: use `POST /service/{serviceId}/redeploy` (operationId `redeployService`), which takes any application, container or job id. 
      * @summary Redeploy application
      * @param {string} applicationId Application ID
      * @param {*} [options] Override http request option.
+     * @deprecated
      * @throws {RequiredError}
      * @memberof ApplicationActionsApi
      */
@@ -37108,10 +37122,11 @@ export class ApplicationActionsApi extends BaseAPI {
     }
 
     /**
-     * 
+     * Deprecated: use `POST /service/{serviceId}/stop` (operationId `stopService`), which takes any application, container or job id. 
      * @summary Stop application
      * @param {string} applicationId Application ID
      * @param {*} [options] Override http request option.
+     * @deprecated
      * @throws {RequiredError}
      * @memberof ApplicationActionsApi
      */
@@ -37120,11 +37135,12 @@ export class ApplicationActionsApi extends BaseAPI {
     }
 
     /**
-     * Delete the resources of an application but keep the Qovery config. 
+     * Delete the resources of an application but keep the Qovery config.  Deprecated: use `POST /service/{serviceId}/uninstall` (operationId `uninstallService`), which takes any application, container or job id. 
      * @summary Uninstall application
      * @param {string} applicationId Application ID
      * @param {object} [body] 
      * @param {*} [options] Override http request option.
+     * @deprecated
      * @throws {RequiredError}
      * @memberof ApplicationActionsApi
      */
@@ -39667,10 +39683,11 @@ export const ApplicationMainCallsApiAxiosParamCreator = function (configuration?
             };
         },
         /**
-         * 
+         * Deprecated: use `GET /service/{serviceId}/status` (operationId `getServiceStatus`), which takes any application, container or job id. 
          * @summary Get application status
          * @param {string} applicationId Application ID
          * @param {*} [options] Override http request option.
+         * @deprecated
          * @throws {RequiredError}
          */
         getApplicationStatus: async (applicationId: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
@@ -39851,10 +39868,11 @@ export const ApplicationMainCallsApiFp = function(configuration?: Configuration)
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
-         * 
+         * Deprecated: use `GET /service/{serviceId}/status` (operationId `getServiceStatus`), which takes any application, container or job id. 
          * @summary Get application status
          * @param {string} applicationId Application ID
          * @param {*} [options] Override http request option.
+         * @deprecated
          * @throws {RequiredError}
          */
         async getApplicationStatus(applicationId: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<Status>> {
@@ -39934,10 +39952,11 @@ export const ApplicationMainCallsApiFactory = function (configuration?: Configur
             return localVarFp.getApplication(applicationId, options).then((request) => request(axios, basePath));
         },
         /**
-         * 
+         * Deprecated: use `GET /service/{serviceId}/status` (operationId `getServiceStatus`), which takes any application, container or job id. 
          * @summary Get application status
          * @param {string} applicationId Application ID
          * @param {*} [options] Override http request option.
+         * @deprecated
          * @throws {RequiredError}
          */
         getApplicationStatus(applicationId: string, options?: RawAxiosRequestConfig): AxiosPromise<Status> {
@@ -40014,10 +40033,11 @@ export class ApplicationMainCallsApi extends BaseAPI {
     }
 
     /**
-     * 
+     * Deprecated: use `GET /service/{serviceId}/status` (operationId `getServiceStatus`), which takes any application, container or job id. 
      * @summary Get application status
      * @param {string} applicationId Application ID
      * @param {*} [options] Override http request option.
+     * @deprecated
      * @throws {RequiredError}
      * @memberof ApplicationMainCallsApi
      */
@@ -51720,11 +51740,12 @@ export class ClustersApi extends BaseAPI {
 export const ContainerActionsApiAxiosParamCreator = function (configuration?: Configuration) {
     return {
         /**
-         * For a container with an image source, you must provide a container image tag in `image_tag`. For a container with a Git repository source, you can provide a commit in `git_commit_id`.  Returns 400 when: - `image_tag` is sent for a container with a Git repository source, or `git_commit_id` for a container with an image source. 
+         * For a container with an image source, you must provide a container image tag in `image_tag`. For a container with a Git repository source, you can provide a commit in `git_commit_id`.  Returns 400 when: - `image_tag` is sent for a container with a Git repository source, or `git_commit_id` for a container with an image source.  Deprecated: use `POST /service/{serviceId}/deploy` (operationId `deployService`), which takes any application, container or job id. 
          * @summary Deploy container
          * @param {string} containerId Container ID
          * @param {ContainerDeployRequest} [containerDeployRequest] 
          * @param {*} [options] Override http request option.
+         * @deprecated
          * @throws {RequiredError}
          */
         deployContainer: async (containerId: string, containerDeployRequest?: ContainerDeployRequest, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
@@ -51806,10 +51827,11 @@ export const ContainerActionsApiAxiosParamCreator = function (configuration?: Co
             };
         },
         /**
-         * 
+         * Deprecated: use `POST /service/{serviceId}/redeploy` (operationId `redeployService`), which takes any application, container or job id. 
          * @summary Redeploy container
          * @param {string} containerId Container ID
          * @param {*} [options] Override http request option.
+         * @deprecated
          * @throws {RequiredError}
          */
         redeployContainer: async (containerId: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
@@ -51847,10 +51869,11 @@ export const ContainerActionsApiAxiosParamCreator = function (configuration?: Co
             };
         },
         /**
-         * 
+         * Deprecated: use `POST /service/{serviceId}/stop` (operationId `stopService`), which takes any application, container or job id. 
          * @summary Stop container
          * @param {string} containerId Container ID
          * @param {*} [options] Override http request option.
+         * @deprecated
          * @throws {RequiredError}
          */
         stopContainer: async (containerId: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
@@ -51888,11 +51911,12 @@ export const ContainerActionsApiAxiosParamCreator = function (configuration?: Co
             };
         },
         /**
-         * Delete the resources of the container but keep Qovery configuration
+         * Delete the resources of the container but keep Qovery configuration  Deprecated: use `POST /service/{serviceId}/uninstall` (operationId `uninstallService`), which takes any application, container or job id. 
          * @summary Uninstall container
          * @param {string} containerId Container ID
          * @param {object} [body] 
          * @param {*} [options] Override http request option.
+         * @deprecated
          * @throws {RequiredError}
          */
         uninstallContainer: async (containerId: string, body?: object, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
@@ -51943,11 +51967,12 @@ export const ContainerActionsApiFp = function(configuration?: Configuration) {
     const localVarAxiosParamCreator = ContainerActionsApiAxiosParamCreator(configuration)
     return {
         /**
-         * For a container with an image source, you must provide a container image tag in `image_tag`. For a container with a Git repository source, you can provide a commit in `git_commit_id`.  Returns 400 when: - `image_tag` is sent for a container with a Git repository source, or `git_commit_id` for a container with an image source. 
+         * For a container with an image source, you must provide a container image tag in `image_tag`. For a container with a Git repository source, you can provide a commit in `git_commit_id`.  Returns 400 when: - `image_tag` is sent for a container with a Git repository source, or `git_commit_id` for a container with an image source.  Deprecated: use `POST /service/{serviceId}/deploy` (operationId `deployService`), which takes any application, container or job id. 
          * @summary Deploy container
          * @param {string} containerId Container ID
          * @param {ContainerDeployRequest} [containerDeployRequest] 
          * @param {*} [options] Override http request option.
+         * @deprecated
          * @throws {RequiredError}
          */
         async deployContainer(containerId: string, containerDeployRequest?: ContainerDeployRequest, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<Status>> {
@@ -51970,10 +51995,11 @@ export const ContainerActionsApiFp = function(configuration?: Configuration) {
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
-         * 
+         * Deprecated: use `POST /service/{serviceId}/redeploy` (operationId `redeployService`), which takes any application, container or job id. 
          * @summary Redeploy container
          * @param {string} containerId Container ID
          * @param {*} [options] Override http request option.
+         * @deprecated
          * @throws {RequiredError}
          */
         async redeployContainer(containerId: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<Status>> {
@@ -51983,10 +52009,11 @@ export const ContainerActionsApiFp = function(configuration?: Configuration) {
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
-         * 
+         * Deprecated: use `POST /service/{serviceId}/stop` (operationId `stopService`), which takes any application, container or job id. 
          * @summary Stop container
          * @param {string} containerId Container ID
          * @param {*} [options] Override http request option.
+         * @deprecated
          * @throws {RequiredError}
          */
         async stopContainer(containerId: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<Status>> {
@@ -51996,11 +52023,12 @@ export const ContainerActionsApiFp = function(configuration?: Configuration) {
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
-         * Delete the resources of the container but keep Qovery configuration
+         * Delete the resources of the container but keep Qovery configuration  Deprecated: use `POST /service/{serviceId}/uninstall` (operationId `uninstallService`), which takes any application, container or job id. 
          * @summary Uninstall container
          * @param {string} containerId Container ID
          * @param {object} [body] 
          * @param {*} [options] Override http request option.
+         * @deprecated
          * @throws {RequiredError}
          */
         async uninstallContainer(containerId: string, body?: object, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<Status>> {
@@ -52020,11 +52048,12 @@ export const ContainerActionsApiFactory = function (configuration?: Configuratio
     const localVarFp = ContainerActionsApiFp(configuration)
     return {
         /**
-         * For a container with an image source, you must provide a container image tag in `image_tag`. For a container with a Git repository source, you can provide a commit in `git_commit_id`.  Returns 400 when: - `image_tag` is sent for a container with a Git repository source, or `git_commit_id` for a container with an image source. 
+         * For a container with an image source, you must provide a container image tag in `image_tag`. For a container with a Git repository source, you can provide a commit in `git_commit_id`.  Returns 400 when: - `image_tag` is sent for a container with a Git repository source, or `git_commit_id` for a container with an image source.  Deprecated: use `POST /service/{serviceId}/deploy` (operationId `deployService`), which takes any application, container or job id. 
          * @summary Deploy container
          * @param {string} containerId Container ID
          * @param {ContainerDeployRequest} [containerDeployRequest] 
          * @param {*} [options] Override http request option.
+         * @deprecated
          * @throws {RequiredError}
          */
         deployContainer(containerId: string, containerDeployRequest?: ContainerDeployRequest, options?: RawAxiosRequestConfig): AxiosPromise<Status> {
@@ -52041,31 +52070,34 @@ export const ContainerActionsApiFactory = function (configuration?: Configuratio
             return localVarFp.rebootContainer(containerId, options).then((request) => request(axios, basePath));
         },
         /**
-         * 
+         * Deprecated: use `POST /service/{serviceId}/redeploy` (operationId `redeployService`), which takes any application, container or job id. 
          * @summary Redeploy container
          * @param {string} containerId Container ID
          * @param {*} [options] Override http request option.
+         * @deprecated
          * @throws {RequiredError}
          */
         redeployContainer(containerId: string, options?: RawAxiosRequestConfig): AxiosPromise<Status> {
             return localVarFp.redeployContainer(containerId, options).then((request) => request(axios, basePath));
         },
         /**
-         * 
+         * Deprecated: use `POST /service/{serviceId}/stop` (operationId `stopService`), which takes any application, container or job id. 
          * @summary Stop container
          * @param {string} containerId Container ID
          * @param {*} [options] Override http request option.
+         * @deprecated
          * @throws {RequiredError}
          */
         stopContainer(containerId: string, options?: RawAxiosRequestConfig): AxiosPromise<Status> {
             return localVarFp.stopContainer(containerId, options).then((request) => request(axios, basePath));
         },
         /**
-         * Delete the resources of the container but keep Qovery configuration
+         * Delete the resources of the container but keep Qovery configuration  Deprecated: use `POST /service/{serviceId}/uninstall` (operationId `uninstallService`), which takes any application, container or job id. 
          * @summary Uninstall container
          * @param {string} containerId Container ID
          * @param {object} [body] 
          * @param {*} [options] Override http request option.
+         * @deprecated
          * @throws {RequiredError}
          */
         uninstallContainer(containerId: string, body?: object, options?: RawAxiosRequestConfig): AxiosPromise<Status> {
@@ -52082,11 +52114,12 @@ export const ContainerActionsApiFactory = function (configuration?: Configuratio
  */
 export class ContainerActionsApi extends BaseAPI {
     /**
-     * For a container with an image source, you must provide a container image tag in `image_tag`. For a container with a Git repository source, you can provide a commit in `git_commit_id`.  Returns 400 when: - `image_tag` is sent for a container with a Git repository source, or `git_commit_id` for a container with an image source. 
+     * For a container with an image source, you must provide a container image tag in `image_tag`. For a container with a Git repository source, you can provide a commit in `git_commit_id`.  Returns 400 when: - `image_tag` is sent for a container with a Git repository source, or `git_commit_id` for a container with an image source.  Deprecated: use `POST /service/{serviceId}/deploy` (operationId `deployService`), which takes any application, container or job id. 
      * @summary Deploy container
      * @param {string} containerId Container ID
      * @param {ContainerDeployRequest} [containerDeployRequest] 
      * @param {*} [options] Override http request option.
+     * @deprecated
      * @throws {RequiredError}
      * @memberof ContainerActionsApi
      */
@@ -52107,10 +52140,11 @@ export class ContainerActionsApi extends BaseAPI {
     }
 
     /**
-     * 
+     * Deprecated: use `POST /service/{serviceId}/redeploy` (operationId `redeployService`), which takes any application, container or job id. 
      * @summary Redeploy container
      * @param {string} containerId Container ID
      * @param {*} [options] Override http request option.
+     * @deprecated
      * @throws {RequiredError}
      * @memberof ContainerActionsApi
      */
@@ -52119,10 +52153,11 @@ export class ContainerActionsApi extends BaseAPI {
     }
 
     /**
-     * 
+     * Deprecated: use `POST /service/{serviceId}/stop` (operationId `stopService`), which takes any application, container or job id. 
      * @summary Stop container
      * @param {string} containerId Container ID
      * @param {*} [options] Override http request option.
+     * @deprecated
      * @throws {RequiredError}
      * @memberof ContainerActionsApi
      */
@@ -52131,11 +52166,12 @@ export class ContainerActionsApi extends BaseAPI {
     }
 
     /**
-     * Delete the resources of the container but keep Qovery configuration
+     * Delete the resources of the container but keep Qovery configuration  Deprecated: use `POST /service/{serviceId}/uninstall` (operationId `uninstallService`), which takes any application, container or job id. 
      * @summary Uninstall container
      * @param {string} containerId Container ID
      * @param {object} [body] 
      * @param {*} [options] Override http request option.
+     * @deprecated
      * @throws {RequiredError}
      * @memberof ContainerActionsApi
      */
@@ -54083,10 +54119,11 @@ export const ContainerMainCallsApiAxiosParamCreator = function (configuration?: 
             };
         },
         /**
-         * 
+         * Deprecated: use `GET /service/{serviceId}/status` (operationId `getServiceStatus`), which takes any application, container or job id. 
          * @summary Get container status
          * @param {string} containerId Container ID
          * @param {*} [options] Override http request option.
+         * @deprecated
          * @throws {RequiredError}
          */
         getContainerStatus: async (containerId: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
@@ -54267,10 +54304,11 @@ export const ContainerMainCallsApiFp = function(configuration?: Configuration) {
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
-         * 
+         * Deprecated: use `GET /service/{serviceId}/status` (operationId `getServiceStatus`), which takes any application, container or job id. 
          * @summary Get container status
          * @param {string} containerId Container ID
          * @param {*} [options] Override http request option.
+         * @deprecated
          * @throws {RequiredError}
          */
         async getContainerStatus(containerId: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<Status>> {
@@ -54350,10 +54388,11 @@ export const ContainerMainCallsApiFactory = function (configuration?: Configurat
             return localVarFp.getContainer(containerId, options).then((request) => request(axios, basePath));
         },
         /**
-         * 
+         * Deprecated: use `GET /service/{serviceId}/status` (operationId `getServiceStatus`), which takes any application, container or job id. 
          * @summary Get container status
          * @param {string} containerId Container ID
          * @param {*} [options] Override http request option.
+         * @deprecated
          * @throws {RequiredError}
          */
         getContainerStatus(containerId: string, options?: RawAxiosRequestConfig): AxiosPromise<Status> {
@@ -54430,10 +54469,11 @@ export class ContainerMainCallsApi extends BaseAPI {
     }
 
     /**
-     * 
+     * Deprecated: use `GET /service/{serviceId}/status` (operationId `getServiceStatus`), which takes any application, container or job id. 
      * @summary Get container status
      * @param {string} containerId Container ID
      * @param {*} [options] Override http request option.
+     * @deprecated
      * @throws {RequiredError}
      * @memberof ContainerMainCallsApi
      */
@@ -68278,12 +68318,13 @@ export const JobActionsApiAxiosParamCreator = function (configuration?: Configur
             };
         },
         /**
-         * You must provide a git commit id or an image tag depending on the source location of your code (git vs image repository).
+         * You must provide a git commit id or an image tag depending on the source location of your code (git vs image repository).  Deprecated: use `POST /service/{serviceId}/deploy` (operationId `deployService`), which takes any application, container or job id. 
          * @summary Deploy job
          * @param {string} jobId Job ID
          * @param {JobForceEvent} [forceEvent] When filled, it indicates the target event to be deployed.   If the concerned job hasn\&#39;t the target event provided, the job won\&#39;t be deployed. 
          * @param {JobDeployRequest} [jobDeployRequest] 
          * @param {*} [options] Override http request option.
+         * @deprecated
          * @throws {RequiredError}
          */
         deployJob: async (jobId: string, forceEvent?: JobForceEvent, jobDeployRequest?: JobDeployRequest, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
@@ -68328,11 +68369,12 @@ export const JobActionsApiAxiosParamCreator = function (configuration?: Configur
             };
         },
         /**
-         * 
+         * Deprecated: use `POST /service/{serviceId}/redeploy` (operationId `redeployService`), which takes any application, container or job id. 
          * @summary Redeploy job
          * @param {string} jobId Job ID
          * @param {JobForceEvent} [forceEvent] When filled, it indicates the target event to be deployed.   If the concerned job hasn\&#39;t the target event provided, the job won\&#39;t be deployed. 
          * @param {*} [options] Override http request option.
+         * @deprecated
          * @throws {RequiredError}
          */
         redeployJob: async (jobId: string, forceEvent?: JobForceEvent, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
@@ -68374,10 +68416,11 @@ export const JobActionsApiAxiosParamCreator = function (configuration?: Configur
             };
         },
         /**
-         * 
+         * Deprecated: use `POST /service/{serviceId}/stop` (operationId `stopService`), which takes any application, container or job id. 
          * @summary Stop job
          * @param {string} jobId Job ID
          * @param {*} [options] Override http request option.
+         * @deprecated
          * @throws {RequiredError}
          */
         stopJob: async (jobId: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
@@ -68415,11 +68458,12 @@ export const JobActionsApiAxiosParamCreator = function (configuration?: Configur
             };
         },
         /**
-         * Delete the resources of the job but keep Qovery configuration
+         * Delete the resources of the job but keep Qovery configuration  Deprecated: use `POST /service/{serviceId}/uninstall` (operationId `uninstallService`), which takes any application, container or job id. 
          * @summary Uninstall job
          * @param {string} jobId Job ID
          * @param {object} [body] 
          * @param {*} [options] Override http request option.
+         * @deprecated
          * @throws {RequiredError}
          */
         uninstallJob: async (jobId: string, body?: object, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
@@ -68483,12 +68527,13 @@ export const JobActionsApiFp = function(configuration?: Configuration) {
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
-         * You must provide a git commit id or an image tag depending on the source location of your code (git vs image repository).
+         * You must provide a git commit id or an image tag depending on the source location of your code (git vs image repository).  Deprecated: use `POST /service/{serviceId}/deploy` (operationId `deployService`), which takes any application, container or job id. 
          * @summary Deploy job
          * @param {string} jobId Job ID
          * @param {JobForceEvent} [forceEvent] When filled, it indicates the target event to be deployed.   If the concerned job hasn\&#39;t the target event provided, the job won\&#39;t be deployed. 
          * @param {JobDeployRequest} [jobDeployRequest] 
          * @param {*} [options] Override http request option.
+         * @deprecated
          * @throws {RequiredError}
          */
         async deployJob(jobId: string, forceEvent?: JobForceEvent, jobDeployRequest?: JobDeployRequest, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<Status>> {
@@ -68498,11 +68543,12 @@ export const JobActionsApiFp = function(configuration?: Configuration) {
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
-         * 
+         * Deprecated: use `POST /service/{serviceId}/redeploy` (operationId `redeployService`), which takes any application, container or job id. 
          * @summary Redeploy job
          * @param {string} jobId Job ID
          * @param {JobForceEvent} [forceEvent] When filled, it indicates the target event to be deployed.   If the concerned job hasn\&#39;t the target event provided, the job won\&#39;t be deployed. 
          * @param {*} [options] Override http request option.
+         * @deprecated
          * @throws {RequiredError}
          */
         async redeployJob(jobId: string, forceEvent?: JobForceEvent, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<Status>> {
@@ -68512,10 +68558,11 @@ export const JobActionsApiFp = function(configuration?: Configuration) {
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
-         * 
+         * Deprecated: use `POST /service/{serviceId}/stop` (operationId `stopService`), which takes any application, container or job id. 
          * @summary Stop job
          * @param {string} jobId Job ID
          * @param {*} [options] Override http request option.
+         * @deprecated
          * @throws {RequiredError}
          */
         async stopJob(jobId: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<Status>> {
@@ -68525,11 +68572,12 @@ export const JobActionsApiFp = function(configuration?: Configuration) {
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
-         * Delete the resources of the job but keep Qovery configuration
+         * Delete the resources of the job but keep Qovery configuration  Deprecated: use `POST /service/{serviceId}/uninstall` (operationId `uninstallService`), which takes any application, container or job id. 
          * @summary Uninstall job
          * @param {string} jobId Job ID
          * @param {object} [body] 
          * @param {*} [options] Override http request option.
+         * @deprecated
          * @throws {RequiredError}
          */
         async uninstallJob(jobId: string, body?: object, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<Status>> {
@@ -68559,44 +68607,48 @@ export const JobActionsApiFactory = function (configuration?: Configuration, bas
             return localVarFp.cleanFailedJob(jobId, options).then((request) => request(axios, basePath));
         },
         /**
-         * You must provide a git commit id or an image tag depending on the source location of your code (git vs image repository).
+         * You must provide a git commit id or an image tag depending on the source location of your code (git vs image repository).  Deprecated: use `POST /service/{serviceId}/deploy` (operationId `deployService`), which takes any application, container or job id. 
          * @summary Deploy job
          * @param {string} jobId Job ID
          * @param {JobForceEvent} [forceEvent] When filled, it indicates the target event to be deployed.   If the concerned job hasn\&#39;t the target event provided, the job won\&#39;t be deployed. 
          * @param {JobDeployRequest} [jobDeployRequest] 
          * @param {*} [options] Override http request option.
+         * @deprecated
          * @throws {RequiredError}
          */
         deployJob(jobId: string, forceEvent?: JobForceEvent, jobDeployRequest?: JobDeployRequest, options?: RawAxiosRequestConfig): AxiosPromise<Status> {
             return localVarFp.deployJob(jobId, forceEvent, jobDeployRequest, options).then((request) => request(axios, basePath));
         },
         /**
-         * 
+         * Deprecated: use `POST /service/{serviceId}/redeploy` (operationId `redeployService`), which takes any application, container or job id. 
          * @summary Redeploy job
          * @param {string} jobId Job ID
          * @param {JobForceEvent} [forceEvent] When filled, it indicates the target event to be deployed.   If the concerned job hasn\&#39;t the target event provided, the job won\&#39;t be deployed. 
          * @param {*} [options] Override http request option.
+         * @deprecated
          * @throws {RequiredError}
          */
         redeployJob(jobId: string, forceEvent?: JobForceEvent, options?: RawAxiosRequestConfig): AxiosPromise<Status> {
             return localVarFp.redeployJob(jobId, forceEvent, options).then((request) => request(axios, basePath));
         },
         /**
-         * 
+         * Deprecated: use `POST /service/{serviceId}/stop` (operationId `stopService`), which takes any application, container or job id. 
          * @summary Stop job
          * @param {string} jobId Job ID
          * @param {*} [options] Override http request option.
+         * @deprecated
          * @throws {RequiredError}
          */
         stopJob(jobId: string, options?: RawAxiosRequestConfig): AxiosPromise<Status> {
             return localVarFp.stopJob(jobId, options).then((request) => request(axios, basePath));
         },
         /**
-         * Delete the resources of the job but keep Qovery configuration
+         * Delete the resources of the job but keep Qovery configuration  Deprecated: use `POST /service/{serviceId}/uninstall` (operationId `uninstallService`), which takes any application, container or job id. 
          * @summary Uninstall job
          * @param {string} jobId Job ID
          * @param {object} [body] 
          * @param {*} [options] Override http request option.
+         * @deprecated
          * @throws {RequiredError}
          */
         uninstallJob(jobId: string, body?: object, options?: RawAxiosRequestConfig): AxiosPromise<Status> {
@@ -68625,12 +68677,13 @@ export class JobActionsApi extends BaseAPI {
     }
 
     /**
-     * You must provide a git commit id or an image tag depending on the source location of your code (git vs image repository).
+     * You must provide a git commit id or an image tag depending on the source location of your code (git vs image repository).  Deprecated: use `POST /service/{serviceId}/deploy` (operationId `deployService`), which takes any application, container or job id. 
      * @summary Deploy job
      * @param {string} jobId Job ID
      * @param {JobForceEvent} [forceEvent] When filled, it indicates the target event to be deployed.   If the concerned job hasn\&#39;t the target event provided, the job won\&#39;t be deployed. 
      * @param {JobDeployRequest} [jobDeployRequest] 
      * @param {*} [options] Override http request option.
+     * @deprecated
      * @throws {RequiredError}
      * @memberof JobActionsApi
      */
@@ -68639,11 +68692,12 @@ export class JobActionsApi extends BaseAPI {
     }
 
     /**
-     * 
+     * Deprecated: use `POST /service/{serviceId}/redeploy` (operationId `redeployService`), which takes any application, container or job id. 
      * @summary Redeploy job
      * @param {string} jobId Job ID
      * @param {JobForceEvent} [forceEvent] When filled, it indicates the target event to be deployed.   If the concerned job hasn\&#39;t the target event provided, the job won\&#39;t be deployed. 
      * @param {*} [options] Override http request option.
+     * @deprecated
      * @throws {RequiredError}
      * @memberof JobActionsApi
      */
@@ -68652,10 +68706,11 @@ export class JobActionsApi extends BaseAPI {
     }
 
     /**
-     * 
+     * Deprecated: use `POST /service/{serviceId}/stop` (operationId `stopService`), which takes any application, container or job id. 
      * @summary Stop job
      * @param {string} jobId Job ID
      * @param {*} [options] Override http request option.
+     * @deprecated
      * @throws {RequiredError}
      * @memberof JobActionsApi
      */
@@ -68664,11 +68719,12 @@ export class JobActionsApi extends BaseAPI {
     }
 
     /**
-     * Delete the resources of the job but keep Qovery configuration
+     * Delete the resources of the job but keep Qovery configuration  Deprecated: use `POST /service/{serviceId}/uninstall` (operationId `uninstallService`), which takes any application, container or job id. 
      * @summary Uninstall job
      * @param {string} jobId Job ID
      * @param {object} [body] 
      * @param {*} [options] Override http request option.
+     * @deprecated
      * @throws {RequiredError}
      * @memberof JobActionsApi
      */
@@ -70438,10 +70494,11 @@ export const JobMainCallsApiAxiosParamCreator = function (configuration?: Config
             };
         },
         /**
-         * 
+         * Deprecated: use `GET /service/{serviceId}/status` (operationId `getServiceStatus`), which takes any application, container or job id. 
          * @summary Get job status
          * @param {string} jobId Job ID
          * @param {*} [options] Override http request option.
+         * @deprecated
          * @throws {RequiredError}
          */
         getJobStatus: async (jobId: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
@@ -70581,10 +70638,11 @@ export const JobMainCallsApiFp = function(configuration?: Configuration) {
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
-         * 
+         * Deprecated: use `GET /service/{serviceId}/status` (operationId `getServiceStatus`), which takes any application, container or job id. 
          * @summary Get job status
          * @param {string} jobId Job ID
          * @param {*} [options] Override http request option.
+         * @deprecated
          * @throws {RequiredError}
          */
         async getJobStatus(jobId: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<Status>> {
@@ -70651,10 +70709,11 @@ export const JobMainCallsApiFactory = function (configuration?: Configuration, b
             return localVarFp.getJob(jobId, options).then((request) => request(axios, basePath));
         },
         /**
-         * 
+         * Deprecated: use `GET /service/{serviceId}/status` (operationId `getServiceStatus`), which takes any application, container or job id. 
          * @summary Get job status
          * @param {string} jobId Job ID
          * @param {*} [options] Override http request option.
+         * @deprecated
          * @throws {RequiredError}
          */
         getJobStatus(jobId: string, options?: RawAxiosRequestConfig): AxiosPromise<Status> {
@@ -70721,10 +70780,11 @@ export class JobMainCallsApi extends BaseAPI {
     }
 
     /**
-     * 
+     * Deprecated: use `GET /service/{serviceId}/status` (operationId `getServiceStatus`), which takes any application, container or job id. 
      * @summary Get job status
      * @param {string} jobId Job ID
      * @param {*} [options] Override http request option.
+     * @deprecated
      * @throws {RequiredError}
      * @memberof JobMainCallsApi
      */
@@ -83958,6 +84018,56 @@ export const ServiceMainCallsApiAxiosParamCreator = function (configuration?: Co
             };
         },
         /**
+         * Deploys an application, a container or a job from its id alone. It starts the same deployment as the deploy route of the service\'s kind (`/application/{applicationId}/deploy`, `/container/{containerId}/deploy` or `/job/{jobId}/deploy`) and needs the same permission.  The body is the same for the three kinds. Send `git_commit_id` to deploy another commit of a service with a Git repository source, or `image_tag` to deploy another tag of a service with an image source. When not sent, the stored commit or tag is deployed. A field that does not match the service\'s source is handled as on the deploy route of the service\'s kind.  Returns 400 when the service is of another kind, such as a database, a Helm or a Terraform service, or when `forceEvent` is sent for a service that is not a job.  Policy api tokens: a policy that refuses requests by path must also cover `/service/{serviceId}/...`, or test the service kind in `input.qovery_metadata.service_type`. 
+         * @summary Deploy service
+         * @param {string} serviceId Service ID of an application/job/container/database
+         * @param {JobForceEvent} [forceEvent] Jobs only: the event to deploy the job for. A job that does not have this event is not deployed. Sending it for an application or a container returns 400. 
+         * @param {DeployRequest} [deployRequest] 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        deployService: async (serviceId: string, forceEvent?: JobForceEvent, deployRequest?: DeployRequest, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'serviceId' is not null or undefined
+            assertParamExists('deployService', 'serviceId', serviceId)
+            const localVarPath = `/service/{serviceId}/deploy`
+                .replace(`{${"serviceId"}}`, encodeURIComponent(String(serviceId)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'POST', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication ApiKeyAuth required
+            await setApiKeyToObject(localVarHeaderParameter, "Authorization", configuration)
+
+            // authentication bearerAuth required
+            // http bearer authentication required
+            await setBearerAuthToObject(localVarHeaderParameter, configuration)
+
+            if (forceEvent !== undefined) {
+                localVarQueryParameter['forceEvent'] = forceEvent;
+            }
+
+
+    
+            localVarHeaderParameter['Content-Type'] = 'application/json';
+
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+            localVarRequestOptions.data = serializeDataIfNeeded(deployRequest, localVarRequestOptions, configuration)
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
          * Edits a deployment restriction of a service. Works for applications, jobs, Helm, Terraform and containers.  Returns 400 when the service is a container with an image source, or a kind that cannot have deployment restrictions: a database or an agentic workflow. 
          * @summary Edit a service deployment restriction
          * @param {string} serviceId Service ID of an application/job/container/database
@@ -84048,6 +84158,47 @@ export const ServiceMainCallsApiAxiosParamCreator = function (configuration?: Co
             };
         },
         /**
+         * Returns the status of an application, a container or a job from its id alone. It answers as the status route of the service\'s kind (`/application/{applicationId}/status`, `/container/{containerId}/status` or `/job/{jobId}/status`) and needs the same permission.  Returns 400 when the service is of another kind, such as a database, a Helm or a Terraform service.  Policy api tokens: a policy that refuses requests by path must also cover `/service/{serviceId}/...`, or test the service kind in `input.qovery_metadata.service_type`. 
+         * @summary Get service status
+         * @param {string} serviceId Service ID of an application/job/container/database
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        getServiceStatus: async (serviceId: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'serviceId' is not null or undefined
+            assertParamExists('getServiceStatus', 'serviceId', serviceId)
+            const localVarPath = `/service/{serviceId}/status`
+                .replace(`{${"serviceId"}}`, encodeURIComponent(String(serviceId)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication ApiKeyAuth required
+            await setApiKeyToObject(localVarHeaderParameter, "Authorization", configuration)
+
+            // authentication bearerAuth required
+            // http bearer authentication required
+            await setBearerAuthToObject(localVarHeaderParameter, configuration)
+
+
+    
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
          * Lists the deployment restrictions of a service. Works for applications, jobs, Helm, Terraform and containers. Restrictions filter which pushes to the source branch deploy the service, by changed file path.  Works on any container, whatever its source: a container\'s restrictions survive a switch to an image source, without effect until it switches back to a Git repository source.  Returns 400 when the service is a kind that cannot have deployment restrictions: a database or an agentic workflow. 
          * @summary List service deployment restrictions
          * @param {string} serviceId Service ID of an application/job/container/database
@@ -84089,6 +84240,88 @@ export const ServiceMainCallsApiAxiosParamCreator = function (configuration?: Co
             };
         },
         /**
+         * Redeploys an application, a container or a job from its id alone. It behaves as the redeploy route of the service\'s kind (`/application/{applicationId}/redeploy`, `/container/{containerId}/redeploy` or `/job/{jobId}/redeploy`) and needs the same permission.  Returns 400 when the service is of another kind, such as a database, a Helm or a Terraform service.  Policy api tokens: a policy that refuses requests by path must also cover `/service/{serviceId}/...`, or test the service kind in `input.qovery_metadata.service_type`. 
+         * @summary Redeploy service
+         * @param {string} serviceId Service ID of an application/job/container/database
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        redeployService: async (serviceId: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'serviceId' is not null or undefined
+            assertParamExists('redeployService', 'serviceId', serviceId)
+            const localVarPath = `/service/{serviceId}/redeploy`
+                .replace(`{${"serviceId"}}`, encodeURIComponent(String(serviceId)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'POST', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication ApiKeyAuth required
+            await setApiKeyToObject(localVarHeaderParameter, "Authorization", configuration)
+
+            // authentication bearerAuth required
+            // http bearer authentication required
+            await setBearerAuthToObject(localVarHeaderParameter, configuration)
+
+
+    
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * Stops an application, a container or a job from its id alone. It behaves as the stop route of the service\'s kind (`/application/{applicationId}/stop`, `/container/{containerId}/stop` or `/job/{jobId}/stop`) and needs the same permission.  Returns 400 when the service is of another kind, such as a database, a Helm or a Terraform service.  Policy api tokens: a policy that refuses requests by path must also cover `/service/{serviceId}/...`, or test the service kind in `input.qovery_metadata.service_type`. 
+         * @summary Stop service
+         * @param {string} serviceId Service ID of an application/job/container/database
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        stopService: async (serviceId: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'serviceId' is not null or undefined
+            assertParamExists('stopService', 'serviceId', serviceId)
+            const localVarPath = `/service/{serviceId}/stop`
+                .replace(`{${"serviceId"}}`, encodeURIComponent(String(serviceId)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'POST', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication ApiKeyAuth required
+            await setApiKeyToObject(localVarHeaderParameter, "Authorization", configuration)
+
+            // authentication bearerAuth required
+            // http bearer authentication required
+            await setBearerAuthToObject(localVarHeaderParameter, configuration)
+
+
+    
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
          * Synchronizes the Qovery webhook configuration for a git-based service. - If no webhook exists, creates one with the correct configuration - If webhook exists but is misconfigured, updates it with the correct events - If webhook is already correctly configured, returns current status Works with GitHub, GitLab, and Bitbucket repositories. 
          * @summary Synchronize git webhook for a service
          * @param {string} serviceId Service ID of an application/job/container/database
@@ -84099,6 +84332,47 @@ export const ServiceMainCallsApiAxiosParamCreator = function (configuration?: Co
             // verify required parameter 'serviceId' is not null or undefined
             assertParamExists('syncServiceGitWebhook', 'serviceId', serviceId)
             const localVarPath = `/service/{serviceId}/gitWebhook/sync`
+                .replace(`{${"serviceId"}}`, encodeURIComponent(String(serviceId)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'POST', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication ApiKeyAuth required
+            await setApiKeyToObject(localVarHeaderParameter, "Authorization", configuration)
+
+            // authentication bearerAuth required
+            // http bearer authentication required
+            await setBearerAuthToObject(localVarHeaderParameter, configuration)
+
+
+    
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * Deletes the resources of an application, a container or a job but keeps its Qovery configuration, from its id alone. It behaves as the uninstall route of the service\'s kind (`/application/{applicationId}/uninstall`, `/container/{containerId}/uninstall` or `/job/{jobId}/uninstall`) and needs the same permission.  Returns 400 when the service is of another kind, such as a database, a Helm or a Terraform service.  Policy api tokens: a policy that refuses requests by path must also cover `/service/{serviceId}/...`, or test the service kind in `input.qovery_metadata.service_type`. 
+         * @summary Uninstall service
+         * @param {string} serviceId Service ID of an application/job/container/database
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        uninstallService: async (serviceId: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'serviceId' is not null or undefined
+            assertParamExists('uninstallService', 'serviceId', serviceId)
+            const localVarPath = `/service/{serviceId}/uninstall`
                 .replace(`{${"serviceId"}}`, encodeURIComponent(String(serviceId)));
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
             const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
@@ -84168,6 +84442,21 @@ export const ServiceMainCallsApiFp = function(configuration?: Configuration) {
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
+         * Deploys an application, a container or a job from its id alone. It starts the same deployment as the deploy route of the service\'s kind (`/application/{applicationId}/deploy`, `/container/{containerId}/deploy` or `/job/{jobId}/deploy`) and needs the same permission.  The body is the same for the three kinds. Send `git_commit_id` to deploy another commit of a service with a Git repository source, or `image_tag` to deploy another tag of a service with an image source. When not sent, the stored commit or tag is deployed. A field that does not match the service\'s source is handled as on the deploy route of the service\'s kind.  Returns 400 when the service is of another kind, such as a database, a Helm or a Terraform service, or when `forceEvent` is sent for a service that is not a job.  Policy api tokens: a policy that refuses requests by path must also cover `/service/{serviceId}/...`, or test the service kind in `input.qovery_metadata.service_type`. 
+         * @summary Deploy service
+         * @param {string} serviceId Service ID of an application/job/container/database
+         * @param {JobForceEvent} [forceEvent] Jobs only: the event to deploy the job for. A job that does not have this event is not deployed. Sending it for an application or a container returns 400. 
+         * @param {DeployRequest} [deployRequest] 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async deployService(serviceId: string, forceEvent?: JobForceEvent, deployRequest?: DeployRequest, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<Status>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.deployService(serviceId, forceEvent, deployRequest, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['ServiceMainCallsApi.deployService']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
          * Edits a deployment restriction of a service. Works for applications, jobs, Helm, Terraform and containers.  Returns 400 when the service is a container with an image source, or a kind that cannot have deployment restrictions: a database or an agentic workflow. 
          * @summary Edit a service deployment restriction
          * @param {string} serviceId Service ID of an application/job/container/database
@@ -84196,6 +84485,19 @@ export const ServiceMainCallsApiFp = function(configuration?: Configuration) {
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
+         * Returns the status of an application, a container or a job from its id alone. It answers as the status route of the service\'s kind (`/application/{applicationId}/status`, `/container/{containerId}/status` or `/job/{jobId}/status`) and needs the same permission.  Returns 400 when the service is of another kind, such as a database, a Helm or a Terraform service.  Policy api tokens: a policy that refuses requests by path must also cover `/service/{serviceId}/...`, or test the service kind in `input.qovery_metadata.service_type`. 
+         * @summary Get service status
+         * @param {string} serviceId Service ID of an application/job/container/database
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async getServiceStatus(serviceId: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<Status>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.getServiceStatus(serviceId, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['ServiceMainCallsApi.getServiceStatus']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
          * Lists the deployment restrictions of a service. Works for applications, jobs, Helm, Terraform and containers. Restrictions filter which pushes to the source branch deploy the service, by changed file path.  Works on any container, whatever its source: a container\'s restrictions survive a switch to an image source, without effect until it switches back to a Git repository source.  Returns 400 when the service is a kind that cannot have deployment restrictions: a database or an agentic workflow. 
          * @summary List service deployment restrictions
          * @param {string} serviceId Service ID of an application/job/container/database
@@ -84209,6 +84511,32 @@ export const ServiceMainCallsApiFp = function(configuration?: Configuration) {
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
+         * Redeploys an application, a container or a job from its id alone. It behaves as the redeploy route of the service\'s kind (`/application/{applicationId}/redeploy`, `/container/{containerId}/redeploy` or `/job/{jobId}/redeploy`) and needs the same permission.  Returns 400 when the service is of another kind, such as a database, a Helm or a Terraform service.  Policy api tokens: a policy that refuses requests by path must also cover `/service/{serviceId}/...`, or test the service kind in `input.qovery_metadata.service_type`. 
+         * @summary Redeploy service
+         * @param {string} serviceId Service ID of an application/job/container/database
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async redeployService(serviceId: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<Status>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.redeployService(serviceId, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['ServiceMainCallsApi.redeployService']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * Stops an application, a container or a job from its id alone. It behaves as the stop route of the service\'s kind (`/application/{applicationId}/stop`, `/container/{containerId}/stop` or `/job/{jobId}/stop`) and needs the same permission.  Returns 400 when the service is of another kind, such as a database, a Helm or a Terraform service.  Policy api tokens: a policy that refuses requests by path must also cover `/service/{serviceId}/...`, or test the service kind in `input.qovery_metadata.service_type`. 
+         * @summary Stop service
+         * @param {string} serviceId Service ID of an application/job/container/database
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async stopService(serviceId: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<Status>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.stopService(serviceId, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['ServiceMainCallsApi.stopService']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
          * Synchronizes the Qovery webhook configuration for a git-based service. - If no webhook exists, creates one with the correct configuration - If webhook exists but is misconfigured, updates it with the correct events - If webhook is already correctly configured, returns current status Works with GitHub, GitLab, and Bitbucket repositories. 
          * @summary Synchronize git webhook for a service
          * @param {string} serviceId Service ID of an application/job/container/database
@@ -84219,6 +84547,19 @@ export const ServiceMainCallsApiFp = function(configuration?: Configuration) {
             const localVarAxiosArgs = await localVarAxiosParamCreator.syncServiceGitWebhook(serviceId, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['ServiceMainCallsApi.syncServiceGitWebhook']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * Deletes the resources of an application, a container or a job but keeps its Qovery configuration, from its id alone. It behaves as the uninstall route of the service\'s kind (`/application/{applicationId}/uninstall`, `/container/{containerId}/uninstall` or `/job/{jobId}/uninstall`) and needs the same permission.  Returns 400 when the service is of another kind, such as a database, a Helm or a Terraform service.  Policy api tokens: a policy that refuses requests by path must also cover `/service/{serviceId}/...`, or test the service kind in `input.qovery_metadata.service_type`. 
+         * @summary Uninstall service
+         * @param {string} serviceId Service ID of an application/job/container/database
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async uninstallService(serviceId: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<Status>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.uninstallService(serviceId, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['ServiceMainCallsApi.uninstallService']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
     }
@@ -84254,6 +84595,18 @@ export const ServiceMainCallsApiFactory = function (configuration?: Configuratio
             return localVarFp.deleteServiceDeploymentRestriction(serviceId, deploymentRestrictionId, options).then((request) => request(axios, basePath));
         },
         /**
+         * Deploys an application, a container or a job from its id alone. It starts the same deployment as the deploy route of the service\'s kind (`/application/{applicationId}/deploy`, `/container/{containerId}/deploy` or `/job/{jobId}/deploy`) and needs the same permission.  The body is the same for the three kinds. Send `git_commit_id` to deploy another commit of a service with a Git repository source, or `image_tag` to deploy another tag of a service with an image source. When not sent, the stored commit or tag is deployed. A field that does not match the service\'s source is handled as on the deploy route of the service\'s kind.  Returns 400 when the service is of another kind, such as a database, a Helm or a Terraform service, or when `forceEvent` is sent for a service that is not a job.  Policy api tokens: a policy that refuses requests by path must also cover `/service/{serviceId}/...`, or test the service kind in `input.qovery_metadata.service_type`. 
+         * @summary Deploy service
+         * @param {string} serviceId Service ID of an application/job/container/database
+         * @param {JobForceEvent} [forceEvent] Jobs only: the event to deploy the job for. A job that does not have this event is not deployed. Sending it for an application or a container returns 400. 
+         * @param {DeployRequest} [deployRequest] 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        deployService(serviceId: string, forceEvent?: JobForceEvent, deployRequest?: DeployRequest, options?: RawAxiosRequestConfig): AxiosPromise<Status> {
+            return localVarFp.deployService(serviceId, forceEvent, deployRequest, options).then((request) => request(axios, basePath));
+        },
+        /**
          * Edits a deployment restriction of a service. Works for applications, jobs, Helm, Terraform and containers.  Returns 400 when the service is a container with an image source, or a kind that cannot have deployment restrictions: a database or an agentic workflow. 
          * @summary Edit a service deployment restriction
          * @param {string} serviceId Service ID of an application/job/container/database
@@ -84276,6 +84629,16 @@ export const ServiceMainCallsApiFactory = function (configuration?: Configuratio
             return localVarFp.getServiceGitWebhookStatus(serviceId, options).then((request) => request(axios, basePath));
         },
         /**
+         * Returns the status of an application, a container or a job from its id alone. It answers as the status route of the service\'s kind (`/application/{applicationId}/status`, `/container/{containerId}/status` or `/job/{jobId}/status`) and needs the same permission.  Returns 400 when the service is of another kind, such as a database, a Helm or a Terraform service.  Policy api tokens: a policy that refuses requests by path must also cover `/service/{serviceId}/...`, or test the service kind in `input.qovery_metadata.service_type`. 
+         * @summary Get service status
+         * @param {string} serviceId Service ID of an application/job/container/database
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        getServiceStatus(serviceId: string, options?: RawAxiosRequestConfig): AxiosPromise<Status> {
+            return localVarFp.getServiceStatus(serviceId, options).then((request) => request(axios, basePath));
+        },
+        /**
          * Lists the deployment restrictions of a service. Works for applications, jobs, Helm, Terraform and containers. Restrictions filter which pushes to the source branch deploy the service, by changed file path.  Works on any container, whatever its source: a container\'s restrictions survive a switch to an image source, without effect until it switches back to a Git repository source.  Returns 400 when the service is a kind that cannot have deployment restrictions: a database or an agentic workflow. 
          * @summary List service deployment restrictions
          * @param {string} serviceId Service ID of an application/job/container/database
@@ -84286,6 +84649,26 @@ export const ServiceMainCallsApiFactory = function (configuration?: Configuratio
             return localVarFp.listServiceDeploymentRestrictions(serviceId, options).then((request) => request(axios, basePath));
         },
         /**
+         * Redeploys an application, a container or a job from its id alone. It behaves as the redeploy route of the service\'s kind (`/application/{applicationId}/redeploy`, `/container/{containerId}/redeploy` or `/job/{jobId}/redeploy`) and needs the same permission.  Returns 400 when the service is of another kind, such as a database, a Helm or a Terraform service.  Policy api tokens: a policy that refuses requests by path must also cover `/service/{serviceId}/...`, or test the service kind in `input.qovery_metadata.service_type`. 
+         * @summary Redeploy service
+         * @param {string} serviceId Service ID of an application/job/container/database
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        redeployService(serviceId: string, options?: RawAxiosRequestConfig): AxiosPromise<Status> {
+            return localVarFp.redeployService(serviceId, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * Stops an application, a container or a job from its id alone. It behaves as the stop route of the service\'s kind (`/application/{applicationId}/stop`, `/container/{containerId}/stop` or `/job/{jobId}/stop`) and needs the same permission.  Returns 400 when the service is of another kind, such as a database, a Helm or a Terraform service.  Policy api tokens: a policy that refuses requests by path must also cover `/service/{serviceId}/...`, or test the service kind in `input.qovery_metadata.service_type`. 
+         * @summary Stop service
+         * @param {string} serviceId Service ID of an application/job/container/database
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        stopService(serviceId: string, options?: RawAxiosRequestConfig): AxiosPromise<Status> {
+            return localVarFp.stopService(serviceId, options).then((request) => request(axios, basePath));
+        },
+        /**
          * Synchronizes the Qovery webhook configuration for a git-based service. - If no webhook exists, creates one with the correct configuration - If webhook exists but is misconfigured, updates it with the correct events - If webhook is already correctly configured, returns current status Works with GitHub, GitLab, and Bitbucket repositories. 
          * @summary Synchronize git webhook for a service
          * @param {string} serviceId Service ID of an application/job/container/database
@@ -84294,6 +84677,16 @@ export const ServiceMainCallsApiFactory = function (configuration?: Configuratio
          */
         syncServiceGitWebhook(serviceId: string, options?: RawAxiosRequestConfig): AxiosPromise<GitWebhookStatusResponse> {
             return localVarFp.syncServiceGitWebhook(serviceId, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * Deletes the resources of an application, a container or a job but keeps its Qovery configuration, from its id alone. It behaves as the uninstall route of the service\'s kind (`/application/{applicationId}/uninstall`, `/container/{containerId}/uninstall` or `/job/{jobId}/uninstall`) and needs the same permission.  Returns 400 when the service is of another kind, such as a database, a Helm or a Terraform service.  Policy api tokens: a policy that refuses requests by path must also cover `/service/{serviceId}/...`, or test the service kind in `input.qovery_metadata.service_type`. 
+         * @summary Uninstall service
+         * @param {string} serviceId Service ID of an application/job/container/database
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        uninstallService(serviceId: string, options?: RawAxiosRequestConfig): AxiosPromise<Status> {
+            return localVarFp.uninstallService(serviceId, options).then((request) => request(axios, basePath));
         },
     };
 };
@@ -84332,6 +84725,20 @@ export class ServiceMainCallsApi extends BaseAPI {
     }
 
     /**
+     * Deploys an application, a container or a job from its id alone. It starts the same deployment as the deploy route of the service\'s kind (`/application/{applicationId}/deploy`, `/container/{containerId}/deploy` or `/job/{jobId}/deploy`) and needs the same permission.  The body is the same for the three kinds. Send `git_commit_id` to deploy another commit of a service with a Git repository source, or `image_tag` to deploy another tag of a service with an image source. When not sent, the stored commit or tag is deployed. A field that does not match the service\'s source is handled as on the deploy route of the service\'s kind.  Returns 400 when the service is of another kind, such as a database, a Helm or a Terraform service, or when `forceEvent` is sent for a service that is not a job.  Policy api tokens: a policy that refuses requests by path must also cover `/service/{serviceId}/...`, or test the service kind in `input.qovery_metadata.service_type`. 
+     * @summary Deploy service
+     * @param {string} serviceId Service ID of an application/job/container/database
+     * @param {JobForceEvent} [forceEvent] Jobs only: the event to deploy the job for. A job that does not have this event is not deployed. Sending it for an application or a container returns 400. 
+     * @param {DeployRequest} [deployRequest] 
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof ServiceMainCallsApi
+     */
+    public deployService(serviceId: string, forceEvent?: JobForceEvent, deployRequest?: DeployRequest, options?: RawAxiosRequestConfig) {
+        return ServiceMainCallsApiFp(this.configuration).deployService(serviceId, forceEvent, deployRequest, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
      * Edits a deployment restriction of a service. Works for applications, jobs, Helm, Terraform and containers.  Returns 400 when the service is a container with an image source, or a kind that cannot have deployment restrictions: a database or an agentic workflow. 
      * @summary Edit a service deployment restriction
      * @param {string} serviceId Service ID of an application/job/container/database
@@ -84358,6 +84765,18 @@ export class ServiceMainCallsApi extends BaseAPI {
     }
 
     /**
+     * Returns the status of an application, a container or a job from its id alone. It answers as the status route of the service\'s kind (`/application/{applicationId}/status`, `/container/{containerId}/status` or `/job/{jobId}/status`) and needs the same permission.  Returns 400 when the service is of another kind, such as a database, a Helm or a Terraform service.  Policy api tokens: a policy that refuses requests by path must also cover `/service/{serviceId}/...`, or test the service kind in `input.qovery_metadata.service_type`. 
+     * @summary Get service status
+     * @param {string} serviceId Service ID of an application/job/container/database
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof ServiceMainCallsApi
+     */
+    public getServiceStatus(serviceId: string, options?: RawAxiosRequestConfig) {
+        return ServiceMainCallsApiFp(this.configuration).getServiceStatus(serviceId, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
      * Lists the deployment restrictions of a service. Works for applications, jobs, Helm, Terraform and containers. Restrictions filter which pushes to the source branch deploy the service, by changed file path.  Works on any container, whatever its source: a container\'s restrictions survive a switch to an image source, without effect until it switches back to a Git repository source.  Returns 400 when the service is a kind that cannot have deployment restrictions: a database or an agentic workflow. 
      * @summary List service deployment restrictions
      * @param {string} serviceId Service ID of an application/job/container/database
@@ -84370,6 +84789,30 @@ export class ServiceMainCallsApi extends BaseAPI {
     }
 
     /**
+     * Redeploys an application, a container or a job from its id alone. It behaves as the redeploy route of the service\'s kind (`/application/{applicationId}/redeploy`, `/container/{containerId}/redeploy` or `/job/{jobId}/redeploy`) and needs the same permission.  Returns 400 when the service is of another kind, such as a database, a Helm or a Terraform service.  Policy api tokens: a policy that refuses requests by path must also cover `/service/{serviceId}/...`, or test the service kind in `input.qovery_metadata.service_type`. 
+     * @summary Redeploy service
+     * @param {string} serviceId Service ID of an application/job/container/database
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof ServiceMainCallsApi
+     */
+    public redeployService(serviceId: string, options?: RawAxiosRequestConfig) {
+        return ServiceMainCallsApiFp(this.configuration).redeployService(serviceId, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * Stops an application, a container or a job from its id alone. It behaves as the stop route of the service\'s kind (`/application/{applicationId}/stop`, `/container/{containerId}/stop` or `/job/{jobId}/stop`) and needs the same permission.  Returns 400 when the service is of another kind, such as a database, a Helm or a Terraform service.  Policy api tokens: a policy that refuses requests by path must also cover `/service/{serviceId}/...`, or test the service kind in `input.qovery_metadata.service_type`. 
+     * @summary Stop service
+     * @param {string} serviceId Service ID of an application/job/container/database
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof ServiceMainCallsApi
+     */
+    public stopService(serviceId: string, options?: RawAxiosRequestConfig) {
+        return ServiceMainCallsApiFp(this.configuration).stopService(serviceId, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
      * Synchronizes the Qovery webhook configuration for a git-based service. - If no webhook exists, creates one with the correct configuration - If webhook exists but is misconfigured, updates it with the correct events - If webhook is already correctly configured, returns current status Works with GitHub, GitLab, and Bitbucket repositories. 
      * @summary Synchronize git webhook for a service
      * @param {string} serviceId Service ID of an application/job/container/database
@@ -84379,6 +84822,18 @@ export class ServiceMainCallsApi extends BaseAPI {
      */
     public syncServiceGitWebhook(serviceId: string, options?: RawAxiosRequestConfig) {
         return ServiceMainCallsApiFp(this.configuration).syncServiceGitWebhook(serviceId, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * Deletes the resources of an application, a container or a job but keeps its Qovery configuration, from its id alone. It behaves as the uninstall route of the service\'s kind (`/application/{applicationId}/uninstall`, `/container/{containerId}/uninstall` or `/job/{jobId}/uninstall`) and needs the same permission.  Returns 400 when the service is of another kind, such as a database, a Helm or a Terraform service.  Policy api tokens: a policy that refuses requests by path must also cover `/service/{serviceId}/...`, or test the service kind in `input.qovery_metadata.service_type`. 
+     * @summary Uninstall service
+     * @param {string} serviceId Service ID of an application/job/container/database
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof ServiceMainCallsApi
+     */
+    public uninstallService(serviceId: string, options?: RawAxiosRequestConfig) {
+        return ServiceMainCallsApiFp(this.configuration).uninstallService(serviceId, options).then((request) => request(this.axios, this.basePath));
     }
 }
 
