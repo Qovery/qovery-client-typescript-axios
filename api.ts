@@ -24,7 +24,7 @@ import type { RequestArgs } from './base';
 import { BASE_PATH, COLLECTION_FORMATS, BaseAPI, RequiredError, operationServerMap } from './base';
 
 /**
- * 
+ * Where a variable is attached.  `BUILD`: the variables of a Build, with the Build\'s id as `variable_parent_id`. They are build arguments only: they go to the Build\'s image build, are never inherited by another service, and are never listed with another scope. `GET /variable` with scope `BUILD` lists the Build\'s variables and those of its project, never those of an environment.  A Build variable is a plain value or a secret: a file (`mount_path`) or an external secret (`secret_manager_access_id`) returns 400. Creating, editing or deleting one requires DEPLOYER role on every environment type of the project.  A build argument that a `RUN` instruction uses stays in the image history: anyone who can pull the image can read it, a secret value included. Read a secret with `RUN --mount=type=secret,id=<NAME>` instead, where `<NAME>` is the variable\'s key: the image does not keep it. 
  * @export
  * @enum {string}
  */
@@ -38,7 +38,8 @@ export const APIVariableScopeEnum = {
     JOB: 'JOB',
     HELM: 'HELM',
     TERRAFORM: 'TERRAFORM',
-    AGENTIC_WORKFLOW: 'AGENTIC_WORKFLOW'
+    AGENTIC_WORKFLOW: 'AGENTIC_WORKFLOW',
+    BUILD: 'BUILD'
 } as const;
 
 export type APIVariableScopeEnum = typeof APIVariableScopeEnum[keyof typeof APIVariableScopeEnum];
@@ -6631,6 +6632,39 @@ export interface BuildAnalysisTimeSaved {
     'max_seconds': number;
 }
 /**
+ * The Build\'s new name and Git repository. It has no `cluster_id`: the home cluster is read-only once the Build is created. 
+ * @export
+ * @interface BuildEditRequest
+ */
+export interface BuildEditRequest {
+    /**
+     * Always `BUILD`.
+     * @type {ServiceKindEnum}
+     * @memberof BuildEditRequest
+     */
+    'kind': ServiceKindEnum;
+    /**
+     * Name of the Build, unique within the project.
+     * @type {string}
+     * @memberof BuildEditRequest
+     */
+    'name': string;
+    /**
+     * The Git repository and the Dockerfile that the Build builds. It replaces the stored ones.
+     * @type {ContainerGitRepositorySourceRequest}
+     * @memberof BuildEditRequest
+     */
+    'git_repository': ContainerGitRepositorySourceRequest;
+    /**
+     * When sent, it replaces all stored values: omitted properties take their defaults, they are not merged. When not sent, the stored values are kept. 
+     * @type {BuildSettings}
+     * @memberof BuildEditRequest
+     */
+    'build_settings'?: BuildSettings;
+}
+
+
+/**
  * `DOCKER` requires `dockerfile_path` 
  * @export
  * @enum {string}
@@ -6641,6 +6675,108 @@ export const BuildModeEnum = {
 } as const;
 
 export type BuildModeEnum = typeof BuildModeEnum[keyof typeof BuildModeEnum];
+
+
+/**
+ * A Build to create: a Git repository and a Dockerfile that Qovery builds into an image. A Build belongs to a project, is in no environment, and pushes its images to the registry of its home cluster. 
+ * @export
+ * @interface BuildRequest
+ */
+export interface BuildRequest {
+    /**
+     * Always `BUILD`.
+     * @type {ServiceKindEnum}
+     * @memberof BuildRequest
+     */
+    'kind': ServiceKindEnum;
+    /**
+     * Name of the Build, unique within the project.
+     * @type {string}
+     * @memberof BuildRequest
+     */
+    'name': string;
+    /**
+     * The Build\'s home cluster: Qovery pushes the Build\'s images to this cluster\'s registry. It must be a cluster of the project\'s organization. Set at create only: it is read-only on edit. 
+     * @type {string}
+     * @memberof BuildRequest
+     */
+    'cluster_id': string;
+    /**
+     * The Git repository and the Dockerfile that the Build builds.
+     * @type {ContainerGitRepositorySourceRequest}
+     * @memberof BuildRequest
+     */
+    'git_repository': ContainerGitRepositorySourceRequest;
+    /**
+     * When sent, it replaces all values: omitted properties take their defaults, they are not merged. When not sent, the defaults of a new application are used. 
+     * @type {BuildSettings}
+     * @memberof BuildRequest
+     */
+    'build_settings'?: BuildSettings;
+}
+
+
+/**
+ * A Build: a Git repository and a Dockerfile that Qovery builds into an image. A Build belongs to a project, is in no environment, and pushes its images to the registry of its home cluster `cluster_id`.  `git_repository` names the Git token with `git_token_id` and `git_token_name`: a Build response never holds a token or any other secret value. 
+ * @export
+ * @interface BuildResponse
+ */
+export interface BuildResponse {
+    /**
+     * 
+     * @type {string}
+     * @memberof BuildResponse
+     */
+    'id': string;
+    /**
+     * 
+     * @type {string}
+     * @memberof BuildResponse
+     */
+    'created_at': string;
+    /**
+     * 
+     * @type {string}
+     * @memberof BuildResponse
+     */
+    'updated_at'?: string;
+    /**
+     * Always `BUILD`.
+     * @type {ServiceKindEnum}
+     * @memberof BuildResponse
+     */
+    'kind': ServiceKindEnum;
+    /**
+     * Name of the Build, unique within the project.
+     * @type {string}
+     * @memberof BuildResponse
+     */
+    'name': string;
+    /**
+     * The project the Build belongs to.
+     * @type {ReferenceObject}
+     * @memberof BuildResponse
+     */
+    'project': ReferenceObject;
+    /**
+     * The Build\'s home cluster, set at create and read-only since.
+     * @type {string}
+     * @memberof BuildResponse
+     */
+    'cluster_id': string;
+    /**
+     * The Git repository and the Dockerfile that the Build builds.
+     * @type {ContainerGitRepositorySourceResponse}
+     * @memberof BuildResponse
+     */
+    'git_repository': ContainerGitRepositorySourceResponse;
+    /**
+     * The Build\'s build settings.
+     * @type {BuildSettings}
+     * @memberof BuildResponse
+     */
+    'build_settings': BuildSettings;
+}
 
 
 /**
@@ -29725,6 +29861,13 @@ export interface ServiceDomainResponseList {
     'results': Array<ServiceDomainResponse>;
 }
 /**
+ * @type ServiceEditRequest
+ * The service\'s new values. `kind` must be the service\'s kind.
+ * @export
+ */
+export type ServiceEditRequest = { kind: 'BUILD' } & BuildEditRequest;
+
+/**
  * 
  * @export
  * @interface ServiceEditWarning
@@ -29773,6 +29916,19 @@ export interface ServiceEditWarnings {
      */
     'warnings'?: Array<ServiceEditWarning>;
 }
+/**
+ * Kind of a service on the generic service routes, `/project/{projectId}/service` and `/service/{serviceId}`. Only `BUILD` is served for now. `BUILD` is not a `ServiceTypeEnum` value: a Build is in no environment, and no environment listing returns it. 
+ * @export
+ * @enum {string}
+ */
+
+export const ServiceKindEnum = {
+    BUILD: 'BUILD'
+} as const;
+
+export type ServiceKindEnum = typeof ServiceKindEnum[keyof typeof ServiceKindEnum];
+
+
 /**
  * 
  * @export
@@ -30006,6 +30162,33 @@ export interface ServicePortRequestPortsInner {
 }
 
 
+/**
+ * @type ServiceRequest
+ * The service to create. `kind` says which kind it is.
+ * @export
+ */
+export type ServiceRequest = { kind: 'BUILD' } & BuildRequest;
+
+/**
+ * @type ServiceResponse
+ * A service and its `kind`.
+ * @export
+ */
+export type ServiceResponse = { kind: 'BUILD' } & BuildResponse;
+
+/**
+ * 
+ * @export
+ * @interface ServiceResponseList
+ */
+export interface ServiceResponseList {
+    /**
+     * 
+     * @type {Array<ServiceResponse>}
+     * @memberof ServiceResponseList
+     */
+    'results': Array<ServiceResponse>;
+}
 /**
  * 
  * @export
@@ -83928,6 +84111,51 @@ export class SecretManagerAccessApi extends BaseAPI {
 export const ServiceMainCallsApiAxiosParamCreator = function (configuration?: Configuration) {
     return {
         /**
+         * Creates a service of the given `kind` in the project. Only `BUILD` is served for now. Applications, containers, jobs and the other kinds keep their own create routes, such as `POST /environment/{environmentId}/application`.  Requires MANAGER role on every environment type of the project, and ENV_CREATOR role on the cluster `cluster_id`.  A Build belongs to the project and to no environment. Its home cluster `cluster_id` is set here and never changes: Qovery pushes the Build\'s images to that cluster\'s registry. Its build arguments are the variables with `variable_scope` `BUILD` and the Build\'s id as `variable_parent_id` (`POST /variable`).  The repository, its token, the branch, the Dockerfile and the build settings go through the same checks, with the same errors, as a container created from a Git repository with `POST /environment/{environmentId}/container`. Nothing is created when a check fails.  Returns 400 when: - `kind` is not `BUILD`; - `cluster_id` is not a cluster of the project\'s organization. An unknown cluster and a cluster of another organization get the same answer, before any role or setting of the cluster is checked; - `cluster_id` names a cluster with no build registry; - `cluster_id` names a cluster whose engine runs client side or is self-managed: a Build\'s home cluster needs an engine that Qovery runs. 
+         * @summary Create a service
+         * @param {string} projectId Project ID
+         * @param {ServiceRequest} [serviceRequest] 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        createService: async (projectId: string, serviceRequest?: ServiceRequest, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'projectId' is not null or undefined
+            assertParamExists('createService', 'projectId', projectId)
+            const localVarPath = `/project/{projectId}/service`
+                .replace(`{${"projectId"}}`, encodeURIComponent(String(projectId)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'POST', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication ApiKeyAuth required
+            await setApiKeyToObject(localVarHeaderParameter, "Authorization", configuration)
+
+            // authentication bearerAuth required
+            // http bearer authentication required
+            await setBearerAuthToObject(localVarHeaderParameter, configuration)
+
+
+    
+            localVarHeaderParameter['Content-Type'] = 'application/json';
+
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+            localVarRequestOptions.data = serializeDataIfNeeded(serviceRequest, localVarRequestOptions, configuration)
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
          * Creates a deployment restriction on a service. Works for applications, jobs, Helm, Terraform and containers. Restrictions filter which pushes to the source branch deploy the service, by changed file path.  Returns 400 when the service cannot have restrictions: a job or container with an image source, a Helm or Terraform service not using a Git repository, or a kind without restrictions: a database or an agentic workflow. 
          * @summary Create a service deployment restriction
          * @param {string} serviceId Service ID of an application/job/container/database
@@ -83966,6 +84194,47 @@ export const ServiceMainCallsApiAxiosParamCreator = function (configuration?: Co
             let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
             localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
             localVarRequestOptions.data = serializeDataIfNeeded(serviceDeploymentRestrictionRequest, localVarRequestOptions, configuration)
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * Deletes a service from its id alone. Only Builds are served for now. Requires MANAGER role on every environment type of the service\'s project. Deleting a Build also deletes its variables, its Git repository link and its build settings. A Build that an application, a container or a job still uses can\'t be deleted.  Returns 400 when the service is of another kind: delete it with the route of its kind. The kind is checked after the caller\'s access: a service the caller can\'t access answers 403 or 404, whatever its kind. 
+         * @summary Delete service
+         * @param {string} serviceId Service ID of an application/job/container/database
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        deleteService: async (serviceId: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'serviceId' is not null or undefined
+            assertParamExists('deleteService', 'serviceId', serviceId)
+            const localVarPath = `/service/{serviceId}`
+                .replace(`{${"serviceId"}}`, encodeURIComponent(String(serviceId)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'DELETE', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication ApiKeyAuth required
+            await setApiKeyToObject(localVarHeaderParameter, "Authorization", configuration)
+
+            // authentication bearerAuth required
+            // http bearer authentication required
+            await setBearerAuthToObject(localVarHeaderParameter, configuration)
+
+
+    
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
 
             return {
                 url: toPathString(localVarUrlObj),
@@ -84068,6 +84337,51 @@ export const ServiceMainCallsApiAxiosParamCreator = function (configuration?: Co
             };
         },
         /**
+         * Edits a service from its id alone. Only Builds are served for now, and `kind` must be the service\'s kind. Requires MANAGER role on every environment type of the service\'s project.  On a Build, the body replaces the stored name and Git repository. The repository, its token, the branch, the Dockerfile and the build settings go through the same checks as on create. The home cluster `cluster_id` is read-only: the body has none, and a `cluster_id` sent anyway is ignored.  Returns 400 when the service is of another kind, or when `kind` is not the service\'s kind. The kind is checked after the caller\'s access: a service the caller can\'t access answers 403 or 404, whatever its kind. 
+         * @summary Edit service
+         * @param {string} serviceId Service ID of an application/job/container/database
+         * @param {ServiceEditRequest} [serviceEditRequest] 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        editService: async (serviceId: string, serviceEditRequest?: ServiceEditRequest, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'serviceId' is not null or undefined
+            assertParamExists('editService', 'serviceId', serviceId)
+            const localVarPath = `/service/{serviceId}`
+                .replace(`{${"serviceId"}}`, encodeURIComponent(String(serviceId)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'PUT', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication ApiKeyAuth required
+            await setApiKeyToObject(localVarHeaderParameter, "Authorization", configuration)
+
+            // authentication bearerAuth required
+            // http bearer authentication required
+            await setBearerAuthToObject(localVarHeaderParameter, configuration)
+
+
+    
+            localVarHeaderParameter['Content-Type'] = 'application/json';
+
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+            localVarRequestOptions.data = serializeDataIfNeeded(serviceEditRequest, localVarRequestOptions, configuration)
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
          * Edits a deployment restriction of a service. Works for applications, jobs, Helm, Terraform and containers.  Returns 400 when the service is a container with an image source, or a kind that cannot have deployment restrictions: a database or an agentic workflow. 
          * @summary Edit a service deployment restriction
          * @param {string} serviceId Service ID of an application/job/container/database
@@ -84110,6 +84424,47 @@ export const ServiceMainCallsApiAxiosParamCreator = function (configuration?: Co
             let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
             localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
             localVarRequestOptions.data = serializeDataIfNeeded(serviceDeploymentRestrictionRequest, localVarRequestOptions, configuration)
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * Returns a service from its id alone, with its `kind`. Only Builds are served for now. Requires VIEWER role on the service\'s project.  Returns 400 when the service is of another kind, such as an application, a container or a job: get it with the route of its kind. The kind is checked after the caller\'s access: a service the caller can\'t access answers 403 or 404, whatever its kind. 
+         * @summary Get service
+         * @param {string} serviceId Service ID of an application/job/container/database
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        getService: async (serviceId: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'serviceId' is not null or undefined
+            assertParamExists('getService', 'serviceId', serviceId)
+            const localVarPath = `/service/{serviceId}`
+                .replace(`{${"serviceId"}}`, encodeURIComponent(String(serviceId)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication ApiKeyAuth required
+            await setApiKeyToObject(localVarHeaderParameter, "Authorization", configuration)
+
+            // authentication bearerAuth required
+            // http bearer authentication required
+            await setBearerAuthToObject(localVarHeaderParameter, configuration)
+
+
+    
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
 
             return {
                 url: toPathString(localVarUrlObj),
@@ -84186,6 +84541,52 @@ export const ServiceMainCallsApiAxiosParamCreator = function (configuration?: Co
             // authentication bearerAuth required
             // http bearer authentication required
             await setBearerAuthToObject(localVarHeaderParameter, configuration)
+
+
+    
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * Lists the services of a project that the generic service routes serve, with their `kind`. Only Builds are served for now. Requires VIEWER role on the project.  Applications, containers, jobs and the other kinds are not listed here: list them per environment with `GET /environment/{environmentId}/services`, which never lists a Build. 
+         * @summary List project services
+         * @param {string} projectId Project ID
+         * @param {Array<ServiceKindEnum>} [kind] Lists only the services of these kinds; repeat the parameter for several kinds. When not sent, every kind these routes serve is listed. A later API version can serve more kinds: send &#x60;kind&#x60; to list only the kinds your client knows. 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        listProjectServices: async (projectId: string, kind?: Array<ServiceKindEnum>, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'projectId' is not null or undefined
+            assertParamExists('listProjectServices', 'projectId', projectId)
+            const localVarPath = `/project/{projectId}/service`
+                .replace(`{${"projectId"}}`, encodeURIComponent(String(projectId)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication ApiKeyAuth required
+            await setApiKeyToObject(localVarHeaderParameter, "Authorization", configuration)
+
+            // authentication bearerAuth required
+            // http bearer authentication required
+            await setBearerAuthToObject(localVarHeaderParameter, configuration)
+
+            if (kind) {
+                localVarQueryParameter['kind'] = kind;
+            }
 
 
     
@@ -84414,6 +84815,20 @@ export const ServiceMainCallsApiFp = function(configuration?: Configuration) {
     const localVarAxiosParamCreator = ServiceMainCallsApiAxiosParamCreator(configuration)
     return {
         /**
+         * Creates a service of the given `kind` in the project. Only `BUILD` is served for now. Applications, containers, jobs and the other kinds keep their own create routes, such as `POST /environment/{environmentId}/application`.  Requires MANAGER role on every environment type of the project, and ENV_CREATOR role on the cluster `cluster_id`.  A Build belongs to the project and to no environment. Its home cluster `cluster_id` is set here and never changes: Qovery pushes the Build\'s images to that cluster\'s registry. Its build arguments are the variables with `variable_scope` `BUILD` and the Build\'s id as `variable_parent_id` (`POST /variable`).  The repository, its token, the branch, the Dockerfile and the build settings go through the same checks, with the same errors, as a container created from a Git repository with `POST /environment/{environmentId}/container`. Nothing is created when a check fails.  Returns 400 when: - `kind` is not `BUILD`; - `cluster_id` is not a cluster of the project\'s organization. An unknown cluster and a cluster of another organization get the same answer, before any role or setting of the cluster is checked; - `cluster_id` names a cluster with no build registry; - `cluster_id` names a cluster whose engine runs client side or is self-managed: a Build\'s home cluster needs an engine that Qovery runs. 
+         * @summary Create a service
+         * @param {string} projectId Project ID
+         * @param {ServiceRequest} [serviceRequest] 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async createService(projectId: string, serviceRequest?: ServiceRequest, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<ServiceResponse>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.createService(projectId, serviceRequest, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['ServiceMainCallsApi.createService']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
          * Creates a deployment restriction on a service. Works for applications, jobs, Helm, Terraform and containers. Restrictions filter which pushes to the source branch deploy the service, by changed file path.  Returns 400 when the service cannot have restrictions: a job or container with an image source, a Helm or Terraform service not using a Git repository, or a kind without restrictions: a database or an agentic workflow. 
          * @summary Create a service deployment restriction
          * @param {string} serviceId Service ID of an application/job/container/database
@@ -84425,6 +84840,19 @@ export const ServiceMainCallsApiFp = function(configuration?: Configuration) {
             const localVarAxiosArgs = await localVarAxiosParamCreator.createServiceDeploymentRestriction(serviceId, serviceDeploymentRestrictionRequest, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['ServiceMainCallsApi.createServiceDeploymentRestriction']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * Deletes a service from its id alone. Only Builds are served for now. Requires MANAGER role on every environment type of the service\'s project. Deleting a Build also deletes its variables, its Git repository link and its build settings. A Build that an application, a container or a job still uses can\'t be deleted.  Returns 400 when the service is of another kind: delete it with the route of its kind. The kind is checked after the caller\'s access: a service the caller can\'t access answers 403 or 404, whatever its kind. 
+         * @summary Delete service
+         * @param {string} serviceId Service ID of an application/job/container/database
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async deleteService(serviceId: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<void>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.deleteService(serviceId, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['ServiceMainCallsApi.deleteService']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
@@ -84457,6 +84885,20 @@ export const ServiceMainCallsApiFp = function(configuration?: Configuration) {
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
+         * Edits a service from its id alone. Only Builds are served for now, and `kind` must be the service\'s kind. Requires MANAGER role on every environment type of the service\'s project.  On a Build, the body replaces the stored name and Git repository. The repository, its token, the branch, the Dockerfile and the build settings go through the same checks as on create. The home cluster `cluster_id` is read-only: the body has none, and a `cluster_id` sent anyway is ignored.  Returns 400 when the service is of another kind, or when `kind` is not the service\'s kind. The kind is checked after the caller\'s access: a service the caller can\'t access answers 403 or 404, whatever its kind. 
+         * @summary Edit service
+         * @param {string} serviceId Service ID of an application/job/container/database
+         * @param {ServiceEditRequest} [serviceEditRequest] 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async editService(serviceId: string, serviceEditRequest?: ServiceEditRequest, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<ServiceResponse>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.editService(serviceId, serviceEditRequest, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['ServiceMainCallsApi.editService']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
          * Edits a deployment restriction of a service. Works for applications, jobs, Helm, Terraform and containers.  Returns 400 when the service is a container with an image source, or a kind that cannot have deployment restrictions: a database or an agentic workflow. 
          * @summary Edit a service deployment restriction
          * @param {string} serviceId Service ID of an application/job/container/database
@@ -84469,6 +84911,19 @@ export const ServiceMainCallsApiFp = function(configuration?: Configuration) {
             const localVarAxiosArgs = await localVarAxiosParamCreator.editServiceDeploymentRestriction(serviceId, deploymentRestrictionId, serviceDeploymentRestrictionRequest, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['ServiceMainCallsApi.editServiceDeploymentRestriction']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * Returns a service from its id alone, with its `kind`. Only Builds are served for now. Requires VIEWER role on the service\'s project.  Returns 400 when the service is of another kind, such as an application, a container or a job: get it with the route of its kind. The kind is checked after the caller\'s access: a service the caller can\'t access answers 403 or 404, whatever its kind. 
+         * @summary Get service
+         * @param {string} serviceId Service ID of an application/job/container/database
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async getService(serviceId: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<ServiceResponse>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.getService(serviceId, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['ServiceMainCallsApi.getService']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
@@ -84495,6 +84950,20 @@ export const ServiceMainCallsApiFp = function(configuration?: Configuration) {
             const localVarAxiosArgs = await localVarAxiosParamCreator.getServiceStatus(serviceId, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['ServiceMainCallsApi.getServiceStatus']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * Lists the services of a project that the generic service routes serve, with their `kind`. Only Builds are served for now. Requires VIEWER role on the project.  Applications, containers, jobs and the other kinds are not listed here: list them per environment with `GET /environment/{environmentId}/services`, which never lists a Build. 
+         * @summary List project services
+         * @param {string} projectId Project ID
+         * @param {Array<ServiceKindEnum>} [kind] Lists only the services of these kinds; repeat the parameter for several kinds. When not sent, every kind these routes serve is listed. A later API version can serve more kinds: send &#x60;kind&#x60; to list only the kinds your client knows. 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async listProjectServices(projectId: string, kind?: Array<ServiceKindEnum>, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<ServiceResponseList>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.listProjectServices(projectId, kind, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['ServiceMainCallsApi.listProjectServices']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
@@ -84573,6 +85042,17 @@ export const ServiceMainCallsApiFactory = function (configuration?: Configuratio
     const localVarFp = ServiceMainCallsApiFp(configuration)
     return {
         /**
+         * Creates a service of the given `kind` in the project. Only `BUILD` is served for now. Applications, containers, jobs and the other kinds keep their own create routes, such as `POST /environment/{environmentId}/application`.  Requires MANAGER role on every environment type of the project, and ENV_CREATOR role on the cluster `cluster_id`.  A Build belongs to the project and to no environment. Its home cluster `cluster_id` is set here and never changes: Qovery pushes the Build\'s images to that cluster\'s registry. Its build arguments are the variables with `variable_scope` `BUILD` and the Build\'s id as `variable_parent_id` (`POST /variable`).  The repository, its token, the branch, the Dockerfile and the build settings go through the same checks, with the same errors, as a container created from a Git repository with `POST /environment/{environmentId}/container`. Nothing is created when a check fails.  Returns 400 when: - `kind` is not `BUILD`; - `cluster_id` is not a cluster of the project\'s organization. An unknown cluster and a cluster of another organization get the same answer, before any role or setting of the cluster is checked; - `cluster_id` names a cluster with no build registry; - `cluster_id` names a cluster whose engine runs client side or is self-managed: a Build\'s home cluster needs an engine that Qovery runs. 
+         * @summary Create a service
+         * @param {string} projectId Project ID
+         * @param {ServiceRequest} [serviceRequest] 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        createService(projectId: string, serviceRequest?: ServiceRequest, options?: RawAxiosRequestConfig): AxiosPromise<ServiceResponse> {
+            return localVarFp.createService(projectId, serviceRequest, options).then((request) => request(axios, basePath));
+        },
+        /**
          * Creates a deployment restriction on a service. Works for applications, jobs, Helm, Terraform and containers. Restrictions filter which pushes to the source branch deploy the service, by changed file path.  Returns 400 when the service cannot have restrictions: a job or container with an image source, a Helm or Terraform service not using a Git repository, or a kind without restrictions: a database or an agentic workflow. 
          * @summary Create a service deployment restriction
          * @param {string} serviceId Service ID of an application/job/container/database
@@ -84582,6 +85062,16 @@ export const ServiceMainCallsApiFactory = function (configuration?: Configuratio
          */
         createServiceDeploymentRestriction(serviceId: string, serviceDeploymentRestrictionRequest?: ServiceDeploymentRestrictionRequest, options?: RawAxiosRequestConfig): AxiosPromise<ServiceDeploymentRestrictionResponse> {
             return localVarFp.createServiceDeploymentRestriction(serviceId, serviceDeploymentRestrictionRequest, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * Deletes a service from its id alone. Only Builds are served for now. Requires MANAGER role on every environment type of the service\'s project. Deleting a Build also deletes its variables, its Git repository link and its build settings. A Build that an application, a container or a job still uses can\'t be deleted.  Returns 400 when the service is of another kind: delete it with the route of its kind. The kind is checked after the caller\'s access: a service the caller can\'t access answers 403 or 404, whatever its kind. 
+         * @summary Delete service
+         * @param {string} serviceId Service ID of an application/job/container/database
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        deleteService(serviceId: string, options?: RawAxiosRequestConfig): AxiosPromise<void> {
+            return localVarFp.deleteService(serviceId, options).then((request) => request(axios, basePath));
         },
         /**
          * Deletes a deployment restriction of a service. Works for applications, jobs, Helm, Terraform and containers.  Works on any container, whatever its source: a container\'s restrictions survive a switch to an image source, without effect until it switches back to a Git repository source.  Returns 400 when the service is a kind that cannot have deployment restrictions: a database or an agentic workflow. 
@@ -84607,6 +85097,17 @@ export const ServiceMainCallsApiFactory = function (configuration?: Configuratio
             return localVarFp.deployService(serviceId, forceEvent, deployRequest, options).then((request) => request(axios, basePath));
         },
         /**
+         * Edits a service from its id alone. Only Builds are served for now, and `kind` must be the service\'s kind. Requires MANAGER role on every environment type of the service\'s project.  On a Build, the body replaces the stored name and Git repository. The repository, its token, the branch, the Dockerfile and the build settings go through the same checks as on create. The home cluster `cluster_id` is read-only: the body has none, and a `cluster_id` sent anyway is ignored.  Returns 400 when the service is of another kind, or when `kind` is not the service\'s kind. The kind is checked after the caller\'s access: a service the caller can\'t access answers 403 or 404, whatever its kind. 
+         * @summary Edit service
+         * @param {string} serviceId Service ID of an application/job/container/database
+         * @param {ServiceEditRequest} [serviceEditRequest] 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        editService(serviceId: string, serviceEditRequest?: ServiceEditRequest, options?: RawAxiosRequestConfig): AxiosPromise<ServiceResponse> {
+            return localVarFp.editService(serviceId, serviceEditRequest, options).then((request) => request(axios, basePath));
+        },
+        /**
          * Edits a deployment restriction of a service. Works for applications, jobs, Helm, Terraform and containers.  Returns 400 when the service is a container with an image source, or a kind that cannot have deployment restrictions: a database or an agentic workflow. 
          * @summary Edit a service deployment restriction
          * @param {string} serviceId Service ID of an application/job/container/database
@@ -84617,6 +85118,16 @@ export const ServiceMainCallsApiFactory = function (configuration?: Configuratio
          */
         editServiceDeploymentRestriction(serviceId: string, deploymentRestrictionId: string, serviceDeploymentRestrictionRequest?: ServiceDeploymentRestrictionRequest, options?: RawAxiosRequestConfig): AxiosPromise<ServiceDeploymentRestrictionResponse> {
             return localVarFp.editServiceDeploymentRestriction(serviceId, deploymentRestrictionId, serviceDeploymentRestrictionRequest, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * Returns a service from its id alone, with its `kind`. Only Builds are served for now. Requires VIEWER role on the service\'s project.  Returns 400 when the service is of another kind, such as an application, a container or a job: get it with the route of its kind. The kind is checked after the caller\'s access: a service the caller can\'t access answers 403 or 404, whatever its kind. 
+         * @summary Get service
+         * @param {string} serviceId Service ID of an application/job/container/database
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        getService(serviceId: string, options?: RawAxiosRequestConfig): AxiosPromise<ServiceResponse> {
+            return localVarFp.getService(serviceId, options).then((request) => request(axios, basePath));
         },
         /**
          * Returns the webhook status for a git-based service. Checks if the Qovery webhook is correctly configured on the git provider (GitHub, GitLab, or Bitbucket).
@@ -84637,6 +85148,17 @@ export const ServiceMainCallsApiFactory = function (configuration?: Configuratio
          */
         getServiceStatus(serviceId: string, options?: RawAxiosRequestConfig): AxiosPromise<Status> {
             return localVarFp.getServiceStatus(serviceId, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * Lists the services of a project that the generic service routes serve, with their `kind`. Only Builds are served for now. Requires VIEWER role on the project.  Applications, containers, jobs and the other kinds are not listed here: list them per environment with `GET /environment/{environmentId}/services`, which never lists a Build. 
+         * @summary List project services
+         * @param {string} projectId Project ID
+         * @param {Array<ServiceKindEnum>} [kind] Lists only the services of these kinds; repeat the parameter for several kinds. When not sent, every kind these routes serve is listed. A later API version can serve more kinds: send &#x60;kind&#x60; to list only the kinds your client knows. 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        listProjectServices(projectId: string, kind?: Array<ServiceKindEnum>, options?: RawAxiosRequestConfig): AxiosPromise<ServiceResponseList> {
+            return localVarFp.listProjectServices(projectId, kind, options).then((request) => request(axios, basePath));
         },
         /**
          * Lists the deployment restrictions of a service. Works for applications, jobs, Helm, Terraform and containers. Restrictions filter which pushes to the source branch deploy the service, by changed file path.  Works on any container, whatever its source: a container\'s restrictions survive a switch to an image source, without effect until it switches back to a Git repository source.  Returns 400 when the service is a kind that cannot have deployment restrictions: a database or an agentic workflow. 
@@ -84699,6 +85221,19 @@ export const ServiceMainCallsApiFactory = function (configuration?: Configuratio
  */
 export class ServiceMainCallsApi extends BaseAPI {
     /**
+     * Creates a service of the given `kind` in the project. Only `BUILD` is served for now. Applications, containers, jobs and the other kinds keep their own create routes, such as `POST /environment/{environmentId}/application`.  Requires MANAGER role on every environment type of the project, and ENV_CREATOR role on the cluster `cluster_id`.  A Build belongs to the project and to no environment. Its home cluster `cluster_id` is set here and never changes: Qovery pushes the Build\'s images to that cluster\'s registry. Its build arguments are the variables with `variable_scope` `BUILD` and the Build\'s id as `variable_parent_id` (`POST /variable`).  The repository, its token, the branch, the Dockerfile and the build settings go through the same checks, with the same errors, as a container created from a Git repository with `POST /environment/{environmentId}/container`. Nothing is created when a check fails.  Returns 400 when: - `kind` is not `BUILD`; - `cluster_id` is not a cluster of the project\'s organization. An unknown cluster and a cluster of another organization get the same answer, before any role or setting of the cluster is checked; - `cluster_id` names a cluster with no build registry; - `cluster_id` names a cluster whose engine runs client side or is self-managed: a Build\'s home cluster needs an engine that Qovery runs. 
+     * @summary Create a service
+     * @param {string} projectId Project ID
+     * @param {ServiceRequest} [serviceRequest] 
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof ServiceMainCallsApi
+     */
+    public createService(projectId: string, serviceRequest?: ServiceRequest, options?: RawAxiosRequestConfig) {
+        return ServiceMainCallsApiFp(this.configuration).createService(projectId, serviceRequest, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
      * Creates a deployment restriction on a service. Works for applications, jobs, Helm, Terraform and containers. Restrictions filter which pushes to the source branch deploy the service, by changed file path.  Returns 400 when the service cannot have restrictions: a job or container with an image source, a Helm or Terraform service not using a Git repository, or a kind without restrictions: a database or an agentic workflow. 
      * @summary Create a service deployment restriction
      * @param {string} serviceId Service ID of an application/job/container/database
@@ -84709,6 +85244,18 @@ export class ServiceMainCallsApi extends BaseAPI {
      */
     public createServiceDeploymentRestriction(serviceId: string, serviceDeploymentRestrictionRequest?: ServiceDeploymentRestrictionRequest, options?: RawAxiosRequestConfig) {
         return ServiceMainCallsApiFp(this.configuration).createServiceDeploymentRestriction(serviceId, serviceDeploymentRestrictionRequest, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * Deletes a service from its id alone. Only Builds are served for now. Requires MANAGER role on every environment type of the service\'s project. Deleting a Build also deletes its variables, its Git repository link and its build settings. A Build that an application, a container or a job still uses can\'t be deleted.  Returns 400 when the service is of another kind: delete it with the route of its kind. The kind is checked after the caller\'s access: a service the caller can\'t access answers 403 or 404, whatever its kind. 
+     * @summary Delete service
+     * @param {string} serviceId Service ID of an application/job/container/database
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof ServiceMainCallsApi
+     */
+    public deleteService(serviceId: string, options?: RawAxiosRequestConfig) {
+        return ServiceMainCallsApiFp(this.configuration).deleteService(serviceId, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**
@@ -84739,6 +85286,19 @@ export class ServiceMainCallsApi extends BaseAPI {
     }
 
     /**
+     * Edits a service from its id alone. Only Builds are served for now, and `kind` must be the service\'s kind. Requires MANAGER role on every environment type of the service\'s project.  On a Build, the body replaces the stored name and Git repository. The repository, its token, the branch, the Dockerfile and the build settings go through the same checks as on create. The home cluster `cluster_id` is read-only: the body has none, and a `cluster_id` sent anyway is ignored.  Returns 400 when the service is of another kind, or when `kind` is not the service\'s kind. The kind is checked after the caller\'s access: a service the caller can\'t access answers 403 or 404, whatever its kind. 
+     * @summary Edit service
+     * @param {string} serviceId Service ID of an application/job/container/database
+     * @param {ServiceEditRequest} [serviceEditRequest] 
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof ServiceMainCallsApi
+     */
+    public editService(serviceId: string, serviceEditRequest?: ServiceEditRequest, options?: RawAxiosRequestConfig) {
+        return ServiceMainCallsApiFp(this.configuration).editService(serviceId, serviceEditRequest, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
      * Edits a deployment restriction of a service. Works for applications, jobs, Helm, Terraform and containers.  Returns 400 when the service is a container with an image source, or a kind that cannot have deployment restrictions: a database or an agentic workflow. 
      * @summary Edit a service deployment restriction
      * @param {string} serviceId Service ID of an application/job/container/database
@@ -84750,6 +85310,18 @@ export class ServiceMainCallsApi extends BaseAPI {
      */
     public editServiceDeploymentRestriction(serviceId: string, deploymentRestrictionId: string, serviceDeploymentRestrictionRequest?: ServiceDeploymentRestrictionRequest, options?: RawAxiosRequestConfig) {
         return ServiceMainCallsApiFp(this.configuration).editServiceDeploymentRestriction(serviceId, deploymentRestrictionId, serviceDeploymentRestrictionRequest, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * Returns a service from its id alone, with its `kind`. Only Builds are served for now. Requires VIEWER role on the service\'s project.  Returns 400 when the service is of another kind, such as an application, a container or a job: get it with the route of its kind. The kind is checked after the caller\'s access: a service the caller can\'t access answers 403 or 404, whatever its kind. 
+     * @summary Get service
+     * @param {string} serviceId Service ID of an application/job/container/database
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof ServiceMainCallsApi
+     */
+    public getService(serviceId: string, options?: RawAxiosRequestConfig) {
+        return ServiceMainCallsApiFp(this.configuration).getService(serviceId, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**
@@ -84774,6 +85346,19 @@ export class ServiceMainCallsApi extends BaseAPI {
      */
     public getServiceStatus(serviceId: string, options?: RawAxiosRequestConfig) {
         return ServiceMainCallsApiFp(this.configuration).getServiceStatus(serviceId, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * Lists the services of a project that the generic service routes serve, with their `kind`. Only Builds are served for now. Requires VIEWER role on the project.  Applications, containers, jobs and the other kinds are not listed here: list them per environment with `GET /environment/{environmentId}/services`, which never lists a Build. 
+     * @summary List project services
+     * @param {string} projectId Project ID
+     * @param {Array<ServiceKindEnum>} [kind] Lists only the services of these kinds; repeat the parameter for several kinds. When not sent, every kind these routes serve is listed. A later API version can serve more kinds: send &#x60;kind&#x60; to list only the kinds your client knows. 
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof ServiceMainCallsApi
+     */
+    public listProjectServices(projectId: string, kind?: Array<ServiceKindEnum>, options?: RawAxiosRequestConfig) {
+        return ServiceMainCallsApiFp(this.configuration).listProjectServices(projectId, kind, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**
