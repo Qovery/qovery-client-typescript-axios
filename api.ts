@@ -7848,6 +7848,12 @@ export interface ClusterAdvancedSettings {
      * @memberof ClusterAdvancedSettings
      */
     'k8s.api.allowed_public_access_cidrs'?: Array<string>;
+    /**
+     * Lets members with the shell or port-forward right on an environment open a shell or a port-forward to one of its pods through the cluster\'s Kubernetes API, instead of the Qovery relay (`qovery shell --direct`, `qovery port-forward --direct`). Takes effect after a cluster update, then one redeploy of each environment. Direct pod access must also be turned on for the organization. Only managed AWS EKS clusters, not catalog-managed, on Kubernetes 1.30 or later use it: other clusters ignore it and stay on the relay. Laptops must reach the cluster\'s API endpoint: see `qovery.static_ip_mode` and `k8s.api.allowed_public_access_cidrs`. When false or absent, `POST /service/{serviceId}/podAccessCredential` answers 409 with reason `setting_off` (`flag_off` first, when the organization doesn\'t have direct pod access), and every shell and port-forward goes through the relay. 
+     * @type {boolean}
+     * @memberof ClusterAdvancedSettings
+     */
+    'k8s.api.pod_access.enabled'?: boolean;
 }
 
 export const ClusterAdvancedSettingsAwsCloudwatchEksLogsTypesEnum = {
@@ -27207,6 +27213,133 @@ export interface PlatformTemplateSummaryResponse {
 }
 
 
+/**
+ * What a pod access credential allows on its pod, and nothing else. `SHELL`: run a command in a container of the pod, as `qovery shell` does. `PORT_FORWARD`: forward the pod\'s ports, as `qovery port-forward` does. 
+ * @export
+ * @enum {string}
+ */
+
+export const PodAccessCredentialAction = {
+    SHELL: 'SHELL',
+    PORT_FORWARD: 'PORT_FORWARD'
+} as const;
+
+export type PodAccessCredentialAction = typeof PodAccessCredentialAction[keyof typeof PodAccessCredentialAction];
+
+
+/**
+ * Why Qovery issued no pod access credential.
+ * @export
+ * @interface PodAccessCredentialErrorResponse
+ */
+export interface PodAccessCredentialErrorResponse {
+    /**
+     * Why no credential was issued, as a stable code. Today\'s reasons on 409: - `flag_off`: direct pod access is not turned on for the organization; - `setting_off`: the cluster\'s `k8s.api.pod_access.enabled` is off; - `unsupported_cluster`: not a managed AWS EKS cluster, not catalog-managed, on Kubernetes 1.30 or later, or Qovery has no API URL and CA for it; - `unsupported_service`: the service is not an application or a container; - `agent_absent`: the cluster\'s agent is not connected; - `agent_unsupported`: the cluster\'s agent can\'t issue credentials, because of its version or because its checks of the cluster failed; - `agent_timeout`: the cluster\'s agent didn\'t answer within 8 seconds; - `environment_not_ready`: the environment isn\'t prepared yet: redeploy it once after the setting is turned on; - `no_pod`: the service has no Running pod, or the pod or container asked is not one of the service\'s; - `pin_capacity`: the environment holds too many live credentials; - `agent_error`: the cluster\'s agent failed.  On 429 the reason is `rate_limited`. The list can grow, so it is not an enum: any reason, one the client doesn\'t know included, means \"use the Qovery relay and print the reason\". 
+     * @type {string}
+     * @memberof PodAccessCredentialErrorResponse
+     */
+    'reason': string;
+    /**
+     * What failed and what the user can do, to show as is.
+     * @type {string}
+     * @memberof PodAccessCredentialErrorResponse
+     */
+    'message': string;
+}
+/**
+ * 
+ * @export
+ * @interface PodAccessCredentialRequest
+ */
+export interface PodAccessCredentialRequest {
+    /**
+     * 
+     * @type {PodAccessCredentialAction}
+     * @memberof PodAccessCredentialRequest
+     */
+    'action': PodAccessCredentialAction;
+    /**
+     * Name of the pod to open. When not sent, Qovery picks the oldest Running pod of the service. A pod that is not one of the service\'s pods answers 409 with reason `no_pod`. 
+     * @type {string}
+     * @memberof PodAccessCredentialRequest
+     */
+    'pod_name'?: string;
+    /**
+     * Container the client opens in the pod. When not sent, the pod\'s first container that is not Qovery\'s job output container. A container the pod doesn\'t have answers 409 with reason `no_pod`. The credential is pinned to the pod, not to a container: this field only picks the container the response names. 
+     * @type {string}
+     * @memberof PodAccessCredentialRequest
+     */
+    'container_name'?: string;
+    /**
+     * How long the credential stays valid, in seconds. When not sent, 3600 (1 hour). Qovery clamps it to 600..3600 and never rejects it for its range: `expires_at` gives the expiry it set. 
+     * @type {number}
+     * @memberof PodAccessCredentialRequest
+     */
+    'duration_seconds'?: number;
+}
+
+
+/**
+ * A credential for one action on one pod, and what the client needs to reach that pod through the cluster\'s Kubernetes API.
+ * @export
+ * @interface PodAccessCredentialResponse
+ */
+export interface PodAccessCredentialResponse {
+    /**
+     * Bearer credential for the cluster\'s Kubernetes API. It allows only the asked action, only on the pod `pod_name`, until `expires_at`. Keep it in memory only: never write it to disk, to a log or to any output. 
+     * @type {string}
+     * @memberof PodAccessCredentialResponse
+     */
+    'token': string;
+    /**
+     * When the credential stops working, at most 1 hour after the issue. The client closes its connection at that time.
+     * @type {string}
+     * @memberof PodAccessCredentialResponse
+     */
+    'expires_at': string;
+    /**
+     * Id of the credential: the token\'s JTI. An identifier, not a secret. It shows in Qovery\'s audit log and in the cluster\'s Kubernetes audit log, so one entry can be matched with the other. 
+     * @type {string}
+     * @memberof PodAccessCredentialResponse
+     */
+    'credential_id': string;
+    /**
+     * URL of the cluster\'s Kubernetes API, taken from Qovery\'s own records of the cluster.
+     * @type {string}
+     * @memberof PodAccessCredentialResponse
+     */
+    'api_server_url': string;
+    /**
+     * CA of the cluster\'s Kubernetes API, base64-encoded PEM as in a kubeconfig\'s `certificate-authority-data`, taken from Qovery\'s own records of the cluster. Clients verify the API\'s TLS certificate against it and never skip that check. 
+     * @type {string}
+     * @memberof PodAccessCredentialResponse
+     */
+    'certificate_authority_data': string;
+    /**
+     * Id of the service\'s cluster.
+     * @type {string}
+     * @memberof PodAccessCredentialResponse
+     */
+    'cluster_id': string;
+    /**
+     * Kubernetes namespace of the service\'s environment, where the pod runs.
+     * @type {string}
+     * @memberof PodAccessCredentialResponse
+     */
+    'namespace': string;
+    /**
+     * Name of the pod the credential is pinned to, the one asked or the one Qovery picked.
+     * @type {string}
+     * @memberof PodAccessCredentialResponse
+     */
+    'pod_name': string;
+    /**
+     * Container to open in the pod, the one asked or the one Qovery picked.
+     * @type {string}
+     * @memberof PodAccessCredentialResponse
+     */
+    'container_name': string;
+}
 /**
  * 
  * @export
@@ -84156,6 +84289,53 @@ export class SecretManagerAccessApi extends BaseAPI {
 export const ServiceMainCallsApiAxiosParamCreator = function (configuration?: Configuration) {
     return {
         /**
+         * Returns a credential for one action, a shell or a port-forward, on one pod of an application or a container, valid until `expires_at` (at most 1 hour). The response also holds the cluster\'s Kubernetes API URL and CA, so the client connects to the pod through the cluster\'s API instead of the Qovery relay. `qovery shell --direct` and `qovery port-forward --direct` use it. Ask for a new credential for each connection; never reuse one.  Requires the shell right for `SHELL`, or the port-forward right for `PORT_FORWARD`, on the service\'s environment: the same check as the relay. Every credential issued and every permission denial (403) is written to the audit log before the answer. A 409 or a 429 grants nothing: it is counted and logged, not audited.  Works for applications and containers, on managed AWS EKS clusters, not catalog-managed, on Kubernetes 1.30 or later with the cluster advanced setting `k8s.api.pod_access.enabled`. Anything else answers 409 with a `reason`.  Limits of a credential: - it is pinned to the pod\'s name, not to one instance of the pod: a StatefulSet pod recreated under the same name stays reachable until `expires_at`; - right after the issue, the cluster can refuse a connection for up to 3 seconds, until every API server knows the credential\'s pod: retry within that time; - removing the caller\'s role in Qovery doesn\'t revoke a credential already issued; - a connection already open stays open after a role removal and after `expires_at`, until the client closes it or the pod stops: clients close it at `expires_at`.  Any answer other than 201, 401 or 403 means \"use the Qovery relay and print why\": a 409 with any `reason`, one the client doesn\'t know included, a 404, a 429 or a 500. On `agent_timeout` and `agent_error`, a client may first retry with backoff, then use the relay.  Returns 400 when `action` is missing or unknown, when `pod_name` is not a DNS-1123 subdomain of at most 253 characters, or when `container_name` is not a DNS-1123 label of at most 63 characters.  Policy api tokens: a policy that refuses requests by path must also cover `/service/{serviceId}/...`, or test the service kind in `input.qovery_metadata.service_type`. 
+         * @summary Create a pod access credential
+         * @param {string} serviceId Service ID of an application/job/container/database
+         * @param {PodAccessCredentialRequest} podAccessCredentialRequest 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        createPodAccessCredential: async (serviceId: string, podAccessCredentialRequest: PodAccessCredentialRequest, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'serviceId' is not null or undefined
+            assertParamExists('createPodAccessCredential', 'serviceId', serviceId)
+            // verify required parameter 'podAccessCredentialRequest' is not null or undefined
+            assertParamExists('createPodAccessCredential', 'podAccessCredentialRequest', podAccessCredentialRequest)
+            const localVarPath = `/service/{serviceId}/podAccessCredential`
+                .replace(`{${"serviceId"}}`, encodeURIComponent(String(serviceId)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'POST', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication ApiKeyAuth required
+            await setApiKeyToObject(localVarHeaderParameter, "Authorization", configuration)
+
+            // authentication bearerAuth required
+            // http bearer authentication required
+            await setBearerAuthToObject(localVarHeaderParameter, configuration)
+
+
+    
+            localVarHeaderParameter['Content-Type'] = 'application/json';
+
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+            localVarRequestOptions.data = serializeDataIfNeeded(podAccessCredentialRequest, localVarRequestOptions, configuration)
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
          * Creates a service of the given `kind` in the project. Only `BUILD` is served for now. Applications, containers, jobs and the other kinds keep their own create routes, such as `POST /environment/{environmentId}/application`.  Requires MANAGER role on every environment type of the project, and ENV_CREATOR role on the cluster `cluster_id`.  A Build belongs to the project and to no environment. Its home cluster `cluster_id` is set here and never changes: Qovery pushes the Build\'s images to that cluster\'s registry. Its build arguments are the variables with `variable_scope` `BUILD` and the Build\'s id as `variable_parent_id` (`POST /variable`).  The repository, its token, the branch, the Dockerfile and the build settings go through the same checks, with the same errors, as a container created from a Git repository with `POST /environment/{environmentId}/container`. Nothing is created when a check fails.  Returns 400 when: - `kind` is not `BUILD`; - `cluster_id` is not a cluster of the project\'s organization. An unknown cluster and a cluster of another organization get the same answer, before any role or setting of the cluster is checked; - `cluster_id` names a cluster with no build registry; - `cluster_id` names a cluster whose engine runs client side or is self-managed: a Build\'s home cluster needs an engine that Qovery runs. 
          * @summary Create a service
          * @param {string} projectId Project ID
@@ -84860,6 +85040,20 @@ export const ServiceMainCallsApiFp = function(configuration?: Configuration) {
     const localVarAxiosParamCreator = ServiceMainCallsApiAxiosParamCreator(configuration)
     return {
         /**
+         * Returns a credential for one action, a shell or a port-forward, on one pod of an application or a container, valid until `expires_at` (at most 1 hour). The response also holds the cluster\'s Kubernetes API URL and CA, so the client connects to the pod through the cluster\'s API instead of the Qovery relay. `qovery shell --direct` and `qovery port-forward --direct` use it. Ask for a new credential for each connection; never reuse one.  Requires the shell right for `SHELL`, or the port-forward right for `PORT_FORWARD`, on the service\'s environment: the same check as the relay. Every credential issued and every permission denial (403) is written to the audit log before the answer. A 409 or a 429 grants nothing: it is counted and logged, not audited.  Works for applications and containers, on managed AWS EKS clusters, not catalog-managed, on Kubernetes 1.30 or later with the cluster advanced setting `k8s.api.pod_access.enabled`. Anything else answers 409 with a `reason`.  Limits of a credential: - it is pinned to the pod\'s name, not to one instance of the pod: a StatefulSet pod recreated under the same name stays reachable until `expires_at`; - right after the issue, the cluster can refuse a connection for up to 3 seconds, until every API server knows the credential\'s pod: retry within that time; - removing the caller\'s role in Qovery doesn\'t revoke a credential already issued; - a connection already open stays open after a role removal and after `expires_at`, until the client closes it or the pod stops: clients close it at `expires_at`.  Any answer other than 201, 401 or 403 means \"use the Qovery relay and print why\": a 409 with any `reason`, one the client doesn\'t know included, a 404, a 429 or a 500. On `agent_timeout` and `agent_error`, a client may first retry with backoff, then use the relay.  Returns 400 when `action` is missing or unknown, when `pod_name` is not a DNS-1123 subdomain of at most 253 characters, or when `container_name` is not a DNS-1123 label of at most 63 characters.  Policy api tokens: a policy that refuses requests by path must also cover `/service/{serviceId}/...`, or test the service kind in `input.qovery_metadata.service_type`. 
+         * @summary Create a pod access credential
+         * @param {string} serviceId Service ID of an application/job/container/database
+         * @param {PodAccessCredentialRequest} podAccessCredentialRequest 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async createPodAccessCredential(serviceId: string, podAccessCredentialRequest: PodAccessCredentialRequest, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<PodAccessCredentialResponse>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.createPodAccessCredential(serviceId, podAccessCredentialRequest, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['ServiceMainCallsApi.createPodAccessCredential']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
          * Creates a service of the given `kind` in the project. Only `BUILD` is served for now. Applications, containers, jobs and the other kinds keep their own create routes, such as `POST /environment/{environmentId}/application`.  Requires MANAGER role on every environment type of the project, and ENV_CREATOR role on the cluster `cluster_id`.  A Build belongs to the project and to no environment. Its home cluster `cluster_id` is set here and never changes: Qovery pushes the Build\'s images to that cluster\'s registry. Its build arguments are the variables with `variable_scope` `BUILD` and the Build\'s id as `variable_parent_id` (`POST /variable`).  The repository, its token, the branch, the Dockerfile and the build settings go through the same checks, with the same errors, as a container created from a Git repository with `POST /environment/{environmentId}/container`. Nothing is created when a check fails.  Returns 400 when: - `kind` is not `BUILD`; - `cluster_id` is not a cluster of the project\'s organization. An unknown cluster and a cluster of another organization get the same answer, before any role or setting of the cluster is checked; - `cluster_id` names a cluster with no build registry; - `cluster_id` names a cluster whose engine runs client side or is self-managed: a Build\'s home cluster needs an engine that Qovery runs. 
          * @summary Create a service
          * @param {string} projectId Project ID
@@ -85087,6 +85281,17 @@ export const ServiceMainCallsApiFactory = function (configuration?: Configuratio
     const localVarFp = ServiceMainCallsApiFp(configuration)
     return {
         /**
+         * Returns a credential for one action, a shell or a port-forward, on one pod of an application or a container, valid until `expires_at` (at most 1 hour). The response also holds the cluster\'s Kubernetes API URL and CA, so the client connects to the pod through the cluster\'s API instead of the Qovery relay. `qovery shell --direct` and `qovery port-forward --direct` use it. Ask for a new credential for each connection; never reuse one.  Requires the shell right for `SHELL`, or the port-forward right for `PORT_FORWARD`, on the service\'s environment: the same check as the relay. Every credential issued and every permission denial (403) is written to the audit log before the answer. A 409 or a 429 grants nothing: it is counted and logged, not audited.  Works for applications and containers, on managed AWS EKS clusters, not catalog-managed, on Kubernetes 1.30 or later with the cluster advanced setting `k8s.api.pod_access.enabled`. Anything else answers 409 with a `reason`.  Limits of a credential: - it is pinned to the pod\'s name, not to one instance of the pod: a StatefulSet pod recreated under the same name stays reachable until `expires_at`; - right after the issue, the cluster can refuse a connection for up to 3 seconds, until every API server knows the credential\'s pod: retry within that time; - removing the caller\'s role in Qovery doesn\'t revoke a credential already issued; - a connection already open stays open after a role removal and after `expires_at`, until the client closes it or the pod stops: clients close it at `expires_at`.  Any answer other than 201, 401 or 403 means \"use the Qovery relay and print why\": a 409 with any `reason`, one the client doesn\'t know included, a 404, a 429 or a 500. On `agent_timeout` and `agent_error`, a client may first retry with backoff, then use the relay.  Returns 400 when `action` is missing or unknown, when `pod_name` is not a DNS-1123 subdomain of at most 253 characters, or when `container_name` is not a DNS-1123 label of at most 63 characters.  Policy api tokens: a policy that refuses requests by path must also cover `/service/{serviceId}/...`, or test the service kind in `input.qovery_metadata.service_type`. 
+         * @summary Create a pod access credential
+         * @param {string} serviceId Service ID of an application/job/container/database
+         * @param {PodAccessCredentialRequest} podAccessCredentialRequest 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        createPodAccessCredential(serviceId: string, podAccessCredentialRequest: PodAccessCredentialRequest, options?: RawAxiosRequestConfig): AxiosPromise<PodAccessCredentialResponse> {
+            return localVarFp.createPodAccessCredential(serviceId, podAccessCredentialRequest, options).then((request) => request(axios, basePath));
+        },
+        /**
          * Creates a service of the given `kind` in the project. Only `BUILD` is served for now. Applications, containers, jobs and the other kinds keep their own create routes, such as `POST /environment/{environmentId}/application`.  Requires MANAGER role on every environment type of the project, and ENV_CREATOR role on the cluster `cluster_id`.  A Build belongs to the project and to no environment. Its home cluster `cluster_id` is set here and never changes: Qovery pushes the Build\'s images to that cluster\'s registry. Its build arguments are the variables with `variable_scope` `BUILD` and the Build\'s id as `variable_parent_id` (`POST /variable`).  The repository, its token, the branch, the Dockerfile and the build settings go through the same checks, with the same errors, as a container created from a Git repository with `POST /environment/{environmentId}/container`. Nothing is created when a check fails.  Returns 400 when: - `kind` is not `BUILD`; - `cluster_id` is not a cluster of the project\'s organization. An unknown cluster and a cluster of another organization get the same answer, before any role or setting of the cluster is checked; - `cluster_id` names a cluster with no build registry; - `cluster_id` names a cluster whose engine runs client side or is self-managed: a Build\'s home cluster needs an engine that Qovery runs. 
          * @summary Create a service
          * @param {string} projectId Project ID
@@ -85265,6 +85470,19 @@ export const ServiceMainCallsApiFactory = function (configuration?: Configuratio
  * @extends {BaseAPI}
  */
 export class ServiceMainCallsApi extends BaseAPI {
+    /**
+     * Returns a credential for one action, a shell or a port-forward, on one pod of an application or a container, valid until `expires_at` (at most 1 hour). The response also holds the cluster\'s Kubernetes API URL and CA, so the client connects to the pod through the cluster\'s API instead of the Qovery relay. `qovery shell --direct` and `qovery port-forward --direct` use it. Ask for a new credential for each connection; never reuse one.  Requires the shell right for `SHELL`, or the port-forward right for `PORT_FORWARD`, on the service\'s environment: the same check as the relay. Every credential issued and every permission denial (403) is written to the audit log before the answer. A 409 or a 429 grants nothing: it is counted and logged, not audited.  Works for applications and containers, on managed AWS EKS clusters, not catalog-managed, on Kubernetes 1.30 or later with the cluster advanced setting `k8s.api.pod_access.enabled`. Anything else answers 409 with a `reason`.  Limits of a credential: - it is pinned to the pod\'s name, not to one instance of the pod: a StatefulSet pod recreated under the same name stays reachable until `expires_at`; - right after the issue, the cluster can refuse a connection for up to 3 seconds, until every API server knows the credential\'s pod: retry within that time; - removing the caller\'s role in Qovery doesn\'t revoke a credential already issued; - a connection already open stays open after a role removal and after `expires_at`, until the client closes it or the pod stops: clients close it at `expires_at`.  Any answer other than 201, 401 or 403 means \"use the Qovery relay and print why\": a 409 with any `reason`, one the client doesn\'t know included, a 404, a 429 or a 500. On `agent_timeout` and `agent_error`, a client may first retry with backoff, then use the relay.  Returns 400 when `action` is missing or unknown, when `pod_name` is not a DNS-1123 subdomain of at most 253 characters, or when `container_name` is not a DNS-1123 label of at most 63 characters.  Policy api tokens: a policy that refuses requests by path must also cover `/service/{serviceId}/...`, or test the service kind in `input.qovery_metadata.service_type`. 
+     * @summary Create a pod access credential
+     * @param {string} serviceId Service ID of an application/job/container/database
+     * @param {PodAccessCredentialRequest} podAccessCredentialRequest 
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof ServiceMainCallsApi
+     */
+    public createPodAccessCredential(serviceId: string, podAccessCredentialRequest: PodAccessCredentialRequest, options?: RawAxiosRequestConfig) {
+        return ServiceMainCallsApiFp(this.configuration).createPodAccessCredential(serviceId, podAccessCredentialRequest, options).then((request) => request(this.axios, this.basePath));
+    }
+
     /**
      * Creates a service of the given `kind` in the project. Only `BUILD` is served for now. Applications, containers, jobs and the other kinds keep their own create routes, such as `POST /environment/{environmentId}/application`.  Requires MANAGER role on every environment type of the project, and ENV_CREATOR role on the cluster `cluster_id`.  A Build belongs to the project and to no environment. Its home cluster `cluster_id` is set here and never changes: Qovery pushes the Build\'s images to that cluster\'s registry. Its build arguments are the variables with `variable_scope` `BUILD` and the Build\'s id as `variable_parent_id` (`POST /variable`).  The repository, its token, the branch, the Dockerfile and the build settings go through the same checks, with the same errors, as a container created from a Git repository with `POST /environment/{environmentId}/container`. Nothing is created when a check fails.  Returns 400 when: - `kind` is not `BUILD`; - `cluster_id` is not a cluster of the project\'s organization. An unknown cluster and a cluster of another organization get the same answer, before any role or setting of the cluster is checked; - `cluster_id` names a cluster with no build registry; - `cluster_id` names a cluster whose engine runs client side or is self-managed: a Build\'s home cluster needs an engine that Qovery runs. 
      * @summary Create a service
