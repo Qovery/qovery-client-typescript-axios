@@ -76146,10 +76146,11 @@ export const OrganizationCustomDomainApiAxiosParamCreator = function (configurat
          * @param {string} [search] Only check the domains whose name contains this text, ignoring case. The text is trimmed and matched literally, with no wildcard. A blank value does not filter.
          * @param {number} [page] The page to check, starting at 1. A page after the last one has no results.
          * @param {number} [pageSize] The number of domains per page.
+         * @param {string} [environmentName] Only list the domains of the environments with this name, in every project. The name is trimmed and matched exactly, ignoring case. A blank value does not filter.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        checkOrganizationCustomDomains: async (organizationId: string, projectId?: string, environmentId?: string, search?: string, page?: number, pageSize?: number, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+        checkOrganizationCustomDomains: async (organizationId: string, projectId?: string, environmentId?: string, search?: string, page?: number, pageSize?: number, environmentName?: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
             // verify required parameter 'organizationId' is not null or undefined
             assertParamExists('checkOrganizationCustomDomains', 'organizationId', organizationId)
             const localVarPath = `/organization/{organizationId}/customDomain/check`
@@ -76192,6 +76193,10 @@ export const OrganizationCustomDomainApiAxiosParamCreator = function (configurat
                 localVarQueryParameter['pageSize'] = pageSize;
             }
 
+            if (environmentName !== undefined) {
+                localVarQueryParameter['environmentName'] = environmentName;
+            }
+
 
     
             setSearchParams(localVarUrlObj, localVarQueryParameter);
@@ -76212,10 +76217,11 @@ export const OrganizationCustomDomainApiAxiosParamCreator = function (configurat
          * @param {string} [search] Only list the domains whose name contains this text, ignoring case. The text is trimmed and matched literally, with no wildcard. A blank value does not filter.
          * @param {number} [page] The page to return, starting at 1. A page after the last one has no results.
          * @param {number} [pageSize] The number of domains per page.
+         * @param {string} [environmentName] Only list the domains of the environments with this name, in every project. The name is trimmed and matched exactly, ignoring case. A blank value does not filter.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        listOrganizationCustomDomain: async (organizationId: string, projectId?: string, environmentId?: string, search?: string, page?: number, pageSize?: number, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+        listOrganizationCustomDomain: async (organizationId: string, projectId?: string, environmentId?: string, search?: string, page?: number, pageSize?: number, environmentName?: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
             // verify required parameter 'organizationId' is not null or undefined
             assertParamExists('listOrganizationCustomDomain', 'organizationId', organizationId)
             const localVarPath = `/organization/{organizationId}/customDomain`
@@ -76256,6 +76262,10 @@ export const OrganizationCustomDomainApiAxiosParamCreator = function (configurat
 
             if (pageSize !== undefined) {
                 localVarQueryParameter['pageSize'] = pageSize;
+            }
+
+            if (environmentName !== undefined) {
+                localVarQueryParameter['environmentName'] = environmentName;
             }
 
 
@@ -76302,11 +76312,12 @@ export const OrganizationCustomDomainApiFp = function(configuration?: Configurat
          * @param {string} [search] Only check the domains whose name contains this text, ignoring case. The text is trimmed and matched literally, with no wildcard. A blank value does not filter.
          * @param {number} [page] The page to check, starting at 1. A page after the last one has no results.
          * @param {number} [pageSize] The number of domains per page.
+         * @param {string} [environmentName] Only list the domains of the environments with this name, in every project. The name is trimmed and matched exactly, ignoring case. A blank value does not filter.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async checkOrganizationCustomDomains(organizationId: string, projectId?: string, environmentId?: string, search?: string, page?: number, pageSize?: number, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<OrganizationCustomDomainCheckListResponse>> {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.checkOrganizationCustomDomains(organizationId, projectId, environmentId, search, page, pageSize, options);
+        async checkOrganizationCustomDomains(organizationId: string, projectId?: string, environmentId?: string, search?: string, page?: number, pageSize?: number, environmentName?: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<OrganizationCustomDomainCheckListResponse>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.checkOrganizationCustomDomains(organizationId, projectId, environmentId, search, page, pageSize, environmentName, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['OrganizationCustomDomainApi.checkOrganizationCustomDomains']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
@@ -76320,11 +76331,12 @@ export const OrganizationCustomDomainApiFp = function(configuration?: Configurat
          * @param {string} [search] Only list the domains whose name contains this text, ignoring case. The text is trimmed and matched literally, with no wildcard. A blank value does not filter.
          * @param {number} [page] The page to return, starting at 1. A page after the last one has no results.
          * @param {number} [pageSize] The number of domains per page.
+         * @param {string} [environmentName] Only list the domains of the environments with this name, in every project. The name is trimmed and matched exactly, ignoring case. A blank value does not filter.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async listOrganizationCustomDomain(organizationId: string, projectId?: string, environmentId?: string, search?: string, page?: number, pageSize?: number, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<OrganizationCustomDomainPaginatedResponseList>> {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.listOrganizationCustomDomain(organizationId, projectId, environmentId, search, page, pageSize, options);
+        async listOrganizationCustomDomain(organizationId: string, projectId?: string, environmentId?: string, search?: string, page?: number, pageSize?: number, environmentName?: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<OrganizationCustomDomainPaginatedResponseList>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.listOrganizationCustomDomain(organizationId, projectId, environmentId, search, page, pageSize, environmentName, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['OrganizationCustomDomainApi.listOrganizationCustomDomain']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
@@ -76359,11 +76371,12 @@ export const OrganizationCustomDomainApiFactory = function (configuration?: Conf
          * @param {string} [search] Only check the domains whose name contains this text, ignoring case. The text is trimmed and matched literally, with no wildcard. A blank value does not filter.
          * @param {number} [page] The page to check, starting at 1. A page after the last one has no results.
          * @param {number} [pageSize] The number of domains per page.
+         * @param {string} [environmentName] Only list the domains of the environments with this name, in every project. The name is trimmed and matched exactly, ignoring case. A blank value does not filter.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        checkOrganizationCustomDomains(organizationId: string, projectId?: string, environmentId?: string, search?: string, page?: number, pageSize?: number, options?: RawAxiosRequestConfig): AxiosPromise<OrganizationCustomDomainCheckListResponse> {
-            return localVarFp.checkOrganizationCustomDomains(organizationId, projectId, environmentId, search, page, pageSize, options).then((request) => request(axios, basePath));
+        checkOrganizationCustomDomains(organizationId: string, projectId?: string, environmentId?: string, search?: string, page?: number, pageSize?: number, environmentName?: string, options?: RawAxiosRequestConfig): AxiosPromise<OrganizationCustomDomainCheckListResponse> {
+            return localVarFp.checkOrganizationCustomDomains(organizationId, projectId, environmentId, search, page, pageSize, environmentName, options).then((request) => request(axios, basePath));
         },
         /**
          * List the custom domains of every environment of the organization. Only organization admins can call it. Each result is one domain name of one environment, with every route that serves it: a domain shared by several services of an environment is a single result. Results are sorted by project name, environment name, environment id, then domain. A page never splits a domain. 
@@ -76374,11 +76387,12 @@ export const OrganizationCustomDomainApiFactory = function (configuration?: Conf
          * @param {string} [search] Only list the domains whose name contains this text, ignoring case. The text is trimmed and matched literally, with no wildcard. A blank value does not filter.
          * @param {number} [page] The page to return, starting at 1. A page after the last one has no results.
          * @param {number} [pageSize] The number of domains per page.
+         * @param {string} [environmentName] Only list the domains of the environments with this name, in every project. The name is trimmed and matched exactly, ignoring case. A blank value does not filter.
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        listOrganizationCustomDomain(organizationId: string, projectId?: string, environmentId?: string, search?: string, page?: number, pageSize?: number, options?: RawAxiosRequestConfig): AxiosPromise<OrganizationCustomDomainPaginatedResponseList> {
-            return localVarFp.listOrganizationCustomDomain(organizationId, projectId, environmentId, search, page, pageSize, options).then((request) => request(axios, basePath));
+        listOrganizationCustomDomain(organizationId: string, projectId?: string, environmentId?: string, search?: string, page?: number, pageSize?: number, environmentName?: string, options?: RawAxiosRequestConfig): AxiosPromise<OrganizationCustomDomainPaginatedResponseList> {
+            return localVarFp.listOrganizationCustomDomain(organizationId, projectId, environmentId, search, page, pageSize, environmentName, options).then((request) => request(axios, basePath));
         },
     };
 };
@@ -76412,12 +76426,13 @@ export class OrganizationCustomDomainApi extends BaseAPI {
      * @param {string} [search] Only check the domains whose name contains this text, ignoring case. The text is trimmed and matched literally, with no wildcard. A blank value does not filter.
      * @param {number} [page] The page to check, starting at 1. A page after the last one has no results.
      * @param {number} [pageSize] The number of domains per page.
+     * @param {string} [environmentName] Only list the domains of the environments with this name, in every project. The name is trimmed and matched exactly, ignoring case. A blank value does not filter.
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      * @memberof OrganizationCustomDomainApi
      */
-    public checkOrganizationCustomDomains(organizationId: string, projectId?: string, environmentId?: string, search?: string, page?: number, pageSize?: number, options?: RawAxiosRequestConfig) {
-        return OrganizationCustomDomainApiFp(this.configuration).checkOrganizationCustomDomains(organizationId, projectId, environmentId, search, page, pageSize, options).then((request) => request(this.axios, this.basePath));
+    public checkOrganizationCustomDomains(organizationId: string, projectId?: string, environmentId?: string, search?: string, page?: number, pageSize?: number, environmentName?: string, options?: RawAxiosRequestConfig) {
+        return OrganizationCustomDomainApiFp(this.configuration).checkOrganizationCustomDomains(organizationId, projectId, environmentId, search, page, pageSize, environmentName, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**
@@ -76429,12 +76444,13 @@ export class OrganizationCustomDomainApi extends BaseAPI {
      * @param {string} [search] Only list the domains whose name contains this text, ignoring case. The text is trimmed and matched literally, with no wildcard. A blank value does not filter.
      * @param {number} [page] The page to return, starting at 1. A page after the last one has no results.
      * @param {number} [pageSize] The number of domains per page.
+     * @param {string} [environmentName] Only list the domains of the environments with this name, in every project. The name is trimmed and matched exactly, ignoring case. A blank value does not filter.
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      * @memberof OrganizationCustomDomainApi
      */
-    public listOrganizationCustomDomain(organizationId: string, projectId?: string, environmentId?: string, search?: string, page?: number, pageSize?: number, options?: RawAxiosRequestConfig) {
-        return OrganizationCustomDomainApiFp(this.configuration).listOrganizationCustomDomain(organizationId, projectId, environmentId, search, page, pageSize, options).then((request) => request(this.axios, this.basePath));
+    public listOrganizationCustomDomain(organizationId: string, projectId?: string, environmentId?: string, search?: string, page?: number, pageSize?: number, environmentName?: string, options?: RawAxiosRequestConfig) {
+        return OrganizationCustomDomainApiFp(this.configuration).listOrganizationCustomDomain(organizationId, projectId, environmentId, search, page, pageSize, environmentName, options).then((request) => request(this.axios, this.basePath));
     }
 }
 
