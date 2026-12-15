@@ -24958,6 +24958,21 @@ export interface OrganizationCustomDomainServiceCheck {
 
 
 /**
+ * The primary sort key of the organization custom domains list. The other keys break ties, ending with environment id and domain so the order is stable across pages.  - `DOMAIN`: domain name, then project name, environment name, environment id. - `PROJECT`: project name, then environment name, environment id, domain. - `ENVIRONMENT`: environment name, then project name, environment id, domain. 
+ * @export
+ * @enum {string}
+ */
+
+export const OrganizationCustomDomainSortBy = {
+    DOMAIN: 'DOMAIN',
+    PROJECT: 'PROJECT',
+    ENVIRONMENT: 'ENVIRONMENT'
+} as const;
+
+export type OrganizationCustomDomainSortBy = typeof OrganizationCustomDomainSortBy[keyof typeof OrganizationCustomDomainSortBy];
+
+
+/**
  * 
  * @export
  * @interface OrganizationCustomRole
@@ -32084,6 +32099,20 @@ export interface SlackAlertReceiverResponse {
      */
     'severity'?: string | null;
 }
+
+
+/**
+ * The sort direction. `ASC` is ascending, `DESC` descending.
+ * @export
+ * @enum {string}
+ */
+
+export const SortOrder = {
+    ASC: 'ASC',
+    DESC: 'DESC'
+} as const;
+
+export type SortOrder = typeof SortOrder[keyof typeof SortOrder];
 
 
 /**
@@ -76138,7 +76167,7 @@ export const OrganizationCustomDomainApiAxiosParamCreator = function (configurat
             };
         },
         /**
-         * Check the DNS of the custom domains of a page of the organization domains list, in one call. Only organization admins can call it. The query parameters are the ones of `listOrganizationCustomDomain`: the same values select the same domains, in the same order. There is one result per domain name of one environment, and one check per service the domain routes to. A check that could not run (cluster unreachable, timeout, service never deployed) has a `null` `status`; the other checks are still returned. 
+         * Check the DNS of the custom domains of a page of the organization domains list, in one call. Only organization admins can call it. The query parameters are the ones of `listOrganizationCustomDomain`, `sortBy` and `sortOrder` included: the same values select the same domains, in the same order. There is one result per domain name of one environment, and one check per service the domain routes to. A check that could not run (cluster unreachable, timeout, service never deployed) has a `null` `status`; the other checks are still returned. 
          * @summary Check the DNS of the organization\'s custom domains
          * @param {string} organizationId Organization ID
          * @param {string} [projectId] Only check the domains of this project. A project of another organization gives an empty list.
@@ -76147,10 +76176,12 @@ export const OrganizationCustomDomainApiAxiosParamCreator = function (configurat
          * @param {number} [page] The page to check, starting at 1. A page after the last one has no results.
          * @param {number} [pageSize] The number of domains per page.
          * @param {string} [environmentName] Only list the domains of the environments with this name, in every project. The name is trimmed and matched exactly, ignoring case. A blank value does not filter.
+         * @param {OrganizationCustomDomainSortBy} [sortBy] The primary sort key. Absent keeps the default order: project name, environment name, environment id, then domain.  - &#x60;DOMAIN&#x60;: domain name, then project name, environment name, environment id. - &#x60;PROJECT&#x60;: project name, then environment name, environment id, domain. - &#x60;ENVIRONMENT&#x60;: environment name, then project name, environment id, domain.  Names compare ignoring case. Sorting applies to the filtered results, before pagination. An unknown value returns 400. 
+         * @param {SortOrder} [sortOrder] The direction of the &#x60;sortBy&#x60; key, &#x60;ASC&#x60; by default. &#x60;DESC&#x60; reverses only that key; the keys that break ties stay ascending. Ignored when &#x60;sortBy&#x60; is absent. An unknown value returns 400. 
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        checkOrganizationCustomDomains: async (organizationId: string, projectId?: string, environmentId?: string, search?: string, page?: number, pageSize?: number, environmentName?: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+        checkOrganizationCustomDomains: async (organizationId: string, projectId?: string, environmentId?: string, search?: string, page?: number, pageSize?: number, environmentName?: string, sortBy?: OrganizationCustomDomainSortBy, sortOrder?: SortOrder, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
             // verify required parameter 'organizationId' is not null or undefined
             assertParamExists('checkOrganizationCustomDomains', 'organizationId', organizationId)
             const localVarPath = `/organization/{organizationId}/customDomain/check`
@@ -76197,6 +76228,14 @@ export const OrganizationCustomDomainApiAxiosParamCreator = function (configurat
                 localVarQueryParameter['environmentName'] = environmentName;
             }
 
+            if (sortBy !== undefined) {
+                localVarQueryParameter['sortBy'] = sortBy;
+            }
+
+            if (sortOrder !== undefined) {
+                localVarQueryParameter['sortOrder'] = sortOrder;
+            }
+
 
     
             setSearchParams(localVarUrlObj, localVarQueryParameter);
@@ -76209,7 +76248,7 @@ export const OrganizationCustomDomainApiAxiosParamCreator = function (configurat
             };
         },
         /**
-         * List the custom domains of every environment of the organization. Only organization admins can call it. Each result is one domain name of one environment, with every route that serves it: a domain shared by several services of an environment is a single result. Results are sorted by project name, environment name, environment id, then domain. A page never splits a domain. 
+         * List the custom domains of every environment of the organization. Only organization admins can call it. Each result is one domain name of one environment, with every route that serves it: a domain shared by several services of an environment is a single result. By default, results are sorted by project name, environment name, environment id, then domain. `sortBy` and `sortOrder` change that order. A page never splits a domain. 
          * @summary List organization custom domains
          * @param {string} organizationId Organization ID
          * @param {string} [projectId] Only list the domains of this project. A project of another organization gives an empty list.
@@ -76218,10 +76257,12 @@ export const OrganizationCustomDomainApiAxiosParamCreator = function (configurat
          * @param {number} [page] The page to return, starting at 1. A page after the last one has no results.
          * @param {number} [pageSize] The number of domains per page.
          * @param {string} [environmentName] Only list the domains of the environments with this name, in every project. The name is trimmed and matched exactly, ignoring case. A blank value does not filter.
+         * @param {OrganizationCustomDomainSortBy} [sortBy] The primary sort key. Absent keeps the default order: project name, environment name, environment id, then domain.  - &#x60;DOMAIN&#x60;: domain name, then project name, environment name, environment id. - &#x60;PROJECT&#x60;: project name, then environment name, environment id, domain. - &#x60;ENVIRONMENT&#x60;: environment name, then project name, environment id, domain.  Names compare ignoring case. Sorting applies to the filtered results, before pagination. An unknown value returns 400. 
+         * @param {SortOrder} [sortOrder] The direction of the &#x60;sortBy&#x60; key, &#x60;ASC&#x60; by default. &#x60;DESC&#x60; reverses only that key; the keys that break ties stay ascending. Ignored when &#x60;sortBy&#x60; is absent. An unknown value returns 400. 
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        listOrganizationCustomDomain: async (organizationId: string, projectId?: string, environmentId?: string, search?: string, page?: number, pageSize?: number, environmentName?: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+        listOrganizationCustomDomain: async (organizationId: string, projectId?: string, environmentId?: string, search?: string, page?: number, pageSize?: number, environmentName?: string, sortBy?: OrganizationCustomDomainSortBy, sortOrder?: SortOrder, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
             // verify required parameter 'organizationId' is not null or undefined
             assertParamExists('listOrganizationCustomDomain', 'organizationId', organizationId)
             const localVarPath = `/organization/{organizationId}/customDomain`
@@ -76268,6 +76309,14 @@ export const OrganizationCustomDomainApiAxiosParamCreator = function (configurat
                 localVarQueryParameter['environmentName'] = environmentName;
             }
 
+            if (sortBy !== undefined) {
+                localVarQueryParameter['sortBy'] = sortBy;
+            }
+
+            if (sortOrder !== undefined) {
+                localVarQueryParameter['sortOrder'] = sortOrder;
+            }
+
 
     
             setSearchParams(localVarUrlObj, localVarQueryParameter);
@@ -76304,7 +76353,7 @@ export const OrganizationCustomDomainApiFp = function(configuration?: Configurat
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
-         * Check the DNS of the custom domains of a page of the organization domains list, in one call. Only organization admins can call it. The query parameters are the ones of `listOrganizationCustomDomain`: the same values select the same domains, in the same order. There is one result per domain name of one environment, and one check per service the domain routes to. A check that could not run (cluster unreachable, timeout, service never deployed) has a `null` `status`; the other checks are still returned. 
+         * Check the DNS of the custom domains of a page of the organization domains list, in one call. Only organization admins can call it. The query parameters are the ones of `listOrganizationCustomDomain`, `sortBy` and `sortOrder` included: the same values select the same domains, in the same order. There is one result per domain name of one environment, and one check per service the domain routes to. A check that could not run (cluster unreachable, timeout, service never deployed) has a `null` `status`; the other checks are still returned. 
          * @summary Check the DNS of the organization\'s custom domains
          * @param {string} organizationId Organization ID
          * @param {string} [projectId] Only check the domains of this project. A project of another organization gives an empty list.
@@ -76313,17 +76362,19 @@ export const OrganizationCustomDomainApiFp = function(configuration?: Configurat
          * @param {number} [page] The page to check, starting at 1. A page after the last one has no results.
          * @param {number} [pageSize] The number of domains per page.
          * @param {string} [environmentName] Only list the domains of the environments with this name, in every project. The name is trimmed and matched exactly, ignoring case. A blank value does not filter.
+         * @param {OrganizationCustomDomainSortBy} [sortBy] The primary sort key. Absent keeps the default order: project name, environment name, environment id, then domain.  - &#x60;DOMAIN&#x60;: domain name, then project name, environment name, environment id. - &#x60;PROJECT&#x60;: project name, then environment name, environment id, domain. - &#x60;ENVIRONMENT&#x60;: environment name, then project name, environment id, domain.  Names compare ignoring case. Sorting applies to the filtered results, before pagination. An unknown value returns 400. 
+         * @param {SortOrder} [sortOrder] The direction of the &#x60;sortBy&#x60; key, &#x60;ASC&#x60; by default. &#x60;DESC&#x60; reverses only that key; the keys that break ties stay ascending. Ignored when &#x60;sortBy&#x60; is absent. An unknown value returns 400. 
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async checkOrganizationCustomDomains(organizationId: string, projectId?: string, environmentId?: string, search?: string, page?: number, pageSize?: number, environmentName?: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<OrganizationCustomDomainCheckListResponse>> {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.checkOrganizationCustomDomains(organizationId, projectId, environmentId, search, page, pageSize, environmentName, options);
+        async checkOrganizationCustomDomains(organizationId: string, projectId?: string, environmentId?: string, search?: string, page?: number, pageSize?: number, environmentName?: string, sortBy?: OrganizationCustomDomainSortBy, sortOrder?: SortOrder, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<OrganizationCustomDomainCheckListResponse>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.checkOrganizationCustomDomains(organizationId, projectId, environmentId, search, page, pageSize, environmentName, sortBy, sortOrder, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['OrganizationCustomDomainApi.checkOrganizationCustomDomains']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
-         * List the custom domains of every environment of the organization. Only organization admins can call it. Each result is one domain name of one environment, with every route that serves it: a domain shared by several services of an environment is a single result. Results are sorted by project name, environment name, environment id, then domain. A page never splits a domain. 
+         * List the custom domains of every environment of the organization. Only organization admins can call it. Each result is one domain name of one environment, with every route that serves it: a domain shared by several services of an environment is a single result. By default, results are sorted by project name, environment name, environment id, then domain. `sortBy` and `sortOrder` change that order. A page never splits a domain. 
          * @summary List organization custom domains
          * @param {string} organizationId Organization ID
          * @param {string} [projectId] Only list the domains of this project. A project of another organization gives an empty list.
@@ -76332,11 +76383,13 @@ export const OrganizationCustomDomainApiFp = function(configuration?: Configurat
          * @param {number} [page] The page to return, starting at 1. A page after the last one has no results.
          * @param {number} [pageSize] The number of domains per page.
          * @param {string} [environmentName] Only list the domains of the environments with this name, in every project. The name is trimmed and matched exactly, ignoring case. A blank value does not filter.
+         * @param {OrganizationCustomDomainSortBy} [sortBy] The primary sort key. Absent keeps the default order: project name, environment name, environment id, then domain.  - &#x60;DOMAIN&#x60;: domain name, then project name, environment name, environment id. - &#x60;PROJECT&#x60;: project name, then environment name, environment id, domain. - &#x60;ENVIRONMENT&#x60;: environment name, then project name, environment id, domain.  Names compare ignoring case. Sorting applies to the filtered results, before pagination. An unknown value returns 400. 
+         * @param {SortOrder} [sortOrder] The direction of the &#x60;sortBy&#x60; key, &#x60;ASC&#x60; by default. &#x60;DESC&#x60; reverses only that key; the keys that break ties stay ascending. Ignored when &#x60;sortBy&#x60; is absent. An unknown value returns 400. 
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async listOrganizationCustomDomain(organizationId: string, projectId?: string, environmentId?: string, search?: string, page?: number, pageSize?: number, environmentName?: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<OrganizationCustomDomainPaginatedResponseList>> {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.listOrganizationCustomDomain(organizationId, projectId, environmentId, search, page, pageSize, environmentName, options);
+        async listOrganizationCustomDomain(organizationId: string, projectId?: string, environmentId?: string, search?: string, page?: number, pageSize?: number, environmentName?: string, sortBy?: OrganizationCustomDomainSortBy, sortOrder?: SortOrder, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<OrganizationCustomDomainPaginatedResponseList>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.listOrganizationCustomDomain(organizationId, projectId, environmentId, search, page, pageSize, environmentName, sortBy, sortOrder, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['OrganizationCustomDomainApi.listOrganizationCustomDomain']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
@@ -76363,7 +76416,7 @@ export const OrganizationCustomDomainApiFactory = function (configuration?: Conf
             return localVarFp.bulkDeleteOrganizationCustomDomain(organizationId, customDomainBulkDeleteItemRequest, options).then((request) => request(axios, basePath));
         },
         /**
-         * Check the DNS of the custom domains of a page of the organization domains list, in one call. Only organization admins can call it. The query parameters are the ones of `listOrganizationCustomDomain`: the same values select the same domains, in the same order. There is one result per domain name of one environment, and one check per service the domain routes to. A check that could not run (cluster unreachable, timeout, service never deployed) has a `null` `status`; the other checks are still returned. 
+         * Check the DNS of the custom domains of a page of the organization domains list, in one call. Only organization admins can call it. The query parameters are the ones of `listOrganizationCustomDomain`, `sortBy` and `sortOrder` included: the same values select the same domains, in the same order. There is one result per domain name of one environment, and one check per service the domain routes to. A check that could not run (cluster unreachable, timeout, service never deployed) has a `null` `status`; the other checks are still returned. 
          * @summary Check the DNS of the organization\'s custom domains
          * @param {string} organizationId Organization ID
          * @param {string} [projectId] Only check the domains of this project. A project of another organization gives an empty list.
@@ -76372,14 +76425,16 @@ export const OrganizationCustomDomainApiFactory = function (configuration?: Conf
          * @param {number} [page] The page to check, starting at 1. A page after the last one has no results.
          * @param {number} [pageSize] The number of domains per page.
          * @param {string} [environmentName] Only list the domains of the environments with this name, in every project. The name is trimmed and matched exactly, ignoring case. A blank value does not filter.
+         * @param {OrganizationCustomDomainSortBy} [sortBy] The primary sort key. Absent keeps the default order: project name, environment name, environment id, then domain.  - &#x60;DOMAIN&#x60;: domain name, then project name, environment name, environment id. - &#x60;PROJECT&#x60;: project name, then environment name, environment id, domain. - &#x60;ENVIRONMENT&#x60;: environment name, then project name, environment id, domain.  Names compare ignoring case. Sorting applies to the filtered results, before pagination. An unknown value returns 400. 
+         * @param {SortOrder} [sortOrder] The direction of the &#x60;sortBy&#x60; key, &#x60;ASC&#x60; by default. &#x60;DESC&#x60; reverses only that key; the keys that break ties stay ascending. Ignored when &#x60;sortBy&#x60; is absent. An unknown value returns 400. 
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        checkOrganizationCustomDomains(organizationId: string, projectId?: string, environmentId?: string, search?: string, page?: number, pageSize?: number, environmentName?: string, options?: RawAxiosRequestConfig): AxiosPromise<OrganizationCustomDomainCheckListResponse> {
-            return localVarFp.checkOrganizationCustomDomains(organizationId, projectId, environmentId, search, page, pageSize, environmentName, options).then((request) => request(axios, basePath));
+        checkOrganizationCustomDomains(organizationId: string, projectId?: string, environmentId?: string, search?: string, page?: number, pageSize?: number, environmentName?: string, sortBy?: OrganizationCustomDomainSortBy, sortOrder?: SortOrder, options?: RawAxiosRequestConfig): AxiosPromise<OrganizationCustomDomainCheckListResponse> {
+            return localVarFp.checkOrganizationCustomDomains(organizationId, projectId, environmentId, search, page, pageSize, environmentName, sortBy, sortOrder, options).then((request) => request(axios, basePath));
         },
         /**
-         * List the custom domains of every environment of the organization. Only organization admins can call it. Each result is one domain name of one environment, with every route that serves it: a domain shared by several services of an environment is a single result. Results are sorted by project name, environment name, environment id, then domain. A page never splits a domain. 
+         * List the custom domains of every environment of the organization. Only organization admins can call it. Each result is one domain name of one environment, with every route that serves it: a domain shared by several services of an environment is a single result. By default, results are sorted by project name, environment name, environment id, then domain. `sortBy` and `sortOrder` change that order. A page never splits a domain. 
          * @summary List organization custom domains
          * @param {string} organizationId Organization ID
          * @param {string} [projectId] Only list the domains of this project. A project of another organization gives an empty list.
@@ -76388,11 +76443,13 @@ export const OrganizationCustomDomainApiFactory = function (configuration?: Conf
          * @param {number} [page] The page to return, starting at 1. A page after the last one has no results.
          * @param {number} [pageSize] The number of domains per page.
          * @param {string} [environmentName] Only list the domains of the environments with this name, in every project. The name is trimmed and matched exactly, ignoring case. A blank value does not filter.
+         * @param {OrganizationCustomDomainSortBy} [sortBy] The primary sort key. Absent keeps the default order: project name, environment name, environment id, then domain.  - &#x60;DOMAIN&#x60;: domain name, then project name, environment name, environment id. - &#x60;PROJECT&#x60;: project name, then environment name, environment id, domain. - &#x60;ENVIRONMENT&#x60;: environment name, then project name, environment id, domain.  Names compare ignoring case. Sorting applies to the filtered results, before pagination. An unknown value returns 400. 
+         * @param {SortOrder} [sortOrder] The direction of the &#x60;sortBy&#x60; key, &#x60;ASC&#x60; by default. &#x60;DESC&#x60; reverses only that key; the keys that break ties stay ascending. Ignored when &#x60;sortBy&#x60; is absent. An unknown value returns 400. 
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        listOrganizationCustomDomain(organizationId: string, projectId?: string, environmentId?: string, search?: string, page?: number, pageSize?: number, environmentName?: string, options?: RawAxiosRequestConfig): AxiosPromise<OrganizationCustomDomainPaginatedResponseList> {
-            return localVarFp.listOrganizationCustomDomain(organizationId, projectId, environmentId, search, page, pageSize, environmentName, options).then((request) => request(axios, basePath));
+        listOrganizationCustomDomain(organizationId: string, projectId?: string, environmentId?: string, search?: string, page?: number, pageSize?: number, environmentName?: string, sortBy?: OrganizationCustomDomainSortBy, sortOrder?: SortOrder, options?: RawAxiosRequestConfig): AxiosPromise<OrganizationCustomDomainPaginatedResponseList> {
+            return localVarFp.listOrganizationCustomDomain(organizationId, projectId, environmentId, search, page, pageSize, environmentName, sortBy, sortOrder, options).then((request) => request(axios, basePath));
         },
     };
 };
@@ -76418,7 +76475,7 @@ export class OrganizationCustomDomainApi extends BaseAPI {
     }
 
     /**
-     * Check the DNS of the custom domains of a page of the organization domains list, in one call. Only organization admins can call it. The query parameters are the ones of `listOrganizationCustomDomain`: the same values select the same domains, in the same order. There is one result per domain name of one environment, and one check per service the domain routes to. A check that could not run (cluster unreachable, timeout, service never deployed) has a `null` `status`; the other checks are still returned. 
+     * Check the DNS of the custom domains of a page of the organization domains list, in one call. Only organization admins can call it. The query parameters are the ones of `listOrganizationCustomDomain`, `sortBy` and `sortOrder` included: the same values select the same domains, in the same order. There is one result per domain name of one environment, and one check per service the domain routes to. A check that could not run (cluster unreachable, timeout, service never deployed) has a `null` `status`; the other checks are still returned. 
      * @summary Check the DNS of the organization\'s custom domains
      * @param {string} organizationId Organization ID
      * @param {string} [projectId] Only check the domains of this project. A project of another organization gives an empty list.
@@ -76427,16 +76484,18 @@ export class OrganizationCustomDomainApi extends BaseAPI {
      * @param {number} [page] The page to check, starting at 1. A page after the last one has no results.
      * @param {number} [pageSize] The number of domains per page.
      * @param {string} [environmentName] Only list the domains of the environments with this name, in every project. The name is trimmed and matched exactly, ignoring case. A blank value does not filter.
+     * @param {OrganizationCustomDomainSortBy} [sortBy] The primary sort key. Absent keeps the default order: project name, environment name, environment id, then domain.  - &#x60;DOMAIN&#x60;: domain name, then project name, environment name, environment id. - &#x60;PROJECT&#x60;: project name, then environment name, environment id, domain. - &#x60;ENVIRONMENT&#x60;: environment name, then project name, environment id, domain.  Names compare ignoring case. Sorting applies to the filtered results, before pagination. An unknown value returns 400. 
+     * @param {SortOrder} [sortOrder] The direction of the &#x60;sortBy&#x60; key, &#x60;ASC&#x60; by default. &#x60;DESC&#x60; reverses only that key; the keys that break ties stay ascending. Ignored when &#x60;sortBy&#x60; is absent. An unknown value returns 400. 
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      * @memberof OrganizationCustomDomainApi
      */
-    public checkOrganizationCustomDomains(organizationId: string, projectId?: string, environmentId?: string, search?: string, page?: number, pageSize?: number, environmentName?: string, options?: RawAxiosRequestConfig) {
-        return OrganizationCustomDomainApiFp(this.configuration).checkOrganizationCustomDomains(organizationId, projectId, environmentId, search, page, pageSize, environmentName, options).then((request) => request(this.axios, this.basePath));
+    public checkOrganizationCustomDomains(organizationId: string, projectId?: string, environmentId?: string, search?: string, page?: number, pageSize?: number, environmentName?: string, sortBy?: OrganizationCustomDomainSortBy, sortOrder?: SortOrder, options?: RawAxiosRequestConfig) {
+        return OrganizationCustomDomainApiFp(this.configuration).checkOrganizationCustomDomains(organizationId, projectId, environmentId, search, page, pageSize, environmentName, sortBy, sortOrder, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**
-     * List the custom domains of every environment of the organization. Only organization admins can call it. Each result is one domain name of one environment, with every route that serves it: a domain shared by several services of an environment is a single result. Results are sorted by project name, environment name, environment id, then domain. A page never splits a domain. 
+     * List the custom domains of every environment of the organization. Only organization admins can call it. Each result is one domain name of one environment, with every route that serves it: a domain shared by several services of an environment is a single result. By default, results are sorted by project name, environment name, environment id, then domain. `sortBy` and `sortOrder` change that order. A page never splits a domain. 
      * @summary List organization custom domains
      * @param {string} organizationId Organization ID
      * @param {string} [projectId] Only list the domains of this project. A project of another organization gives an empty list.
@@ -76445,12 +76504,14 @@ export class OrganizationCustomDomainApi extends BaseAPI {
      * @param {number} [page] The page to return, starting at 1. A page after the last one has no results.
      * @param {number} [pageSize] The number of domains per page.
      * @param {string} [environmentName] Only list the domains of the environments with this name, in every project. The name is trimmed and matched exactly, ignoring case. A blank value does not filter.
+     * @param {OrganizationCustomDomainSortBy} [sortBy] The primary sort key. Absent keeps the default order: project name, environment name, environment id, then domain.  - &#x60;DOMAIN&#x60;: domain name, then project name, environment name, environment id. - &#x60;PROJECT&#x60;: project name, then environment name, environment id, domain. - &#x60;ENVIRONMENT&#x60;: environment name, then project name, environment id, domain.  Names compare ignoring case. Sorting applies to the filtered results, before pagination. An unknown value returns 400. 
+     * @param {SortOrder} [sortOrder] The direction of the &#x60;sortBy&#x60; key, &#x60;ASC&#x60; by default. &#x60;DESC&#x60; reverses only that key; the keys that break ties stay ascending. Ignored when &#x60;sortBy&#x60; is absent. An unknown value returns 400. 
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      * @memberof OrganizationCustomDomainApi
      */
-    public listOrganizationCustomDomain(organizationId: string, projectId?: string, environmentId?: string, search?: string, page?: number, pageSize?: number, environmentName?: string, options?: RawAxiosRequestConfig) {
-        return OrganizationCustomDomainApiFp(this.configuration).listOrganizationCustomDomain(organizationId, projectId, environmentId, search, page, pageSize, environmentName, options).then((request) => request(this.axios, this.basePath));
+    public listOrganizationCustomDomain(organizationId: string, projectId?: string, environmentId?: string, search?: string, page?: number, pageSize?: number, environmentName?: string, sortBy?: OrganizationCustomDomainSortBy, sortOrder?: SortOrder, options?: RawAxiosRequestConfig) {
+        return OrganizationCustomDomainApiFp(this.configuration).listOrganizationCustomDomain(organizationId, projectId, environmentId, search, page, pageSize, environmentName, sortBy, sortOrder, options).then((request) => request(this.axios, this.basePath));
     }
 }
 
