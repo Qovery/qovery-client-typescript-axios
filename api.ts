@@ -1512,7 +1512,7 @@ export interface AlertPresentationResponse {
  * @type AlertReceiverCreationRequest
  * @export
  */
-export type AlertReceiverCreationRequest = { type: 'EMAIL' } & EmailAlertReceiverCreationRequest | { type: 'SLACK' } & SlackAlertReceiverCreationRequest;
+export type AlertReceiverCreationRequest = { type: 'EMAIL' } & EmailAlertReceiverCreationRequest | { type: 'SLACK' } & SlackAlertReceiverCreationRequest | { type: 'WEBHOOK' } & WebhookAlertReceiverCreationRequest;
 
 /**
  * 
@@ -1588,7 +1588,7 @@ export interface AlertReceiverCreationValidationRequest {
  * @type AlertReceiverEditRequest
  * @export
  */
-export type AlertReceiverEditRequest = { type: 'EMAIL' } & EmailAlertReceiverEditRequest | { type: 'SLACK' } & SlackAlertReceiverEditRequest;
+export type AlertReceiverEditRequest = { type: 'EMAIL' } & EmailAlertReceiverEditRequest | { type: 'SLACK' } & SlackAlertReceiverEditRequest | { type: 'WEBHOOK' } & WebhookAlertReceiverEditRequest;
 
 /**
  * 
@@ -1652,7 +1652,7 @@ export interface AlertReceiverList {
  * @type AlertReceiverResponse
  * @export
  */
-export type AlertReceiverResponse = { type: 'EMAIL' } & EmailAlertReceiverResponse | { type: 'SLACK' } & SlackAlertReceiverResponse;
+export type AlertReceiverResponse = { type: 'EMAIL' } & EmailAlertReceiverResponse | { type: 'SLACK' } & SlackAlertReceiverResponse | { type: 'WEBHOOK' } & WebhookAlertReceiverResponse;
 
 /**
  * 
@@ -1662,7 +1662,8 @@ export type AlertReceiverResponse = { type: 'EMAIL' } & EmailAlertReceiverRespon
 
 export const AlertReceiverType = {
     SLACK: 'SLACK',
-    EMAIL: 'EMAIL'
+    EMAIL: 'EMAIL',
+    WEBHOOK: 'WEBHOOK'
 } as const;
 
 export type AlertReceiverType = typeof AlertReceiverType[keyof typeof AlertReceiverType];
@@ -34401,6 +34402,177 @@ export interface VersionResponseList {
 /**
  * 
  * @export
+ * @interface WebhookAlertReceiverCreationRequest
+ */
+export interface WebhookAlertReceiverCreationRequest {
+    /**
+     * 
+     * @type {string}
+     * @memberof WebhookAlertReceiverCreationRequest
+     */
+    'organization_id': string;
+    /**
+     * 
+     * @type {string}
+     * @memberof WebhookAlertReceiverCreationRequest
+     */
+    'name': string;
+    /**
+     * 
+     * @type {string}
+     * @memberof WebhookAlertReceiverCreationRequest
+     */
+    'description': string;
+    /**
+     * 
+     * @type {AlertReceiverType}
+     * @memberof WebhookAlertReceiverCreationRequest
+     */
+    'type': AlertReceiverType;
+    /**
+     * 
+     * @type {boolean}
+     * @memberof WebhookAlertReceiverCreationRequest
+     */
+    'send_resolved': boolean;
+    /**
+     * 
+     * @type {string}
+     * @memberof WebhookAlertReceiverCreationRequest
+     */
+    'owner'?: string | null;
+    /**
+     * 
+     * @type {string}
+     * @memberof WebhookAlertReceiverCreationRequest
+     */
+    'severity'?: string | null;
+    /**
+     * HTTPS URL on a public host. Stored as a secret and never returned by the API. The cluster\'s Alertmanager POSTs the Alertmanager webhook JSON (version 4) to it. Refused with a 400: an IP address as host, a host without a dot, a `localhost`, `*.localhost`, `*.local`, `*.internal`, `*.cluster.local` or `*.svc` host, userinfo, a fragment, a port other than 443 or 1024 to 65535, and more than 2048 characters or any character that isn\'t printable ASCII.
+     * @type {string}
+     * @memberof WebhookAlertReceiverCreationRequest
+     */
+    'webhook_url': string;
+}
+
+
+/**
+ * 
+ * @export
+ * @interface WebhookAlertReceiverEditRequest
+ */
+export interface WebhookAlertReceiverEditRequest {
+    /**
+     * 
+     * @type {string}
+     * @memberof WebhookAlertReceiverEditRequest
+     */
+    'name': string;
+    /**
+     * 
+     * @type {string}
+     * @memberof WebhookAlertReceiverEditRequest
+     */
+    'description': string;
+    /**
+     * 
+     * @type {AlertReceiverType}
+     * @memberof WebhookAlertReceiverEditRequest
+     */
+    'type': AlertReceiverType;
+    /**
+     * 
+     * @type {boolean}
+     * @memberof WebhookAlertReceiverEditRequest
+     */
+    'send_resolved': boolean;
+    /**
+     * 
+     * @type {string}
+     * @memberof WebhookAlertReceiverEditRequest
+     */
+    'owner'?: string | null;
+    /**
+     * 
+     * @type {string}
+     * @memberof WebhookAlertReceiverEditRequest
+     */
+    'severity'?: string | null;
+    /**
+     * New HTTPS URL on a public host. Null or absent keeps the stored URL. Stored as a secret and never returned by the API. Refused with a 400: an IP address as host, a host without a dot, a `localhost`, `*.localhost`, `*.local`, `*.internal`, `*.cluster.local` or `*.svc` host, userinfo, a fragment, a port other than 443 or 1024 to 65535, and more than 2048 characters or any character that isn\'t printable ASCII.
+     * @type {string}
+     * @memberof WebhookAlertReceiverEditRequest
+     */
+    'webhook_url'?: string | null;
+}
+
+
+/**
+ * A webhook channel. The webhook URL is a secret and no part of it is returned.
+ * @export
+ * @interface WebhookAlertReceiverResponse
+ */
+export interface WebhookAlertReceiverResponse {
+    /**
+     * 
+     * @type {string}
+     * @memberof WebhookAlertReceiverResponse
+     */
+    'id': string;
+    /**
+     * 
+     * @type {string}
+     * @memberof WebhookAlertReceiverResponse
+     */
+    'created_at': string;
+    /**
+     * 
+     * @type {string}
+     * @memberof WebhookAlertReceiverResponse
+     */
+    'updated_at'?: string;
+    /**
+     * 
+     * @type {string}
+     * @memberof WebhookAlertReceiverResponse
+     */
+    'name': string;
+    /**
+     * 
+     * @type {string}
+     * @memberof WebhookAlertReceiverResponse
+     */
+    'description': string;
+    /**
+     * 
+     * @type {AlertReceiverType}
+     * @memberof WebhookAlertReceiverResponse
+     */
+    'type': AlertReceiverType;
+    /**
+     * 
+     * @type {boolean}
+     * @memberof WebhookAlertReceiverResponse
+     */
+    'send_resolved': boolean;
+    /**
+     * 
+     * @type {string}
+     * @memberof WebhookAlertReceiverResponse
+     */
+    'owner'?: string | null;
+    /**
+     * 
+     * @type {string}
+     * @memberof WebhookAlertReceiverResponse
+     */
+    'severity'?: string | null;
+}
+
+
+/**
+ * 
+ * @export
  * @interface WebhookEventResponse
  */
 export interface WebhookEventResponse {
@@ -36329,7 +36501,7 @@ export const AlertReceiversApiAxiosParamCreator = function (configuration?: Conf
             };
         },
         /**
-         * Validate an existing alert receiver by sending a test message for example.
+         * Validate an existing alert receiver by sending a test message for example. Not available for `WEBHOOK` alert receivers, which answer 400.
          * @summary Validate Existing Alert Receiver
          * @param {string} alertReceiverId Alert Receiver ID
          * @param {AlertReceiverValidationRequest} [alertReceiverValidationRequest] 
@@ -36374,7 +36546,7 @@ export const AlertReceiversApiAxiosParamCreator = function (configuration?: Conf
             };
         },
         /**
-         * Validate a future alert receiver by sending a test message.
+         * Validate a future alert receiver by sending a test message. Not available for `WEBHOOK` alert receivers, which answer 400.
          * @summary Validate New Alert Receiver
          * @param {AlertReceiverCreationValidationRequest} [alertReceiverCreationValidationRequest] 
          * @param {*} [options] Override http request option.
@@ -36491,7 +36663,7 @@ export const AlertReceiversApiFp = function(configuration?: Configuration) {
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
-         * Validate an existing alert receiver by sending a test message for example.
+         * Validate an existing alert receiver by sending a test message for example. Not available for `WEBHOOK` alert receivers, which answer 400.
          * @summary Validate Existing Alert Receiver
          * @param {string} alertReceiverId Alert Receiver ID
          * @param {AlertReceiverValidationRequest} [alertReceiverValidationRequest] 
@@ -36505,7 +36677,7 @@ export const AlertReceiversApiFp = function(configuration?: Configuration) {
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
-         * Validate a future alert receiver by sending a test message.
+         * Validate a future alert receiver by sending a test message. Not available for `WEBHOOK` alert receivers, which answer 400.
          * @summary Validate New Alert Receiver
          * @param {AlertReceiverCreationValidationRequest} [alertReceiverCreationValidationRequest] 
          * @param {*} [options] Override http request option.
@@ -36579,7 +36751,7 @@ export const AlertReceiversApiFactory = function (configuration?: Configuration,
             return localVarFp.getAlertReceivers(organizationId, options).then((request) => request(axios, basePath));
         },
         /**
-         * Validate an existing alert receiver by sending a test message for example.
+         * Validate an existing alert receiver by sending a test message for example. Not available for `WEBHOOK` alert receivers, which answer 400.
          * @summary Validate Existing Alert Receiver
          * @param {string} alertReceiverId Alert Receiver ID
          * @param {AlertReceiverValidationRequest} [alertReceiverValidationRequest] 
@@ -36590,7 +36762,7 @@ export const AlertReceiversApiFactory = function (configuration?: Configuration,
             return localVarFp.validateExistingAlertReceiver(alertReceiverId, alertReceiverValidationRequest, options).then((request) => request(axios, basePath));
         },
         /**
-         * Validate a future alert receiver by sending a test message.
+         * Validate a future alert receiver by sending a test message. Not available for `WEBHOOK` alert receivers, which answer 400.
          * @summary Validate New Alert Receiver
          * @param {AlertReceiverCreationValidationRequest} [alertReceiverCreationValidationRequest] 
          * @param {*} [options] Override http request option.
@@ -36671,7 +36843,7 @@ export class AlertReceiversApi extends BaseAPI {
     }
 
     /**
-     * Validate an existing alert receiver by sending a test message for example.
+     * Validate an existing alert receiver by sending a test message for example. Not available for `WEBHOOK` alert receivers, which answer 400.
      * @summary Validate Existing Alert Receiver
      * @param {string} alertReceiverId Alert Receiver ID
      * @param {AlertReceiverValidationRequest} [alertReceiverValidationRequest] 
@@ -36684,7 +36856,7 @@ export class AlertReceiversApi extends BaseAPI {
     }
 
     /**
-     * Validate a future alert receiver by sending a test message.
+     * Validate a future alert receiver by sending a test message. Not available for `WEBHOOK` alert receivers, which answer 400.
      * @summary Validate New Alert Receiver
      * @param {AlertReceiverCreationValidationRequest} [alertReceiverCreationValidationRequest] 
      * @param {*} [options] Override http request option.
