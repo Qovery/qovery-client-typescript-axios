@@ -7722,6 +7722,18 @@ export interface ClusterAdvancedSettings {
      */
     'aws.eks.ec2.metadata_imds'?: ClusterAdvancedSettingsAwsEksEc2MetadataImdsEnum;
     /**
+     * AWS EKS only, Kubernetes 1.34 or later. Turns on the VPC CNI network policy agent\'s event logs, written on each node to `/var/log/aws-routed-eni/network-policy-agent.log` (not sent to CloudWatch). Send the value as a string (`\"true\"`, not `true`). Applied on the next cluster update, which restarts the `aws-node` pods on every node. `deny-only` is not available yet. 
+     * @type {string}
+     * @memberof ClusterAdvancedSettings
+     */
+    'aws.eks.vpc_cni.enable_policy_event_logs'?: ClusterAdvancedSettingsAwsEksVpcCniEnablePolicyEventLogsEnum;
+    /**
+     * AWS EKS only. Log level of the VPC CNI network policy agent, applied only when `aws.eks.vpc_cni.enable_policy_event_logs` is `\"true\"`. At `info` the agent logs denied connections; `debug` also logs accepted ones. While event logs are on, changing the level restarts the `aws-node` pods on every node at the next cluster update. 
+     * @type {string}
+     * @memberof ClusterAdvancedSettings
+     */
+    'aws.eks.vpc_cni.network_policy_log_level'?: ClusterAdvancedSettingsAwsEksVpcCniNetworkPolicyLogLevelEnum;
+    /**
      * Select the AMI to use for EKS worker nodes (Karpenter only):   * `AmazonLinux2`: Amazon Linux 2   * `AmazonLinux2023`: Amazon Linux 2023 (default)   * `Bottlerocket`: Bottlerocket OS   * `ami-xxx` or `my-custom-ami-*`: A custom AMI ID or name pattern (assumes AL2023-based)   * `al2:ami-xxx`: A custom AMI based on Amazon Linux 2   * `al2023:ami-xxx`: A custom AMI based on Amazon Linux 2023   * `bottlerocket:ami-xxx`: A custom AMI based on Bottlerocket 
      * @type {string}
      * @memberof ClusterAdvancedSettings
@@ -7806,6 +7818,12 @@ export interface ClusterAdvancedSettings {
      * @memberof ClusterAdvancedSettings
      */
     'envoy.gateway_api.retry.per_try_timeout_seconds'?: number | null;
+    /**
+     * Maximum number of request headers the cluster\'s public gateway accepts (Envoy `max_headers_count`). When null or absent, Envoy\'s default of 100 applies. A request with more headers gets a 431 response on HTTP/1.1 and a stream reset on HTTP/2. Applies on the next cluster deploy, not on an environment deploy. Setting or unsetting it drains the open connections on the cluster\'s public gateway. Only on managed AWS, GCP, Scaleway and Azure clusters with `k8s.deploy_api_gateway` set to true. Not available on catalog-managed clusters: the key is not returned and is not kept if sent. The total request header size limit (60 KiB) still applies. 
+     * @type {number}
+     * @memberof ClusterAdvancedSettings
+     */
+    'envoy.gateway_api.http_max_request_headers_count'?: number | null;
     /**
      * Offer the hybrid post-quantum TLS key exchange X25519MLKEM768 to clients on the cluster\'s Envoy Gateway listeners, before X25519 and P-256. When false or absent, only X25519 and P-256 are offered. Applies on cluster deploy; environments whose services have several custom domains, a wildcard domain, or more than one public HTTP/gRPC port, with a Qovery-generated certificate, need a redeploy. Changing it makes long-lived connections (WebSocket, gRPC, SSE) on the affected listeners reconnect once. Not available on catalog-managed clusters: the key is not returned and is not kept if sent. 
      * @type {boolean}
@@ -7901,6 +7919,20 @@ export const ClusterAdvancedSettingsAwsEksEc2MetadataImdsEnum = {
 } as const;
 
 export type ClusterAdvancedSettingsAwsEksEc2MetadataImdsEnum = typeof ClusterAdvancedSettingsAwsEksEc2MetadataImdsEnum[keyof typeof ClusterAdvancedSettingsAwsEksEc2MetadataImdsEnum];
+export const ClusterAdvancedSettingsAwsEksVpcCniEnablePolicyEventLogsEnum = {
+    FALSE: 'false',
+    TRUE: 'true'
+} as const;
+
+export type ClusterAdvancedSettingsAwsEksVpcCniEnablePolicyEventLogsEnum = typeof ClusterAdvancedSettingsAwsEksVpcCniEnablePolicyEventLogsEnum[keyof typeof ClusterAdvancedSettingsAwsEksVpcCniEnablePolicyEventLogsEnum];
+export const ClusterAdvancedSettingsAwsEksVpcCniNetworkPolicyLogLevelEnum = {
+    INFO: 'info',
+    DEBUG: 'debug',
+    WARN: 'warn',
+    ERROR: 'error'
+} as const;
+
+export type ClusterAdvancedSettingsAwsEksVpcCniNetworkPolicyLogLevelEnum = typeof ClusterAdvancedSettingsAwsEksVpcCniNetworkPolicyLogLevelEnum[keyof typeof ClusterAdvancedSettingsAwsEksVpcCniNetworkPolicyLogLevelEnum];
 
 /**
  * 
