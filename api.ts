@@ -2238,6 +2238,74 @@ export type AnnotationsGroupAssociatedItemType = typeof AnnotationsGroupAssociat
 
 
 /**
+ * One refused entry of `allowed_cidrs`, to show next to the entry it blames.
+ * @export
+ * @interface ApiTokenAllowedCidrErrorResponse
+ */
+export interface ApiTokenAllowedCidrErrorResponse {
+    /**
+     * Position of the entry in the request\'s `allowed_cidrs`, from 0.
+     * @type {number}
+     * @memberof ApiTokenAllowedCidrErrorResponse
+     */
+    'index': number;
+    /**
+     * The entry as sent.
+     * @type {string}
+     * @memberof ApiTokenAllowedCidrErrorResponse
+     */
+    'value': string;
+    /**
+     * Why the entry is refused: - `INVALID_FORMAT`: not an IPv4 or IPv6 address or CIDR, a range with host bits set (such as `203.0.113.7/24`), or an entry that repeats an earlier one. - `ALL_ADDRESSES`: a `/0`, which would leave the token unrestricted. - `NON_PUBLIC_RANGE`: a private, loopback, link-local, shared (CGNAT), unique local (ULA) or multicast range. - `QOVERY_EGRESS_RANGE`: the range holds one of Qovery\'s own egress addresses (`GET /api/ips`). - `OUTSIDE_CREATOR_RANGES`: the request is made with a token that has ranges, and the entry is not inside them.  New reasons can appear: do not reject an unknown value.
+     * @type {string}
+     * @memberof ApiTokenAllowedCidrErrorResponse
+     */
+    'reason': string;
+}
+/**
+ * A problem detail (RFC 9457). `errors` lists every refused entry of `allowed_cidrs`; it is absent when the request is refused for another reason, such as more than 50 entries.
+ * @export
+ * @interface ApiTokenCreateProblemResponse
+ */
+export interface ApiTokenCreateProblemResponse {
+    /**
+     * 
+     * @type {string}
+     * @memberof ApiTokenCreateProblemResponse
+     */
+    'type'?: string;
+    /**
+     * 
+     * @type {string}
+     * @memberof ApiTokenCreateProblemResponse
+     */
+    'title'?: string;
+    /**
+     * 
+     * @type {number}
+     * @memberof ApiTokenCreateProblemResponse
+     */
+    'status'?: number;
+    /**
+     * Why the request is refused, safe to show to the user.
+     * @type {string}
+     * @memberof ApiTokenCreateProblemResponse
+     */
+    'detail'?: string;
+    /**
+     * The path of the request.
+     * @type {string}
+     * @memberof ApiTokenCreateProblemResponse
+     */
+    'instance'?: string;
+    /**
+     * 
+     * @type {Array<ApiTokenAllowedCidrErrorResponse>}
+     * @memberof ApiTokenCreateProblemResponse
+     */
+    'errors'?: Array<ApiTokenAllowedCidrErrorResponse>;
+}
+/**
  * `source` says where the application image comes from. `git_repository`, `build_mode`, `dockerfile_path`, `docker_target_build_stage` and `build_settings` are returned only for an application with a Git repository source. 
  * @export
  * @interface Application
@@ -17703,6 +17771,37 @@ export interface FieldTemplateResponse {
     'value': string;
 }
 /**
+ * The body of a 403 refused because of where the request comes from, with `error` set to `IP_NOT_ALLOWED`. It never lists the token\'s ranges. Any authenticated route can return it, including a route whose 403 does not list this body. Other 403s can send another body, or none, so no property is guaranteed.
+ * @export
+ * @interface ForbiddenErrorResponse
+ */
+export interface ForbiddenErrorResponse {
+    /**
+     * Machine-readable reason. `IP_NOT_ALLOWED`: the request is made with an API or policy token from an address outside the token\'s `allowed_cidrs`. New codes can appear: do not reject an unknown value.
+     * @type {string}
+     * @memberof ForbiddenErrorResponse
+     */
+    'error'?: string;
+    /**
+     * Plain text to show to the user.
+     * @type {string}
+     * @memberof ForbiddenErrorResponse
+     */
+    'message'?: string;
+    /**
+     * The client address Qovery saw for this request. Null when Qovery could not tell it: a token with ranges is then refused.
+     * @type {string}
+     * @memberof ForbiddenErrorResponse
+     */
+    'client_ip'?: string | null;
+    /**
+     * Id of the request, to give Qovery support.
+     * @type {string}
+     * @memberof ForbiddenErrorResponse
+     */
+    'request_id'?: string;
+}
+/**
  * 
  * @export
  * @interface GatewayConditionEntryResponse
@@ -24494,6 +24593,12 @@ export interface OrganizationApiToken {
      * @memberof OrganizationApiToken
      */
     'last_used_at'?: string | null;
+    /**
+     * The client IP ranges the token works from, as sent at creation except that a bare address is returned as a /32 or /128 and an IPv6 range in its canonical form (RFC 5952). Fixed at creation. Empty when the token works from any address; treat an absent field the same way.
+     * @type {Array<string>}
+     * @memberof OrganizationApiToken
+     */
+    'allowed_cidrs'?: Array<string>;
 }
 /**
  * 
@@ -24549,6 +24654,12 @@ export interface OrganizationApiTokenCreate {
      * @memberof OrganizationApiTokenCreate
      */
     'role_id'?: string;
+    /**
+     * The client IP ranges the token works from, as sent at creation except that a bare address is returned as a /32 or /128 and an IPv6 range in its canonical form (RFC 5952). Fixed at creation. Empty when the token works from any address; treat an absent field the same way.
+     * @type {Array<string>}
+     * @memberof OrganizationApiTokenCreate
+     */
+    'allowed_cidrs'?: Array<string>;
 }
 /**
  * 
@@ -24580,6 +24691,12 @@ export interface OrganizationApiTokenCreateRequest {
      * @memberof OrganizationApiTokenCreateRequest
      */
     'role_id': string | null;
+    /**
+     * The client IP ranges the token works from, one IPv4 or IPv6 address or CIDR per entry. A request with the token from any other address is refused with 403 and the error code `IP_NOT_ALLOWED`. Empty or absent: the token works from any address. Qovery\'s API is reached over IPv4 only today, so an IPv6 range matches no request yet.  Set at creation only: no route changes them. To change them, create a new token and delete the old one.  The server keeps each entry as sent, with two exceptions: a bare address becomes a /32 or /128, and an IPv6 range is written in its canonical form (RFC 5952). It never masks a range: one with host bits set, such as `203.0.113.7/24`, is refused, and so is an entry that repeats an earlier one. It also refuses a `/0`; private, loopback, link-local, shared (CGNAT), unique local (ULA) and multicast ranges; and any range that holds one of Qovery\'s own egress addresses (`GET /api/ips`). A refused entry makes the request fail with 400, which lists every refused entry, and nothing is created.  When the request itself is made with a token that has ranges, every range must sit inside that token\'s ranges, and the new token gets that token\'s ranges when the request gives none.  Once organizations can set an IP allowlist of their own, a request with the token must come from an address both allow.
+     * @type {Array<string>}
+     * @memberof OrganizationApiTokenCreateRequest
+     */
+    'allowed_cidrs'?: Array<string>;
 }
 
 
@@ -25677,7 +25794,7 @@ export type OrganizationEventTargetType = typeof OrganizationEventTargetType[key
 
 
 /**
- * Type of the organization event
+ * Type of the organization event. - `IP_ALLOWLIST_REFUSED`: requests refused because their API or policy token was used from an address outside its `allowed_cidrs`. - `IP_ALLOWLIST_WOULD_REFUSE`: requests from outside the token\'s `allowed_cidrs` that Qovery let through, while it runs the check in report-only mode.  Both are recorded at most once an hour for the same token, client address and type, with the number of requests.
  * @export
  * @enum {string}
  */
@@ -25745,7 +25862,9 @@ export const OrganizationEventType = {
     ACCESS_DENIED: 'ACCESS_DENIED',
     SKILL_LOAD: 'SKILL_LOAD',
     SKILL_PRESET_REJECTED: 'SKILL_PRESET_REJECTED',
-    SKILL_VIEW: 'SKILL_VIEW'
+    SKILL_VIEW: 'SKILL_VIEW',
+    IP_ALLOWLIST_REFUSED: 'IP_ALLOWLIST_REFUSED',
+    IP_ALLOWLIST_WOULD_REFUSE: 'IP_ALLOWLIST_WOULD_REFUSE'
 } as const;
 
 export type OrganizationEventType = typeof OrganizationEventType[keyof typeof OrganizationEventType];
@@ -26087,6 +26206,12 @@ export interface OrganizationPolicyApiToken {
      * @memberof OrganizationPolicyApiToken
      */
     'last_used_at'?: string | null;
+    /**
+     * The client IP ranges the token works from, as sent at creation except that a bare address is returned as a /32 or /128 and an IPv6 range in its canonical form (RFC 5952). Fixed at creation. Empty when the token works from any address; treat an absent field the same way.
+     * @type {Array<string>}
+     * @memberof OrganizationPolicyApiToken
+     */
+    'allowed_cidrs'?: Array<string>;
 }
 /**
  * 
@@ -26160,6 +26285,12 @@ export interface OrganizationPolicyApiTokenCreate {
      * @memberof OrganizationPolicyApiTokenCreate
      */
     'expires_at'?: string | null;
+    /**
+     * The client IP ranges the token works from, as sent at creation except that a bare address is returned as a /32 or /128 and an IPv6 range in its canonical form (RFC 5952). Fixed at creation. Empty when the token works from any address; treat an absent field the same way.
+     * @type {Array<string>}
+     * @memberof OrganizationPolicyApiTokenCreate
+     */
+    'allowed_cidrs'?: Array<string>;
 }
 /**
  * 
@@ -26197,6 +26328,12 @@ export interface OrganizationPolicyApiTokenCreateRequest {
      * @memberof OrganizationPolicyApiTokenCreateRequest
      */
     'expires_at'?: string | null;
+    /**
+     * The client IP ranges the token works from, one IPv4 or IPv6 address or CIDR per entry. A request with the token from any other address is refused with 403 and the error code `IP_NOT_ALLOWED`. Empty or absent: the token works from any address. Qovery\'s API is reached over IPv4 only today, so an IPv6 range matches no request yet.  Set at creation only: no route changes them. To change them, create a new token and delete the old one.  The server keeps each entry as sent, with two exceptions: a bare address becomes a /32 or /128, and an IPv6 range is written in its canonical form (RFC 5952). It never masks a range: one with host bits set, such as `203.0.113.7/24`, is refused, and so is an entry that repeats an earlier one. It also refuses a `/0`; private, loopback, link-local, shared (CGNAT), unique local (ULA) and multicast ranges; and any range that holds one of Qovery\'s own egress addresses (`GET /api/ips`). A refused entry makes the request fail with 400, which lists every refused entry, and nothing is created.  When the request itself is made with a token that has ranges, every range must sit inside that token\'s ranges, and the new token gets that token\'s ranges when the request gives none.  Once organizations can set an IP allowlist of their own, a request with the token must come from an address both allow.
+     * @type {Array<string>}
+     * @memberof OrganizationPolicyApiTokenCreateRequest
+     */
+    'allowed_cidrs'?: Array<string>;
 }
 /**
  * 
@@ -80382,7 +80519,7 @@ export class OrganizationMainCallsApi extends BaseAPI {
 export const OrganizationPolicyApiTokenApiAxiosParamCreator = function (configuration?: Configuration) {
     return {
         /**
-         * Create a policy api token, intended for autonomous agents calling the Qovery API.  A policy api token carries two limits, and a request must pass both:  1. Its Open Policy Agent (rego) policy, evaluated on every request. A request the policy does not allow is refused with 401. 2. Its organization role, set with `role_id`. A request the policy allows then runs with that role\'s permissions, and a request the role does not permit is refused with 403.  Effective access is therefore the intersection of the policy and the role. When `role_id` is omitted, the token gets the organization admin role, so a policy that allows everything then grants full admin access. A token can never act as the Owner role.  Who can create one depends on the role requested: an organization owner or admin can create a token for any role except Owner; a DevOps member only for the DevOps, Viewer or Billing role or a custom role. Other callers are refused with 403.  A token cannot be edited: its policy, role and expiry are fixed at creation. To change them, create a new token and delete the old one. Deleting a custom role also deletes the policy api tokens that use it.  The generated token value is returned only in this response and cannot be retrieved afterwards.
+         * Create a policy api token, intended for autonomous agents calling the Qovery API.  A policy api token carries two limits, and a request must pass both:  1. Its Open Policy Agent (rego) policy, evaluated on every request. A request the policy does not allow is refused with 401. 2. Its organization role, set with `role_id`. A request the policy allows then runs with that role\'s permissions, and a request the role does not permit is refused with 403.  Effective access is therefore the intersection of the policy and the role. When `role_id` is omitted, the token gets the organization admin role, so a policy that allows everything then grants full admin access. A token can never act as the Owner role.  With `allowed_cidrs`, the token also works only from those client IP ranges: a request from any other address is refused with 403 `IP_NOT_ALLOWED` before the policy is evaluated.  Who can create one depends on the role requested: an organization owner or admin can create a token for any role except Owner; a DevOps member only for the DevOps, Viewer or Billing role or a custom role. Other callers are refused with 403.  A token cannot be edited: its policy, role, expiry and IP ranges are fixed at creation. To change them, create a new token and delete the old one. Deleting a custom role also deletes the policy api tokens that use it.  The generated token value is returned only in this response and cannot be retrieved afterwards.
          * @summary Create an organization policy api token
          * @param {string} organizationId Organization ID
          * @param {OrganizationPolicyApiTokenCreateRequest} [organizationPolicyApiTokenCreateRequest] 
@@ -80523,7 +80660,7 @@ export const OrganizationPolicyApiTokenApiFp = function(configuration?: Configur
     const localVarAxiosParamCreator = OrganizationPolicyApiTokenApiAxiosParamCreator(configuration)
     return {
         /**
-         * Create a policy api token, intended for autonomous agents calling the Qovery API.  A policy api token carries two limits, and a request must pass both:  1. Its Open Policy Agent (rego) policy, evaluated on every request. A request the policy does not allow is refused with 401. 2. Its organization role, set with `role_id`. A request the policy allows then runs with that role\'s permissions, and a request the role does not permit is refused with 403.  Effective access is therefore the intersection of the policy and the role. When `role_id` is omitted, the token gets the organization admin role, so a policy that allows everything then grants full admin access. A token can never act as the Owner role.  Who can create one depends on the role requested: an organization owner or admin can create a token for any role except Owner; a DevOps member only for the DevOps, Viewer or Billing role or a custom role. Other callers are refused with 403.  A token cannot be edited: its policy, role and expiry are fixed at creation. To change them, create a new token and delete the old one. Deleting a custom role also deletes the policy api tokens that use it.  The generated token value is returned only in this response and cannot be retrieved afterwards.
+         * Create a policy api token, intended for autonomous agents calling the Qovery API.  A policy api token carries two limits, and a request must pass both:  1. Its Open Policy Agent (rego) policy, evaluated on every request. A request the policy does not allow is refused with 401. 2. Its organization role, set with `role_id`. A request the policy allows then runs with that role\'s permissions, and a request the role does not permit is refused with 403.  Effective access is therefore the intersection of the policy and the role. When `role_id` is omitted, the token gets the organization admin role, so a policy that allows everything then grants full admin access. A token can never act as the Owner role.  With `allowed_cidrs`, the token also works only from those client IP ranges: a request from any other address is refused with 403 `IP_NOT_ALLOWED` before the policy is evaluated.  Who can create one depends on the role requested: an organization owner or admin can create a token for any role except Owner; a DevOps member only for the DevOps, Viewer or Billing role or a custom role. Other callers are refused with 403.  A token cannot be edited: its policy, role, expiry and IP ranges are fixed at creation. To change them, create a new token and delete the old one. Deleting a custom role also deletes the policy api tokens that use it.  The generated token value is returned only in this response and cannot be retrieved afterwards.
          * @summary Create an organization policy api token
          * @param {string} organizationId Organization ID
          * @param {OrganizationPolicyApiTokenCreateRequest} [organizationPolicyApiTokenCreateRequest] 
@@ -80574,7 +80711,7 @@ export const OrganizationPolicyApiTokenApiFactory = function (configuration?: Co
     const localVarFp = OrganizationPolicyApiTokenApiFp(configuration)
     return {
         /**
-         * Create a policy api token, intended for autonomous agents calling the Qovery API.  A policy api token carries two limits, and a request must pass both:  1. Its Open Policy Agent (rego) policy, evaluated on every request. A request the policy does not allow is refused with 401. 2. Its organization role, set with `role_id`. A request the policy allows then runs with that role\'s permissions, and a request the role does not permit is refused with 403.  Effective access is therefore the intersection of the policy and the role. When `role_id` is omitted, the token gets the organization admin role, so a policy that allows everything then grants full admin access. A token can never act as the Owner role.  Who can create one depends on the role requested: an organization owner or admin can create a token for any role except Owner; a DevOps member only for the DevOps, Viewer or Billing role or a custom role. Other callers are refused with 403.  A token cannot be edited: its policy, role and expiry are fixed at creation. To change them, create a new token and delete the old one. Deleting a custom role also deletes the policy api tokens that use it.  The generated token value is returned only in this response and cannot be retrieved afterwards.
+         * Create a policy api token, intended for autonomous agents calling the Qovery API.  A policy api token carries two limits, and a request must pass both:  1. Its Open Policy Agent (rego) policy, evaluated on every request. A request the policy does not allow is refused with 401. 2. Its organization role, set with `role_id`. A request the policy allows then runs with that role\'s permissions, and a request the role does not permit is refused with 403.  Effective access is therefore the intersection of the policy and the role. When `role_id` is omitted, the token gets the organization admin role, so a policy that allows everything then grants full admin access. A token can never act as the Owner role.  With `allowed_cidrs`, the token also works only from those client IP ranges: a request from any other address is refused with 403 `IP_NOT_ALLOWED` before the policy is evaluated.  Who can create one depends on the role requested: an organization owner or admin can create a token for any role except Owner; a DevOps member only for the DevOps, Viewer or Billing role or a custom role. Other callers are refused with 403.  A token cannot be edited: its policy, role, expiry and IP ranges are fixed at creation. To change them, create a new token and delete the old one. Deleting a custom role also deletes the policy api tokens that use it.  The generated token value is returned only in this response and cannot be retrieved afterwards.
          * @summary Create an organization policy api token
          * @param {string} organizationId Organization ID
          * @param {OrganizationPolicyApiTokenCreateRequest} [organizationPolicyApiTokenCreateRequest] 
@@ -80616,7 +80753,7 @@ export const OrganizationPolicyApiTokenApiFactory = function (configuration?: Co
  */
 export class OrganizationPolicyApiTokenApi extends BaseAPI {
     /**
-     * Create a policy api token, intended for autonomous agents calling the Qovery API.  A policy api token carries two limits, and a request must pass both:  1. Its Open Policy Agent (rego) policy, evaluated on every request. A request the policy does not allow is refused with 401. 2. Its organization role, set with `role_id`. A request the policy allows then runs with that role\'s permissions, and a request the role does not permit is refused with 403.  Effective access is therefore the intersection of the policy and the role. When `role_id` is omitted, the token gets the organization admin role, so a policy that allows everything then grants full admin access. A token can never act as the Owner role.  Who can create one depends on the role requested: an organization owner or admin can create a token for any role except Owner; a DevOps member only for the DevOps, Viewer or Billing role or a custom role. Other callers are refused with 403.  A token cannot be edited: its policy, role and expiry are fixed at creation. To change them, create a new token and delete the old one. Deleting a custom role also deletes the policy api tokens that use it.  The generated token value is returned only in this response and cannot be retrieved afterwards.
+     * Create a policy api token, intended for autonomous agents calling the Qovery API.  A policy api token carries two limits, and a request must pass both:  1. Its Open Policy Agent (rego) policy, evaluated on every request. A request the policy does not allow is refused with 401. 2. Its organization role, set with `role_id`. A request the policy allows then runs with that role\'s permissions, and a request the role does not permit is refused with 403.  Effective access is therefore the intersection of the policy and the role. When `role_id` is omitted, the token gets the organization admin role, so a policy that allows everything then grants full admin access. A token can never act as the Owner role.  With `allowed_cidrs`, the token also works only from those client IP ranges: a request from any other address is refused with 403 `IP_NOT_ALLOWED` before the policy is evaluated.  Who can create one depends on the role requested: an organization owner or admin can create a token for any role except Owner; a DevOps member only for the DevOps, Viewer or Billing role or a custom role. Other callers are refused with 403.  A token cannot be edited: its policy, role, expiry and IP ranges are fixed at creation. To change them, create a new token and delete the old one. Deleting a custom role also deletes the policy api tokens that use it.  The generated token value is returned only in this response and cannot be retrieved afterwards.
      * @summary Create an organization policy api token
      * @param {string} organizationId Organization ID
      * @param {OrganizationPolicyApiTokenCreateRequest} [organizationPolicyApiTokenCreateRequest] 
