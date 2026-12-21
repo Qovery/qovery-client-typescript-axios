@@ -5133,7 +5133,27 @@ export interface BlueprintCreateRequest {
      * @memberof BlueprintCreateRequest
      */
     'spec_overrides'?: BlueprintSpecOverrides | null;
+    /**
+     * The kind of blueprint the caller expects at `tag`. It is an acknowledgement and never trusted: the API reads the kind from the manifest it fetches for `tag`, and a different value returns 400 before anything is written. Absent means `ServiceBlueprint`, so a stack tag sent without `kind` returns 400: a client that doesn\'t know stacks can\'t create one. For a `StackBlueprint`, `variables` holds the stack\'s inputs only: an input the stack wires from an earlier stage returns 400, and so does a non-null `spec_overrides`. Stacks are enabled per organization: elsewhere a stack tag returns 403.
+     * @type {string}
+     * @memberof BlueprintCreateRequest
+     */
+    'kind'?: BlueprintCreateRequestKindEnum;
+    /**
+     * The Build of each stage of the stack whose manifest says `source: Build`, exactly one entry per such stage. An unknown stage, a stage that isn\'t a Build stage, a duplicate or a missing entry returns 400, and so does a non-empty list on a `ServiceBlueprint`.
+     * @type {Array<BlueprintStageSourceRequest>}
+     * @memberof BlueprintCreateRequest
+     */
+    'stage_sources'?: Array<BlueprintStageSourceRequest>;
 }
+
+export const BlueprintCreateRequestKindEnum = {
+    SERVICE_BLUEPRINT: 'ServiceBlueprint',
+    STACK_BLUEPRINT: 'StackBlueprint'
+} as const;
+
+export type BlueprintCreateRequestKindEnum = typeof BlueprintCreateRequestKindEnum[keyof typeof BlueprintCreateRequestKindEnum];
+
 /**
  * Answer to a blueprint creation: the blueprint exists and an engine dispatch was started. The service it should materialize does not exist yet.
  * @export
@@ -5165,18 +5185,32 @@ export interface BlueprintCreationResponse {
      */
     'environment_id': string;
     /**
-     * Identifier of the dispatch started by this creation. Resolve its status with GET /blueprint/{blueprintId}, and match it against `latest_deployment.id` there to confirm that dispatch is this one rather than a later re-dispatch.
+     * Identifier of the dispatch started by this creation. Resolve its status with GET /blueprint/{blueprintId}, and match it against `latest_deployment.id` there to confirm that dispatch is this one rather than a later re-dispatch. For a stack: the stack deployment. It covers member creation and the deployment of every stage, and `latest_deployment.id` matches it.
      * @type {string}
      * @memberof BlueprintCreationResponse
      */
     'deployment_id': string;
     /**
-     * Engine execution identifier for this dispatch
+     * Engine execution identifier for this dispatch. For a stack: the first member\'s dispatch. Follow the stack with GET /blueprint/{blueprintId}, whose `latest_deployment.execution_id` is the execution running now.
      * @type {string}
      * @memberof BlueprintCreationResponse
      */
     'execution_id': string;
+    /**
+     * The kind the blueprint\'s manifest declares. Absent on API servers older than stacks: read it as `ServiceBlueprint`.
+     * @type {string}
+     * @memberof BlueprintCreationResponse
+     */
+    'kind'?: BlueprintCreationResponseKindEnum;
 }
+
+export const BlueprintCreationResponseKindEnum = {
+    SERVICE_BLUEPRINT: 'ServiceBlueprint',
+    STACK_BLUEPRINT: 'StackBlueprint'
+} as const;
+
+export type BlueprintCreationResponseKindEnum = typeof BlueprintCreationResponseKindEnum[keyof typeof BlueprintCreationResponseKindEnum];
+
 /**
  * Database a blueprint manages
  * @export
@@ -5236,13 +5270,13 @@ export interface BlueprintDeploymentStatusResponse {
      */
     'id': string;
     /**
-     * Engine execution identifier for this dispatch
+     * Engine execution identifier for this dispatch. For a stack: the execution running now, a member\'s dispatch while `phase` is `CREATING_MEMBERS`, then the stages\' deployment. Once the stack deployment ends, the last one that ran. On a redeploy with no member left to create, it holds the deployment request id until the first engine execution starts.
      * @type {string}
      * @memberof BlueprintDeploymentStatusResponse
      */
     'execution_id': string;
     /**
-     * Status of the dispatch. Only the states a blueprint dispatch can reach, which is a subset of the deployment statuses used elsewhere in the API.
+     * Status of the dispatch. Only the states a blueprint dispatch can reach, which is a subset of the deployment statuses used elsewhere in the API. For a stack, only three of these values are sent: `DEPLOYING` while any phase runs (`CREATING_MEMBERS`, `DEPLOYING_STAGES` or `DELETING`); `RUNNING` once every stage is deployed (with `deploy=false`, once every member exists); `FAILED` when a phase fails, with `phase` and `failed_member` saying where. A stack never shows another value. A finished deletion leaves no stack: GET /blueprint/{blueprintId} returns 404.
      * @type {string}
      * @memberof BlueprintDeploymentStatusResponse
      */
@@ -5260,11 +5294,23 @@ export interface BlueprintDeploymentStatusResponse {
      */
     'terminated_at': string | null;
     /**
-     * The engine\'s failure message. Null unless the dispatch failed.
+     * The engine\'s failure message. Null unless the dispatch failed. For a stack, the engine\'s message, or Qovery\'s own when the failure isn\'t the engine\'s.
      * @type {string}
      * @memberof BlueprintDeploymentStatusResponse
      */
     'error_message': string | null;
+    /**
+     * For a stack, the step the stack deployment is in, or the step it ended in. `CREATING_MEMBERS` dispatches the members. `DEPLOYING_STAGES` runs one deployment over the stages the stack owns, in order. `DELETING` deletes them in reverse order. Null for a `ServiceBlueprint`, absent on API servers older than stacks.
+     * @type {string}
+     * @memberof BlueprintDeploymentStatusResponse
+     */
+    'phase'?: BlueprintDeploymentStatusResponsePhaseEnum | null;
+    /**
+     * The `stage` of the member that failed, as in `members[].stage`. Null unless a stack deployment failed.
+     * @type {string}
+     * @memberof BlueprintDeploymentStatusResponse
+     */
+    'failed_member'?: string | null;
 }
 
 export const BlueprintDeploymentStatusResponseStatusEnum = {
@@ -5278,6 +5324,13 @@ export const BlueprintDeploymentStatusResponseStatusEnum = {
 } as const;
 
 export type BlueprintDeploymentStatusResponseStatusEnum = typeof BlueprintDeploymentStatusResponseStatusEnum[keyof typeof BlueprintDeploymentStatusResponseStatusEnum];
+export const BlueprintDeploymentStatusResponsePhaseEnum = {
+    CREATING_MEMBERS: 'CREATING_MEMBERS',
+    DEPLOYING_STAGES: 'DEPLOYING_STAGES',
+    DELETING: 'DELETING'
+} as const;
+
+export type BlueprintDeploymentStatusResponsePhaseEnum = typeof BlueprintDeploymentStatusResponsePhaseEnum[keyof typeof BlueprintDeploymentStatusResponsePhaseEnum];
 
 /**
  * 
@@ -5316,13 +5369,13 @@ export interface BlueprintDetailsResponse {
      */
     'environment_id': string;
     /**
-     * Type of the underlying service backing this blueprint
+     * Type of the underlying service backing this blueprint. `STACK` for a stack: its services are in `members`.
      * @type {string}
      * @memberof BlueprintDetailsResponse
      */
     'service_type': BlueprintDetailsResponseServiceTypeEnum;
     /**
-     * The service the dispatch produced. Null while the dispatch is still running, and null if it failed.
+     * The service the dispatch produced. Null while the dispatch is still running, and null if it failed. Always null for a stack.
      * @type {string}
      * @memberof BlueprintDetailsResponse
      */
@@ -5333,14 +5386,33 @@ export interface BlueprintDetailsResponse {
      * @memberof BlueprintDetailsResponse
      */
     'latest_deployment': BlueprintDeploymentStatusResponse | null;
+    /**
+     * The kind the blueprint\'s manifest declares. Absent on API servers older than stacks: read it as `ServiceBlueprint`.
+     * @type {string}
+     * @memberof BlueprintDetailsResponse
+     */
+    'kind'?: BlueprintDetailsResponseKindEnum;
+    /**
+     * A stack\'s members in stage order, the order they deploy in. Empty for a `ServiceBlueprint`, absent on API servers older than stacks.
+     * @type {Array<BlueprintStackMemberResponse>}
+     * @memberof BlueprintDetailsResponse
+     */
+    'members'?: Array<BlueprintStackMemberResponse>;
 }
 
 export const BlueprintDetailsResponseServiceTypeEnum = {
     HELM: 'HELM',
-    TERRAFORM: 'TERRAFORM'
+    TERRAFORM: 'TERRAFORM',
+    STACK: 'STACK'
 } as const;
 
 export type BlueprintDetailsResponseServiceTypeEnum = typeof BlueprintDetailsResponseServiceTypeEnum[keyof typeof BlueprintDetailsResponseServiceTypeEnum];
+export const BlueprintDetailsResponseKindEnum = {
+    SERVICE_BLUEPRINT: 'ServiceBlueprint',
+    STACK_BLUEPRINT: 'StackBlueprint'
+} as const;
+
+export type BlueprintDetailsResponseKindEnum = typeof BlueprintDetailsResponseKindEnum[keyof typeof BlueprintDetailsResponseKindEnum];
 
 /**
  * 
@@ -5976,7 +6048,21 @@ export interface BlueprintResponse {
      * @memberof BlueprintResponse
      */
     'environment_id': string;
+    /**
+     * The kind the blueprint\'s manifest declares. Absent on API servers older than stacks: read it as `ServiceBlueprint`.
+     * @type {string}
+     * @memberof BlueprintResponse
+     */
+    'kind'?: BlueprintResponseKindEnum;
 }
+
+export const BlueprintResponseKindEnum = {
+    SERVICE_BLUEPRINT: 'ServiceBlueprint',
+    STACK_BLUEPRINT: 'StackBlueprint'
+} as const;
+
+export type BlueprintResponseKindEnum = typeof BlueprintResponseKindEnum[keyof typeof BlueprintResponseKindEnum];
+
 /**
  * Engine-level overrides applied on top of the blueprint manifest. Only fields whose corresponding manifest field is `overridable: true` are accepted; submitting a non-overridable field returns 422. **Terraform / OpenTofu blueprints** `engine_version` is **required** on create. The value must be one of the versions listed in `spec.engine.terraform.allowedValues` (or `opentofu.allowedValues`) in the manifest. **Helm blueprints** `engine_version`, `credentials`, and `backend` are ignored. Only `timeout` and the resource fields apply.
  * @export
@@ -6040,6 +6126,71 @@ export const BlueprintSpecOverridesBackendEnum = {
 
 export type BlueprintSpecOverridesBackendEnum = typeof BlueprintSpecOverridesBackendEnum[keyof typeof BlueprintSpecOverridesBackendEnum];
 
+/**
+ * One service of a stack. Every field is always sent, null when it doesn\'t apply to the member or isn\'t known yet.
+ * @export
+ * @interface BlueprintStackMemberResponse
+ */
+export interface BlueprintStackMemberResponse {
+    /**
+     * The stage name in the stack\'s manifest.
+     * @type {string}
+     * @memberof BlueprintStackMemberResponse
+     */
+    'stage': string;
+    /**
+     * Type of the member\'s service. `PUBLISHER` publishes one folder of a Build\'s image into the stack\'s bucket. No environment, status or deployment stage listing returns a `PUBLISHER` service.
+     * @type {string}
+     * @memberof BlueprintStackMemberResponse
+     */
+    'service_type': BlueprintStackMemberResponseServiceTypeEnum;
+    /**
+     * The member\'s service. Null until it is created.
+     * @type {string}
+     * @memberof BlueprintStackMemberResponse
+     */
+    'service_id': string | null;
+    /**
+     * The member\'s own blueprint. Null for a `PUBLISHER`. A member can\'t be deployed, updated, upgraded or deleted alone: those calls on its blueprint return 400, naming the stack.
+     * @type {string}
+     * @memberof BlueprintStackMemberResponse
+     */
+    'blueprint_id': string | null;
+    /**
+     * The member\'s catalog tag, pinned by the stack to an exact version. Null for a `PUBLISHER`.
+     * @type {string}
+     * @memberof BlueprintStackMemberResponse
+     */
+    'tag': string | null;
+}
+
+export const BlueprintStackMemberResponseServiceTypeEnum = {
+    HELM: 'HELM',
+    TERRAFORM: 'TERRAFORM',
+    PUBLISHER: 'PUBLISHER'
+} as const;
+
+export type BlueprintStackMemberResponseServiceTypeEnum = typeof BlueprintStackMemberResponseServiceTypeEnum[keyof typeof BlueprintStackMemberResponseServiceTypeEnum];
+
+/**
+ * The Build that feeds one `source: Build` stage of a stack.
+ * @export
+ * @interface BlueprintStageSourceRequest
+ */
+export interface BlueprintStageSourceRequest {
+    /**
+     * The stage name in the stack\'s manifest.
+     * @type {string}
+     * @memberof BlueprintStageSourceRequest
+     */
+    'stage': string;
+    /**
+     * The Build whose image the stage publishes, and the tag it follows. - `BuildSource`\'s rules apply as for an application: the Build is in the environment\'s project and the environment is on the Build\'s home cluster. The caller needs read access to the Build: an unknown Build, a Build of another project and a Build the caller can\'t read get the same 400. - `tag` must be `latest`: the stage publishes the image its Build produces in the same deployment. A pinned tag returns 400, naming the stage and the tag. - A stack can\'t be created in a production environment, which refuses `latest`: that returns 400. An environment that holds a stack can\'t be made a production environment either. - A Build that uses the service catalog\'s Git token returns 400. - The stage publishes one folder of the Build\'s image into the stack\'s bucket. The folder is a stack input in `variables`: an absolute path in the image, never `/`, with no `..`. - The Build gets nothing from the stack: no stack output and no cloud credentials. - Nothing here holds a token, a value or a variable: the Git settings and build variables are set on the Build through the Build API. 
+     * @type {BuildSource}
+     * @memberof BlueprintStageSourceRequest
+     */
+    'build': BuildSource;
+}
 /**
  * Catalog engine-block deltas between the current and latest blueprint tag.
  * @export
@@ -44248,7 +44399,7 @@ export const BlueprintMainCallsApiAxiosParamCreator = function (configuration?: 
             };
         },
         /**
-         * Instantiates a blueprint from the service catalog into the given environment. Pass `deploy=true` to trigger an immediate deployment after creation.
+         * Instantiates a blueprint from the service catalog into the given environment. Pass `deploy=true` to trigger an immediate deployment after creation. The tag can name a stack: see `kind` in `BlueprintCreateRequest`. For a stack, the dispatch creates its members, and `deploy=true` then deploys its stages in one deployment. With `deploy=false` the stack deployment ends once the members exist.
          * @summary Create a blueprint service in an environment
          * @param {string} environmentId Environment ID
          * @param {BlueprintCreateRequest} blueprintCreateRequest 
@@ -44300,7 +44451,7 @@ export const BlueprintMainCallsApiAxiosParamCreator = function (configuration?: 
             };
         },
         /**
-         * Instantiates a blueprint from the service catalog into the given environment and returns the ids of the engine dispatch it started. Pass `deploy=true` to trigger an immediate deployment after creation. Takes the same request as POST /environment/{environmentId}/blueprint. That endpoint answers 201, which claims a service that does not exist yet: the dispatch creating the underlying Helm/Terraform service runs on a background executor after the transaction commits. This one always answers 202 and hands back `deployment_id` and `execution_id`, which GET /blueprint/{blueprintId} resolves.
+         * Instantiates a blueprint from the service catalog into the given environment and returns the ids of the engine dispatch it started. Pass `deploy=true` to trigger an immediate deployment after creation. Takes the same request as POST /environment/{environmentId}/blueprint. That endpoint answers 201, which claims a service that does not exist yet: the dispatch creating the underlying Helm/Terraform service runs on a background executor after the transaction commits. This one always answers 202 and hands back `deployment_id` and `execution_id`, which GET /blueprint/{blueprintId} resolves. The tag can name a stack: see `kind` in `BlueprintCreateRequest`. For a stack, the dispatch creates its members, and `deploy=true` then deploys its stages in one deployment. With `deploy=false` the stack deployment ends once the members exist.
          * @summary Create a blueprint service and report the dispatch it started
          * @param {string} environmentId Environment ID
          * @param {BlueprintCreateRequest} blueprintCreateRequest 
@@ -44352,7 +44503,48 @@ export const BlueprintMainCallsApiAxiosParamCreator = function (configuration?: 
             };
         },
         /**
-         * Deploys the blueprint\'s currently saved settings to its service. Call this after saving changes with PATCH /blueprint/{blueprintId} (and, optionally, previewing them) to roll them out. No request body: it deploys whatever is currently saved on the blueprint.
+         * Deletes a blueprint and the services it created. - A `ServiceBlueprint`: deletes its Helm or Terraform service, as the service\'s own delete does. The blueprint goes once the engine has deleted the service, or at once when it has no service (a failed dispatch). - A stack: one deletion over its members, in reverse stage order. Each stage is deleted only once every later stage is gone. A failed step stops the deletion and keeps every member not yet deleted: `latest_deployment` then shows `phase` `DELETING`, `status` `FAILED` and `failed_member`, and calling this again retries. - A stack whose members are being created or whose stages are being deployed returns 409: call this again once that deployment ends. - A `ServiceBlueprint` whose service is still being created returns 409: call this again once that dispatch ends. A creation older than 45 minutes no longer blocks the delete. - Allowed even when stacks are not enabled for the organization. On the blueprint of a stack member it returns 400, naming the stack. - Needs the same permission as deleting the services the blueprint created.  A call while the deletion runs returns 202 again, so the call can be retried safely. 
+         * @summary Delete a blueprint and the services it created
+         * @param {string} blueprintId Blueprint ID
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        deleteBlueprint: async (blueprintId: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'blueprintId' is not null or undefined
+            assertParamExists('deleteBlueprint', 'blueprintId', blueprintId)
+            const localVarPath = `/blueprint/{blueprintId}`
+                .replace(`{${"blueprintId"}}`, encodeURIComponent(String(blueprintId)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'DELETE', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication ApiKeyAuth required
+            await setApiKeyToObject(localVarHeaderParameter, "Authorization", configuration)
+
+            // authentication bearerAuth required
+            // http bearer authentication required
+            await setBearerAuthToObject(localVarHeaderParameter, configuration)
+
+
+    
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * Deploys the blueprint\'s currently saved settings to its service. Call this after saving changes with PATCH /blueprint/{blueprintId} (and, optionally, previewing them) to roll them out. No request body: it deploys whatever is currently saved on the blueprint. On a stack it redeploys every stage, in order. On a member of a stack, it returns 400, naming the stack.
          * @summary Deploy (apply) the current blueprint spec
          * @param {string} blueprintId Blueprint ID
          * @param {*} [options] Override http request option.
@@ -44598,7 +44790,7 @@ export const BlueprintMainCallsApiAxiosParamCreator = function (configuration?: 
             };
         },
         /**
-         * Dry-runs a blueprint update without persisting any changes. Returns a preview ID and the resolved service type. Both `variables` and `spec_overrides` follow RFC 7396 patch semantics.
+         * Dry-runs a blueprint update without persisting any changes. Returns a preview ID and the resolved service type. Both `variables` and `spec_overrides` follow RFC 7396 patch semantics. On a stack, or on a member of a stack, it returns 400.
          * @summary Preview a blueprint update
          * @param {string} blueprintId Blueprint ID
          * @param {BlueprintUpdateRequest} blueprintUpdateRequest 
@@ -44645,7 +44837,7 @@ export const BlueprintMainCallsApiAxiosParamCreator = function (configuration?: 
             };
         },
         /**
-         * Persists new values for a deployed blueprint service. Intended to be called after reviewing the diff returned by GET /blueprint/{blueprintId}/update. `variables` and `spec_overrides` follow JSON Merge Patch (RFC 7396) semantics: non-null value on a key upserts it, null value removes it, absent keys are left untouched, and passing null for the whole field leaves all existing values unchanged. **Note:** `name`, `tag`, and `icon` are required on every call.
+         * Persists new values for a deployed blueprint service. Intended to be called after reviewing the diff returned by GET /blueprint/{blueprintId}/update. `variables` and `spec_overrides` follow JSON Merge Patch (RFC 7396) semantics: non-null value on a key upserts it, null value removes it, absent keys are left untouched, and passing null for the whole field leaves all existing values unchanged. **Note:** `name`, `tag`, and `icon` are required on every call. On a stack, or on a member of a stack, it returns 400.
          * @summary Update a blueprint service
          * @param {string} blueprintId Blueprint ID
          * @param {BlueprintUpdateRequest} blueprintUpdateRequest 
@@ -44715,7 +44907,7 @@ export const BlueprintMainCallsApiFp = function(configuration?: Configuration) {
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
-         * Instantiates a blueprint from the service catalog into the given environment. Pass `deploy=true` to trigger an immediate deployment after creation.
+         * Instantiates a blueprint from the service catalog into the given environment. Pass `deploy=true` to trigger an immediate deployment after creation. The tag can name a stack: see `kind` in `BlueprintCreateRequest`. For a stack, the dispatch creates its members, and `deploy=true` then deploys its stages in one deployment. With `deploy=false` the stack deployment ends once the members exist.
          * @summary Create a blueprint service in an environment
          * @param {string} environmentId Environment ID
          * @param {BlueprintCreateRequest} blueprintCreateRequest 
@@ -44730,7 +44922,7 @@ export const BlueprintMainCallsApiFp = function(configuration?: Configuration) {
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
-         * Instantiates a blueprint from the service catalog into the given environment and returns the ids of the engine dispatch it started. Pass `deploy=true` to trigger an immediate deployment after creation. Takes the same request as POST /environment/{environmentId}/blueprint. That endpoint answers 201, which claims a service that does not exist yet: the dispatch creating the underlying Helm/Terraform service runs on a background executor after the transaction commits. This one always answers 202 and hands back `deployment_id` and `execution_id`, which GET /blueprint/{blueprintId} resolves.
+         * Instantiates a blueprint from the service catalog into the given environment and returns the ids of the engine dispatch it started. Pass `deploy=true` to trigger an immediate deployment after creation. Takes the same request as POST /environment/{environmentId}/blueprint. That endpoint answers 201, which claims a service that does not exist yet: the dispatch creating the underlying Helm/Terraform service runs on a background executor after the transaction commits. This one always answers 202 and hands back `deployment_id` and `execution_id`, which GET /blueprint/{blueprintId} resolves. The tag can name a stack: see `kind` in `BlueprintCreateRequest`. For a stack, the dispatch creates its members, and `deploy=true` then deploys its stages in one deployment. With `deploy=false` the stack deployment ends once the members exist.
          * @summary Create a blueprint service and report the dispatch it started
          * @param {string} environmentId Environment ID
          * @param {BlueprintCreateRequest} blueprintCreateRequest 
@@ -44745,7 +44937,20 @@ export const BlueprintMainCallsApiFp = function(configuration?: Configuration) {
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
-         * Deploys the blueprint\'s currently saved settings to its service. Call this after saving changes with PATCH /blueprint/{blueprintId} (and, optionally, previewing them) to roll them out. No request body: it deploys whatever is currently saved on the blueprint.
+         * Deletes a blueprint and the services it created. - A `ServiceBlueprint`: deletes its Helm or Terraform service, as the service\'s own delete does. The blueprint goes once the engine has deleted the service, or at once when it has no service (a failed dispatch). - A stack: one deletion over its members, in reverse stage order. Each stage is deleted only once every later stage is gone. A failed step stops the deletion and keeps every member not yet deleted: `latest_deployment` then shows `phase` `DELETING`, `status` `FAILED` and `failed_member`, and calling this again retries. - A stack whose members are being created or whose stages are being deployed returns 409: call this again once that deployment ends. - A `ServiceBlueprint` whose service is still being created returns 409: call this again once that dispatch ends. A creation older than 45 minutes no longer blocks the delete. - Allowed even when stacks are not enabled for the organization. On the blueprint of a stack member it returns 400, naming the stack. - Needs the same permission as deleting the services the blueprint created.  A call while the deletion runs returns 202 again, so the call can be retried safely. 
+         * @summary Delete a blueprint and the services it created
+         * @param {string} blueprintId Blueprint ID
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async deleteBlueprint(blueprintId: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<void>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.deleteBlueprint(blueprintId, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['BlueprintMainCallsApi.deleteBlueprint']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * Deploys the blueprint\'s currently saved settings to its service. Call this after saving changes with PATCH /blueprint/{blueprintId} (and, optionally, previewing them) to roll them out. No request body: it deploys whatever is currently saved on the blueprint. On a stack it redeploys every stage, in order. On a member of a stack, it returns 400, naming the stack.
          * @summary Deploy (apply) the current blueprint spec
          * @param {string} blueprintId Blueprint ID
          * @param {*} [options] Override http request option.
@@ -44823,7 +45028,7 @@ export const BlueprintMainCallsApiFp = function(configuration?: Configuration) {
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
-         * Dry-runs a blueprint update without persisting any changes. Returns a preview ID and the resolved service type. Both `variables` and `spec_overrides` follow RFC 7396 patch semantics.
+         * Dry-runs a blueprint update without persisting any changes. Returns a preview ID and the resolved service type. Both `variables` and `spec_overrides` follow RFC 7396 patch semantics. On a stack, or on a member of a stack, it returns 400.
          * @summary Preview a blueprint update
          * @param {string} blueprintId Blueprint ID
          * @param {BlueprintUpdateRequest} blueprintUpdateRequest 
@@ -44837,7 +45042,7 @@ export const BlueprintMainCallsApiFp = function(configuration?: Configuration) {
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
-         * Persists new values for a deployed blueprint service. Intended to be called after reviewing the diff returned by GET /blueprint/{blueprintId}/update. `variables` and `spec_overrides` follow JSON Merge Patch (RFC 7396) semantics: non-null value on a key upserts it, null value removes it, absent keys are left untouched, and passing null for the whole field leaves all existing values unchanged. **Note:** `name`, `tag`, and `icon` are required on every call.
+         * Persists new values for a deployed blueprint service. Intended to be called after reviewing the diff returned by GET /blueprint/{blueprintId}/update. `variables` and `spec_overrides` follow JSON Merge Patch (RFC 7396) semantics: non-null value on a key upserts it, null value removes it, absent keys are left untouched, and passing null for the whole field leaves all existing values unchanged. **Note:** `name`, `tag`, and `icon` are required on every call. On a stack, or on a member of a stack, it returns 400.
          * @summary Update a blueprint service
          * @param {string} blueprintId Blueprint ID
          * @param {BlueprintUpdateRequest} blueprintUpdateRequest 
@@ -44871,7 +45076,7 @@ export const BlueprintMainCallsApiFactory = function (configuration?: Configurat
             return localVarFp.checkBlueprintUpdate(blueprintId, options).then((request) => request(axios, basePath));
         },
         /**
-         * Instantiates a blueprint from the service catalog into the given environment. Pass `deploy=true` to trigger an immediate deployment after creation.
+         * Instantiates a blueprint from the service catalog into the given environment. Pass `deploy=true` to trigger an immediate deployment after creation. The tag can name a stack: see `kind` in `BlueprintCreateRequest`. For a stack, the dispatch creates its members, and `deploy=true` then deploys its stages in one deployment. With `deploy=false` the stack deployment ends once the members exist.
          * @summary Create a blueprint service in an environment
          * @param {string} environmentId Environment ID
          * @param {BlueprintCreateRequest} blueprintCreateRequest 
@@ -44883,7 +45088,7 @@ export const BlueprintMainCallsApiFactory = function (configuration?: Configurat
             return localVarFp.createBlueprint(environmentId, blueprintCreateRequest, deploy, options).then((request) => request(axios, basePath));
         },
         /**
-         * Instantiates a blueprint from the service catalog into the given environment and returns the ids of the engine dispatch it started. Pass `deploy=true` to trigger an immediate deployment after creation. Takes the same request as POST /environment/{environmentId}/blueprint. That endpoint answers 201, which claims a service that does not exist yet: the dispatch creating the underlying Helm/Terraform service runs on a background executor after the transaction commits. This one always answers 202 and hands back `deployment_id` and `execution_id`, which GET /blueprint/{blueprintId} resolves.
+         * Instantiates a blueprint from the service catalog into the given environment and returns the ids of the engine dispatch it started. Pass `deploy=true` to trigger an immediate deployment after creation. Takes the same request as POST /environment/{environmentId}/blueprint. That endpoint answers 201, which claims a service that does not exist yet: the dispatch creating the underlying Helm/Terraform service runs on a background executor after the transaction commits. This one always answers 202 and hands back `deployment_id` and `execution_id`, which GET /blueprint/{blueprintId} resolves. The tag can name a stack: see `kind` in `BlueprintCreateRequest`. For a stack, the dispatch creates its members, and `deploy=true` then deploys its stages in one deployment. With `deploy=false` the stack deployment ends once the members exist.
          * @summary Create a blueprint service and report the dispatch it started
          * @param {string} environmentId Environment ID
          * @param {BlueprintCreateRequest} blueprintCreateRequest 
@@ -44895,7 +45100,17 @@ export const BlueprintMainCallsApiFactory = function (configuration?: Configurat
             return localVarFp.createBlueprintDeployment(environmentId, blueprintCreateRequest, deploy, options).then((request) => request(axios, basePath));
         },
         /**
-         * Deploys the blueprint\'s currently saved settings to its service. Call this after saving changes with PATCH /blueprint/{blueprintId} (and, optionally, previewing them) to roll them out. No request body: it deploys whatever is currently saved on the blueprint.
+         * Deletes a blueprint and the services it created. - A `ServiceBlueprint`: deletes its Helm or Terraform service, as the service\'s own delete does. The blueprint goes once the engine has deleted the service, or at once when it has no service (a failed dispatch). - A stack: one deletion over its members, in reverse stage order. Each stage is deleted only once every later stage is gone. A failed step stops the deletion and keeps every member not yet deleted: `latest_deployment` then shows `phase` `DELETING`, `status` `FAILED` and `failed_member`, and calling this again retries. - A stack whose members are being created or whose stages are being deployed returns 409: call this again once that deployment ends. - A `ServiceBlueprint` whose service is still being created returns 409: call this again once that dispatch ends. A creation older than 45 minutes no longer blocks the delete. - Allowed even when stacks are not enabled for the organization. On the blueprint of a stack member it returns 400, naming the stack. - Needs the same permission as deleting the services the blueprint created.  A call while the deletion runs returns 202 again, so the call can be retried safely. 
+         * @summary Delete a blueprint and the services it created
+         * @param {string} blueprintId Blueprint ID
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        deleteBlueprint(blueprintId: string, options?: RawAxiosRequestConfig): AxiosPromise<void> {
+            return localVarFp.deleteBlueprint(blueprintId, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * Deploys the blueprint\'s currently saved settings to its service. Call this after saving changes with PATCH /blueprint/{blueprintId} (and, optionally, previewing them) to roll them out. No request body: it deploys whatever is currently saved on the blueprint. On a stack it redeploys every stage, in order. On a member of a stack, it returns 400, naming the stack.
          * @summary Deploy (apply) the current blueprint spec
          * @param {string} blueprintId Blueprint ID
          * @param {*} [options] Override http request option.
@@ -44955,7 +45170,7 @@ export const BlueprintMainCallsApiFactory = function (configuration?: Configurat
             return localVarFp.getBlueprintVariables(blueprintId, options).then((request) => request(axios, basePath));
         },
         /**
-         * Dry-runs a blueprint update without persisting any changes. Returns a preview ID and the resolved service type. Both `variables` and `spec_overrides` follow RFC 7396 patch semantics.
+         * Dry-runs a blueprint update without persisting any changes. Returns a preview ID and the resolved service type. Both `variables` and `spec_overrides` follow RFC 7396 patch semantics. On a stack, or on a member of a stack, it returns 400.
          * @summary Preview a blueprint update
          * @param {string} blueprintId Blueprint ID
          * @param {BlueprintUpdateRequest} blueprintUpdateRequest 
@@ -44966,7 +45181,7 @@ export const BlueprintMainCallsApiFactory = function (configuration?: Configurat
             return localVarFp.previewBlueprintUpdate(blueprintId, blueprintUpdateRequest, options).then((request) => request(axios, basePath));
         },
         /**
-         * Persists new values for a deployed blueprint service. Intended to be called after reviewing the diff returned by GET /blueprint/{blueprintId}/update. `variables` and `spec_overrides` follow JSON Merge Patch (RFC 7396) semantics: non-null value on a key upserts it, null value removes it, absent keys are left untouched, and passing null for the whole field leaves all existing values unchanged. **Note:** `name`, `tag`, and `icon` are required on every call.
+         * Persists new values for a deployed blueprint service. Intended to be called after reviewing the diff returned by GET /blueprint/{blueprintId}/update. `variables` and `spec_overrides` follow JSON Merge Patch (RFC 7396) semantics: non-null value on a key upserts it, null value removes it, absent keys are left untouched, and passing null for the whole field leaves all existing values unchanged. **Note:** `name`, `tag`, and `icon` are required on every call. On a stack, or on a member of a stack, it returns 400.
          * @summary Update a blueprint service
          * @param {string} blueprintId Blueprint ID
          * @param {BlueprintUpdateRequest} blueprintUpdateRequest 
@@ -44999,7 +45214,7 @@ export class BlueprintMainCallsApi extends BaseAPI {
     }
 
     /**
-     * Instantiates a blueprint from the service catalog into the given environment. Pass `deploy=true` to trigger an immediate deployment after creation.
+     * Instantiates a blueprint from the service catalog into the given environment. Pass `deploy=true` to trigger an immediate deployment after creation. The tag can name a stack: see `kind` in `BlueprintCreateRequest`. For a stack, the dispatch creates its members, and `deploy=true` then deploys its stages in one deployment. With `deploy=false` the stack deployment ends once the members exist.
      * @summary Create a blueprint service in an environment
      * @param {string} environmentId Environment ID
      * @param {BlueprintCreateRequest} blueprintCreateRequest 
@@ -45013,7 +45228,7 @@ export class BlueprintMainCallsApi extends BaseAPI {
     }
 
     /**
-     * Instantiates a blueprint from the service catalog into the given environment and returns the ids of the engine dispatch it started. Pass `deploy=true` to trigger an immediate deployment after creation. Takes the same request as POST /environment/{environmentId}/blueprint. That endpoint answers 201, which claims a service that does not exist yet: the dispatch creating the underlying Helm/Terraform service runs on a background executor after the transaction commits. This one always answers 202 and hands back `deployment_id` and `execution_id`, which GET /blueprint/{blueprintId} resolves.
+     * Instantiates a blueprint from the service catalog into the given environment and returns the ids of the engine dispatch it started. Pass `deploy=true` to trigger an immediate deployment after creation. Takes the same request as POST /environment/{environmentId}/blueprint. That endpoint answers 201, which claims a service that does not exist yet: the dispatch creating the underlying Helm/Terraform service runs on a background executor after the transaction commits. This one always answers 202 and hands back `deployment_id` and `execution_id`, which GET /blueprint/{blueprintId} resolves. The tag can name a stack: see `kind` in `BlueprintCreateRequest`. For a stack, the dispatch creates its members, and `deploy=true` then deploys its stages in one deployment. With `deploy=false` the stack deployment ends once the members exist.
      * @summary Create a blueprint service and report the dispatch it started
      * @param {string} environmentId Environment ID
      * @param {BlueprintCreateRequest} blueprintCreateRequest 
@@ -45027,7 +45242,19 @@ export class BlueprintMainCallsApi extends BaseAPI {
     }
 
     /**
-     * Deploys the blueprint\'s currently saved settings to its service. Call this after saving changes with PATCH /blueprint/{blueprintId} (and, optionally, previewing them) to roll them out. No request body: it deploys whatever is currently saved on the blueprint.
+     * Deletes a blueprint and the services it created. - A `ServiceBlueprint`: deletes its Helm or Terraform service, as the service\'s own delete does. The blueprint goes once the engine has deleted the service, or at once when it has no service (a failed dispatch). - A stack: one deletion over its members, in reverse stage order. Each stage is deleted only once every later stage is gone. A failed step stops the deletion and keeps every member not yet deleted: `latest_deployment` then shows `phase` `DELETING`, `status` `FAILED` and `failed_member`, and calling this again retries. - A stack whose members are being created or whose stages are being deployed returns 409: call this again once that deployment ends. - A `ServiceBlueprint` whose service is still being created returns 409: call this again once that dispatch ends. A creation older than 45 minutes no longer blocks the delete. - Allowed even when stacks are not enabled for the organization. On the blueprint of a stack member it returns 400, naming the stack. - Needs the same permission as deleting the services the blueprint created.  A call while the deletion runs returns 202 again, so the call can be retried safely. 
+     * @summary Delete a blueprint and the services it created
+     * @param {string} blueprintId Blueprint ID
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof BlueprintMainCallsApi
+     */
+    public deleteBlueprint(blueprintId: string, options?: RawAxiosRequestConfig) {
+        return BlueprintMainCallsApiFp(this.configuration).deleteBlueprint(blueprintId, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * Deploys the blueprint\'s currently saved settings to its service. Call this after saving changes with PATCH /blueprint/{blueprintId} (and, optionally, previewing them) to roll them out. No request body: it deploys whatever is currently saved on the blueprint. On a stack it redeploys every stage, in order. On a member of a stack, it returns 400, naming the stack.
      * @summary Deploy (apply) the current blueprint spec
      * @param {string} blueprintId Blueprint ID
      * @param {*} [options] Override http request option.
@@ -45099,7 +45326,7 @@ export class BlueprintMainCallsApi extends BaseAPI {
     }
 
     /**
-     * Dry-runs a blueprint update without persisting any changes. Returns a preview ID and the resolved service type. Both `variables` and `spec_overrides` follow RFC 7396 patch semantics.
+     * Dry-runs a blueprint update without persisting any changes. Returns a preview ID and the resolved service type. Both `variables` and `spec_overrides` follow RFC 7396 patch semantics. On a stack, or on a member of a stack, it returns 400.
      * @summary Preview a blueprint update
      * @param {string} blueprintId Blueprint ID
      * @param {BlueprintUpdateRequest} blueprintUpdateRequest 
@@ -45112,7 +45339,7 @@ export class BlueprintMainCallsApi extends BaseAPI {
     }
 
     /**
-     * Persists new values for a deployed blueprint service. Intended to be called after reviewing the diff returned by GET /blueprint/{blueprintId}/update. `variables` and `spec_overrides` follow JSON Merge Patch (RFC 7396) semantics: non-null value on a key upserts it, null value removes it, absent keys are left untouched, and passing null for the whole field leaves all existing values unchanged. **Note:** `name`, `tag`, and `icon` are required on every call.
+     * Persists new values for a deployed blueprint service. Intended to be called after reviewing the diff returned by GET /blueprint/{blueprintId}/update. `variables` and `spec_overrides` follow JSON Merge Patch (RFC 7396) semantics: non-null value on a key upserts it, null value removes it, absent keys are left untouched, and passing null for the whole field leaves all existing values unchanged. **Note:** `name`, `tag`, and `icon` are required on every call. On a stack, or on a member of a stack, it returns 400.
      * @summary Update a blueprint service
      * @param {string} blueprintId Blueprint ID
      * @param {BlueprintUpdateRequest} blueprintUpdateRequest 
