@@ -7941,6 +7941,30 @@ export interface ClusterAdvancedSettings {
      * @memberof ClusterAdvancedSettings
      */
     'k8s.api.pod_access.enabled'?: boolean;
+    /**
+     * Whether environments created on this cluster start with `isolated: true`. Read only when an environment is created: changing it never changes existing environments. Clones and preview environments copy their source instead, and environments discovered by ArgoCD start with `false`. Saving `true` answers 400 on cluster kinds that don\'t support isolation (supported: managed AWS EKS, Azure AKS, GCP GKE and Scaleway Kapsule). Turning it on (from `false` to `true`) also answers 400 while the cluster\'s engine doesn\'t apply isolation yet; saving `true` again is accepted. Not used on catalog-managed clusters. 
+     * @type {boolean}
+     * @memberof ClusterAdvancedSettings
+     */
+    'network.isolation.new_environments_isolated'?: boolean;
+    /**
+     * The cluster-wide off switch for environment network isolation. When true, Qovery removes every isolation NetworkPolicy it created on the cluster at the next cluster deploy, and at each environment\'s next deploy or restart, whatever the environment\'s `isolated` says. Also available on catalog-managed clusters. 
+     * @type {boolean}
+     * @memberof ClusterAdvancedSettings
+     */
+    'network.isolation.disable_all_policies'?: boolean;
+    /**
+     * Namespaces whose pods may open connections to isolated environments, for example the namespace of a monitoring agent. Not used on catalog-managed clusters. Saving the list answers 400 when it has: * more than 50 entries, or the same name twice; * a name that isn\'t a DNS-1123 label: at most 63 lowercase letters, digits and `-`, starting and ending with a letter or a digit; * a system namespace, since Qovery\'s own components are already allowed: `qovery`, `kube-system`, `kube-public`, `kube-node-lease`, `prometheus`, `logging`, `cert-manager`, `nginx-ingress`, and the other namespaces Qovery installs its components in; * a name in the form of a Qovery environment namespace: starting with `z`, 8 hexadecimal characters and `-`, with or without an `env-` prefix. 
+     * @type {Array<string>}
+     * @memberof ClusterAdvancedSettings
+     */
+    'network.isolation.allowed_namespaces'?: Array<string>;
+    /**
+     * IP ranges allowed to open connections to isolated environments, IPv4 or IPv6 in CIDR notation. Not used on catalog-managed clusters. Saving the list answers 400 when it has: * more than 50 entries, or the same range twice; * a range that isn\'t in CIDR notation, or isn\'t in canonical form: no host bits set (`10.0.0.0/8`, not `10.1.2.3/8`), no leading zeros, and IPv6 in its shortest lowercase form; * a `/0` range, which holds every address; * an IPv6 range that overlaps the IPv4-mapped range `::ffff:0:0/96`: list IPv4 ranges in IPv4 notation; * on EKS, a range that overlaps the cluster\'s VPC range, in either direction: the cluster\'s nodes and pods take their addresses there.  On other providers, and on a cluster in your own VPC, Qovery doesn\'t know every range the cluster uses: don\'t list a range that holds the cluster\'s nodes, pods or services. On AWS, the engine checks the VPC overlap again, and an isolated deploy fails on an entry it refuses. 
+     * @type {Array<string>}
+     * @memberof ClusterAdvancedSettings
+     */
+    'network.isolation.allowed_cidrs'?: Array<string>;
 }
 
 export const ClusterAdvancedSettingsAwsCloudwatchEksLogsTypesEnum = {
@@ -12641,6 +12665,12 @@ export interface CreateEnvironmentRequest {
      * @memberof CreateEnvironmentRequest
      */
     'mode'?: CreateEnvironmentModeEnum;
+    /**
+     * When true, Qovery applies an ingress NetworkPolicy to the environment\'s namespace that blocks new connections from other environments. Its own services and Qovery\'s gateway and metrics still reach it. When absent, the value comes from the cluster\'s advanced setting `network.isolation.new_environments_isolated`, read once at creation. Takes effect at the first deployment. `true` answers 400 while the cluster\'s engine doesn\'t apply isolation yet. On a cluster kind that doesn\'t support isolation, `true` is stored and `getEnvironmentNetworkIsolationStatus` returns the reason `CLUSTER_NOT_SUPPORTED`. 
+     * @type {boolean}
+     * @memberof CreateEnvironmentRequest
+     */
+    'isolated'?: boolean;
 }
 
 
@@ -16287,6 +16317,18 @@ export interface Environment {
      * @memberof Environment
      */
     'routing_capabilities'?: RoutingCapabilitiesResponse;
+    /**
+     * Whether the environment asks for network isolation: an ingress NetworkPolicy that blocks new connections from other environments. Clones and preview environments copy it from their source. It says what is asked, not what the cluster has now: see `getEnvironmentNetworkIsolationStatus`.
+     * @type {boolean}
+     * @memberof Environment
+     */
+    'isolated'?: boolean;
+    /**
+     * The ports opened to every source, per service, as set with `editEnvironment`. Empty when none. Clones keep the entries of the services they copy, with the clone\'s service ids.
+     * @type {Array<EnvironmentNetworkIsolationOpenPort>}
+     * @memberof Environment
+     */
+    'isolation_open_ports'?: Array<EnvironmentNetworkIsolationOpenPort>;
 }
 
 
@@ -16533,6 +16575,18 @@ export interface EnvironmentEditRequest {
      * @memberof EnvironmentEditRequest
      */
     'mode'?: CreateEnvironmentModeEnum;
+    /**
+     * When true, Qovery applies an ingress NetworkPolicy to the environment\'s namespace that blocks new connections from other environments. Its own services and Qovery\'s gateway and metrics still reach it. When absent, the current value is kept. A change takes effect at the next deploy or restart. Turning it on (`true` while the environment isn\'t isolated) answers 400 while the cluster\'s engine doesn\'t apply isolation yet, and on an environment with apps discovered by ArgoCD. Sending `true` again on an isolated environment is accepted, so a client can send its full state on every edit. On an environment with apps discovered by ArgoCD, the status never says `APPLIED`: see the reason `ARGOCD_DISCOVERED`. 
+     * @type {boolean}
+     * @memberof EnvironmentEditRequest
+     */
+    'isolated'?: boolean;
+    /**
+     * Ports of this environment\'s services that take new connections from outside the environment while it is isolated, at most 10. When absent, the current list is kept; `[]` clears it. Each entry opens one port of one service of this environment to every source that can reach that service\'s pods: other pods of the cluster and any address that can reach the pods. The other services of the environment don\'t get it. A service\'s public TCP and UDP ports are already open: list only the ports that must take connections from outside the environment without being public. For an agent that runs on the cluster, such as a monitoring or logging agent, add its namespace to the cluster\'s advanced setting `network.isolation.allowed_namespaces` instead. Used only while the environment is isolated. A change takes effect at the next deploy or restart. Answers 400 on a port outside 1-65535, a protocol other than TCP or UDP, more than 10 entries, or a `service_id` that isn\'t a service of this environment. A repeated entry is kept once. A service whose public and listed ports reach more than 24 port and protocol pairs fails its isolated deploy. 
+     * @type {Array<EnvironmentNetworkIsolationOpenPort>}
+     * @memberof EnvironmentEditRequest
+     */
+    'isolation_open_ports'?: Array<EnvironmentNetworkIsolationOpenPort>;
 }
 
 
@@ -16861,6 +16915,112 @@ export const EnvironmentModeEnum = {
 } as const;
 
 export type EnvironmentModeEnum = typeof EnvironmentModeEnum[keyof typeof EnvironmentModeEnum];
+
+
+/**
+ * One port of one service of the environment, open to every source that can reach that service\'s pods while the environment is isolated.
+ * @export
+ * @interface EnvironmentNetworkIsolationOpenPort
+ */
+export interface EnvironmentNetworkIsolationOpenPort {
+    /**
+     * A service of this environment.
+     * @type {string}
+     * @memberof EnvironmentNetworkIsolationOpenPort
+     */
+    'service_id': string;
+    /**
+     * The port the service\'s pods listen on.
+     * @type {number}
+     * @memberof EnvironmentNetworkIsolationOpenPort
+     */
+    'port': number;
+    /**
+     * 
+     * @type {EnvironmentNetworkIsolationPortProtocolEnum}
+     * @memberof EnvironmentNetworkIsolationOpenPort
+     */
+    'protocol': EnvironmentNetworkIsolationPortProtocolEnum;
+}
+
+
+/**
+ * The transport protocol of a port opened while the environment is isolated.
+ * @export
+ * @enum {string}
+ */
+
+export const EnvironmentNetworkIsolationPortProtocolEnum = {
+    TCP: 'TCP',
+    UDP: 'UDP'
+} as const;
+
+export type EnvironmentNetworkIsolationPortProtocolEnum = typeof EnvironmentNetworkIsolationPortProtocolEnum[keyof typeof EnvironmentNetworkIsolationPortProtocolEnum];
+
+
+/**
+ * Why the network isolation state is what it is, with the state each reason comes with. * `BASE_POLICY_ONLY` (`APPLIED`): catalog-managed cluster. The environment\'s rules and open ports are applied; the cluster\'s `network.isolation.allowed_namespaces` and `network.isolation.allowed_cidrs` are not. * `ISOLATION_OFF` (`NOT_APPLIED`): `isolated` is false and nothing is left to remove. * `KILL_SWITCH_ON` (`NOT_APPLIED`, or `PENDING_REDEPLOY` until the policies are removed): the cluster\'s `network.isolation.disable_all_policies` is on. * `CLUSTER_NOT_SUPPORTED` (`NOT_APPLIED`): the cluster kind doesn\'t support isolation, such as a self-managed or an EKS Anywhere cluster. * `ARGOCD_DISCOVERED` (`NOT_APPLIED`): the environment has apps discovered by ArgoCD. Their workloads can run outside the environment\'s namespace, where isolation doesn\'t reach, so the status never says `APPLIED` there. It comes when `isolated` is true on a cluster that supports isolation, and then wins over every other reason, such as `KILL_SWITCH_ON` or `SETTINGS_CHANGED`. With `isolated` false, ArgoCD apps don\'t change the reason, for example `ISOLATION_OFF`. * `NEVER_DEPLOYED` (`PENDING_REDEPLOY`): no deploy or restart since the environment was created. * `SETTINGS_CHANGED` (`PENDING_REDEPLOY`): the flag, the open ports or the cluster\'s isolation settings changed since the last deploy or restart. * `LAST_DEPLOYMENT_FAILED` (`PENDING_REDEPLOY`): the last deploy or restart failed. * `ENGINE_OUTDATED` (`PENDING_REDEPLOY`): the last deploy or restart ran on an engine that doesn\'t apply isolation. The engine must be updated, then the environment redeployed; how depends on where the engine runs, and that deployment\'s log says which. * `ENGINE_VERSION_UNKNOWN` (`UNKNOWN`): the engine version of the last deploy can\'t be compared. 
+ * @export
+ * @enum {string}
+ */
+
+export const EnvironmentNetworkIsolationReasonEnum = {
+    BASE_POLICY_ONLY: 'BASE_POLICY_ONLY',
+    ISOLATION_OFF: 'ISOLATION_OFF',
+    KILL_SWITCH_ON: 'KILL_SWITCH_ON',
+    CLUSTER_NOT_SUPPORTED: 'CLUSTER_NOT_SUPPORTED',
+    ARGOCD_DISCOVERED: 'ARGOCD_DISCOVERED',
+    NEVER_DEPLOYED: 'NEVER_DEPLOYED',
+    SETTINGS_CHANGED: 'SETTINGS_CHANGED',
+    LAST_DEPLOYMENT_FAILED: 'LAST_DEPLOYMENT_FAILED',
+    ENGINE_OUTDATED: 'ENGINE_OUTDATED',
+    ENGINE_VERSION_UNKNOWN: 'ENGINE_VERSION_UNKNOWN'
+} as const;
+
+export type EnvironmentNetworkIsolationReasonEnum = typeof EnvironmentNetworkIsolationReasonEnum[keyof typeof EnvironmentNetworkIsolationReasonEnum];
+
+
+/**
+ * Whether the environment\'s network isolation is applied. * `APPLIED`: the last successful deploy or restart applied the current rules, with an engine that applies them. * `PENDING_REDEPLOY`: what was last applied differs from what is asked now; a deploy or restart is needed. * `NOT_APPLIED`: no isolation policy is asked for or possible, or, with `ARGOCD_DISCOVERED`, the environment\'s policy doesn\'t reach all its workloads. * `UNKNOWN`: Qovery can\'t tell. 
+ * @export
+ * @enum {string}
+ */
+
+export const EnvironmentNetworkIsolationStateEnum = {
+    APPLIED: 'APPLIED',
+    PENDING_REDEPLOY: 'PENDING_REDEPLOY',
+    NOT_APPLIED: 'NOT_APPLIED',
+    UNKNOWN: 'UNKNOWN'
+} as const;
+
+export type EnvironmentNetworkIsolationStateEnum = typeof EnvironmentNetworkIsolationStateEnum[keyof typeof EnvironmentNetworkIsolationStateEnum];
+
+
+/**
+ * What the environment asks for in network isolation, and whether Qovery applies it.
+ * @export
+ * @interface EnvironmentNetworkIsolationStatusResponse
+ */
+export interface EnvironmentNetworkIsolationStatusResponse {
+    /**
+     * Whether the environment asks for network isolation, the requested value of the environment\'s `isolated`.
+     * @type {boolean}
+     * @memberof EnvironmentNetworkIsolationStatusResponse
+     */
+    'isolated': boolean;
+    /**
+     * 
+     * @type {EnvironmentNetworkIsolationStateEnum}
+     * @memberof EnvironmentNetworkIsolationStatusResponse
+     */
+    'state': EnvironmentNetworkIsolationStateEnum;
+    /**
+     * Why the state is what it is. Null only with `APPLIED` when every rule is applied.
+     * @type {EnvironmentNetworkIsolationReasonEnum}
+     * @memberof EnvironmentNetworkIsolationStatusResponse
+     */
+    'reason': EnvironmentNetworkIsolationReasonEnum | null;
+}
 
 
 /**
@@ -62885,6 +63045,47 @@ export const EnvironmentMainCallsApiAxiosParamCreator = function (configuration?
             };
         },
         /**
+         * Whether Qovery applies the environment\'s network isolation now and, when it doesn\'t, why. One environment per call; needs read access to its project. It under-reports: it says `APPLIED` only when the last successful deploy or restart applied the current rules. 
+         * @summary Get environment network isolation status
+         * @param {string} environmentId Environment ID
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        getEnvironmentNetworkIsolationStatus: async (environmentId: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'environmentId' is not null or undefined
+            assertParamExists('getEnvironmentNetworkIsolationStatus', 'environmentId', environmentId)
+            const localVarPath = `/environment/{environmentId}/networkIsolationStatus`
+                .replace(`{${"environmentId"}}`, encodeURIComponent(String(environmentId)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication ApiKeyAuth required
+            await setApiKeyToObject(localVarHeaderParameter, "Authorization", configuration)
+
+            // authentication bearerAuth required
+            // http bearer authentication required
+            await setBearerAuthToObject(localVarHeaderParameter, configuration)
+
+
+    
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
          * 
          * @summary Get environment status
          * @param {string} environmentId Environment ID
@@ -63182,6 +63383,19 @@ export const EnvironmentMainCallsApiFp = function(configuration?: Configuration)
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
+         * Whether Qovery applies the environment\'s network isolation now and, when it doesn\'t, why. One environment per call; needs read access to its project. It under-reports: it says `APPLIED` only when the last successful deploy or restart applied the current rules. 
+         * @summary Get environment network isolation status
+         * @param {string} environmentId Environment ID
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async getEnvironmentNetworkIsolationStatus(environmentId: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<EnvironmentNetworkIsolationStatusResponse>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.getEnvironmentNetworkIsolationStatus(environmentId, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['EnvironmentMainCallsApi.getEnvironmentNetworkIsolationStatus']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
          * 
          * @summary Get environment status
          * @param {string} environmentId Environment ID
@@ -63302,6 +63516,16 @@ export const EnvironmentMainCallsApiFactory = function (configuration?: Configur
             return localVarFp.getEnvironment(environmentId, options).then((request) => request(axios, basePath));
         },
         /**
+         * Whether Qovery applies the environment\'s network isolation now and, when it doesn\'t, why. One environment per call; needs read access to its project. It under-reports: it says `APPLIED` only when the last successful deploy or restart applied the current rules. 
+         * @summary Get environment network isolation status
+         * @param {string} environmentId Environment ID
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        getEnvironmentNetworkIsolationStatus(environmentId: string, options?: RawAxiosRequestConfig): AxiosPromise<EnvironmentNetworkIsolationStatusResponse> {
+            return localVarFp.getEnvironmentNetworkIsolationStatus(environmentId, options).then((request) => request(axios, basePath));
+        },
+        /**
          * 
          * @summary Get environment status
          * @param {string} environmentId Environment ID
@@ -63407,6 +63631,18 @@ export class EnvironmentMainCallsApi extends BaseAPI {
      */
     public getEnvironment(environmentId: string, options?: RawAxiosRequestConfig) {
         return EnvironmentMainCallsApiFp(this.configuration).getEnvironment(environmentId, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * Whether Qovery applies the environment\'s network isolation now and, when it doesn\'t, why. One environment per call; needs read access to its project. It under-reports: it says `APPLIED` only when the last successful deploy or restart applied the current rules. 
+     * @summary Get environment network isolation status
+     * @param {string} environmentId Environment ID
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof EnvironmentMainCallsApi
+     */
+    public getEnvironmentNetworkIsolationStatus(environmentId: string, options?: RawAxiosRequestConfig) {
+        return EnvironmentMainCallsApiFp(this.configuration).getEnvironmentNetworkIsolationStatus(environmentId, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**
