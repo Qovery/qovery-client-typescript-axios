@@ -8279,6 +8279,12 @@ export interface ClusterAdvancedSettings {
      */
     'aws.eks.karpenter.private_pool.cpu_manager_policy_static'?: boolean;
     /**
+     * AWS EKS with Karpenter only. How Karpenter treats soft scheduling preferences (preferred node and pod affinities and anti-affinities, `ScheduleAnyway` topology spread constraints) when it provisions and consolidates nodes. `Respect` (default) treats them as requirements, relaxed only when a pod can\'t be scheduled otherwise; `Ignore` lets Karpenter pack pods onto fewer nodes, the way kube-scheduler would place them. Cluster-wide: it also applies to Qovery\'s own components (Envoy, nginx, CoreDNS), whose replicas can end up on one node or in one zone. Applied on the next cluster deploy, which restarts the Karpenter controller. Not available on catalog-managed clusters: the key is not returned and is not kept if sent. 
+     * @type {string}
+     * @memberof ClusterAdvancedSettings
+     */
+    'aws.eks.karpenter.preference_policy'?: ClusterAdvancedSettingsAwsEksKarpenterPreferencePolicyEnum;
+    /**
      * 
      * @type {number}
      * @memberof ClusterAdvancedSettings
@@ -8508,6 +8514,12 @@ export const ClusterAdvancedSettingsAwsEksVpcCniNetworkPolicyLogLevelEnum = {
 } as const;
 
 export type ClusterAdvancedSettingsAwsEksVpcCniNetworkPolicyLogLevelEnum = typeof ClusterAdvancedSettingsAwsEksVpcCniNetworkPolicyLogLevelEnum[keyof typeof ClusterAdvancedSettingsAwsEksVpcCniNetworkPolicyLogLevelEnum];
+export const ClusterAdvancedSettingsAwsEksKarpenterPreferencePolicyEnum = {
+    RESPECT: 'Respect',
+    IGNORE: 'Ignore'
+} as const;
+
+export type ClusterAdvancedSettingsAwsEksKarpenterPreferencePolicyEnum = typeof ClusterAdvancedSettingsAwsEksKarpenterPreferencePolicyEnum[keyof typeof ClusterAdvancedSettingsAwsEksKarpenterPreferencePolicyEnum];
 
 /**
  * 
