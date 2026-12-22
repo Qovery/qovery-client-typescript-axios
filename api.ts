@@ -2200,6 +2200,319 @@ export interface AlertingConfig {
     'config_name'?: string;
 }
 /**
+ * An environment the source picker may offer.
+ * @export
+ * @interface AllowedTrafficSourceEnvironmentCandidateResponse
+ */
+export interface AllowedTrafficSourceEnvironmentCandidateResponse {
+    /**
+     * The environment\'s id.
+     * @type {string}
+     * @memberof AllowedTrafficSourceEnvironmentCandidateResponse
+     */
+    'id': string;
+    /**
+     * The environment\'s name.
+     * @type {string}
+     * @memberof AllowedTrafficSourceEnvironmentCandidateResponse
+     */
+    'name': string;
+    /**
+     * The id of the environment\'s project.
+     * @type {string}
+     * @memberof AllowedTrafficSourceEnvironmentCandidateResponse
+     */
+    'project_id': string;
+    /**
+     * The name of the environment\'s project.
+     * @type {string}
+     * @memberof AllowedTrafficSourceEnvironmentCandidateResponse
+     */
+    'project_name': string;
+}
+/**
+ * Why an allowed traffic sources request, or one of its entries, is refused. * `SOURCE_NOT_FOUND`: for an entry the request adds, no such environment or project, or it is in another organization, or the caller can\'t view it. Kept entries never get it. These three get the same code on purpose, so the answer never tells whether an id exists. * `DIFFERENT_CLUSTER`: an environment source the request adds is on another cluster. * `SELF_REFERENCE`: an `ENVIRONMENT` entry names this environment, which can already reach itself. * `TOO_MANY_SOURCES`: more than 50 entries in `sources`, counted as sent, before duplicates are removed. The entries are then not checked any further. * `NOT_AVAILABLE_YET`: the request adds an entry while the cluster\'s engine doesn\'t apply allowed traffic sources yet. The added entries are then not checked any further. Keeping or removing entries never gets it. 
+ * @export
+ * @enum {string}
+ */
+
+export const AllowedTrafficSourceErrorCode = {
+    SOURCE_NOT_FOUND: 'SOURCE_NOT_FOUND',
+    DIFFERENT_CLUSTER: 'DIFFERENT_CLUSTER',
+    SELF_REFERENCE: 'SELF_REFERENCE',
+    TOO_MANY_SOURCES: 'TOO_MANY_SOURCES',
+    NOT_AVAILABLE_YET: 'NOT_AVAILABLE_YET'
+} as const;
+
+export type AllowedTrafficSourceErrorCode = typeof AllowedTrafficSourceErrorCode[keyof typeof AllowedTrafficSourceErrorCode];
+
+
+/**
+ * One refused entry of an allowed traffic sources request, or an error that concerns the whole request.
+ * @export
+ * @interface AllowedTrafficSourceErrorResponse
+ */
+export interface AllowedTrafficSourceErrorResponse {
+    /**
+     * 
+     * @type {AllowedTrafficSourceErrorCode}
+     * @memberof AllowedTrafficSourceErrorResponse
+     */
+    'code': AllowedTrafficSourceErrorCode;
+    /**
+     * Position of the entry in the request\'s `sources`, from 0. Null for `TOO_MANY_SOURCES` and `NOT_AVAILABLE_YET`, which concern the whole request.
+     * @type {number}
+     * @memberof AllowedTrafficSourceErrorResponse
+     */
+    'index': number | null;
+    /**
+     * The entry\'s `kind` as sent. Null when `index` is null.
+     * @type {AllowedTrafficSourceKind}
+     * @memberof AllowedTrafficSourceErrorResponse
+     */
+    'kind': AllowedTrafficSourceKind | null;
+    /**
+     * The entry\'s `id` as sent. Null when `index` is null.
+     * @type {string}
+     * @memberof AllowedTrafficSourceErrorResponse
+     */
+    'id': string | null;
+    /**
+     * Text to show beside the entry, or above the list when `index` is null.
+     * @type {string}
+     * @memberof AllowedTrafficSourceErrorResponse
+     */
+    'message': string;
+}
+
+
+/**
+ * What an allowed traffic source names. * `ENVIRONMENT`: one environment. It applies only on the cluster of the environment whose list it is. * `PROJECT`: a project, meaning its environments on the cluster of the environment whose list it is, preview environments excluded. 
+ * @export
+ * @enum {string}
+ */
+
+export const AllowedTrafficSourceKind = {
+    ENVIRONMENT: 'ENVIRONMENT',
+    PROJECT: 'PROJECT'
+} as const;
+
+export type AllowedTrafficSourceKind = typeof AllowedTrafficSourceKind[keyof typeof AllowedTrafficSourceKind];
+
+
+/**
+ * A project the source picker may offer.
+ * @export
+ * @interface AllowedTrafficSourceProjectCandidateResponse
+ */
+export interface AllowedTrafficSourceProjectCandidateResponse {
+    /**
+     * The project\'s id.
+     * @type {string}
+     * @memberof AllowedTrafficSourceProjectCandidateResponse
+     */
+    'id': string;
+    /**
+     * The project\'s name.
+     * @type {string}
+     * @memberof AllowedTrafficSourceProjectCandidateResponse
+     */
+    'name': string;
+    /**
+     * The number of the project\'s environments on this environment\'s cluster now, preview environments and this environment excluded, as on `AllowedTrafficSourceResponse`. 0 is a valid candidate that allows nothing yet.
+     * @type {number}
+     * @memberof AllowedTrafficSourceProjectCandidateResponse
+     */
+    'environment_count_on_cluster': number;
+}
+/**
+ * Why an allowed traffic source\'s state is what it is, with the state each reason comes with. * `NOT_ON_CLUSTER` (`NOT_APPLIED`): an environment source on another cluster, or a project source with no environment on this cluster once preview environments and this environment are left out. It allows nothing. * `CHANGED_SINCE_LAST_DEPLOY` (`PENDING_REDEPLOY`): the entry was added, or what it resolves to changed, since the last deploy or restart that carried this environment\'s rules, or there was none. It applies at the next deploy or restart. * `ENVIRONMENT_STATUS` (`NOT_APPLIED`, `PENDING_REDEPLOY` or `UNKNOWN`): the entry follows the environment\'s own status: see `isolation.reason`. 
+ * @export
+ * @enum {string}
+ */
+
+export const AllowedTrafficSourceReasonEnum = {
+    NOT_ON_CLUSTER: 'NOT_ON_CLUSTER',
+    CHANGED_SINCE_LAST_DEPLOY: 'CHANGED_SINCE_LAST_DEPLOY',
+    ENVIRONMENT_STATUS: 'ENVIRONMENT_STATUS'
+} as const;
+
+export type AllowedTrafficSourceReasonEnum = typeof AllowedTrafficSourceReasonEnum[keyof typeof AllowedTrafficSourceReasonEnum];
+
+
+/**
+ * A source that the list, as it resolves now, no longer holds, and that a deploy or restart that carried this environment\'s rules sent: the last one that succeeded on an engine that applies them, or any later one. With no such success yet, all of them count. `name` is null and `visible` false when the source was deleted, since a deleted source leaves the list with it.
+ * @export
+ * @interface AllowedTrafficSourceRemovedResponse
+ */
+export interface AllowedTrafficSourceRemovedResponse {
+    /**
+     * 
+     * @type {AllowedTrafficSourceKind}
+     * @memberof AllowedTrafficSourceRemovedResponse
+     */
+    'kind': AllowedTrafficSourceKind;
+    /**
+     * The environment\'s or the project\'s id.
+     * @type {string}
+     * @memberof AllowedTrafficSourceRemovedResponse
+     */
+    'id': string;
+    /**
+     * The environment\'s or the project\'s name. Null when the caller can\'t view the source.
+     * @type {string}
+     * @memberof AllowedTrafficSourceRemovedResponse
+     */
+    'name': string | null;
+    /**
+     * Whether the caller can view the source. When false, `name` is still sent, as `null`.
+     * @type {boolean}
+     * @memberof AllowedTrafficSourceRemovedResponse
+     */
+    'visible': boolean;
+}
+
+
+/**
+ * One entry of an environment\'s allowed traffic sources, as sent.
+ * @export
+ * @interface AllowedTrafficSourceRequest
+ */
+export interface AllowedTrafficSourceRequest {
+    /**
+     * 
+     * @type {AllowedTrafficSourceKind}
+     * @memberof AllowedTrafficSourceRequest
+     */
+    'kind': AllowedTrafficSourceKind;
+    /**
+     * The environment\'s or the project\'s id.
+     * @type {string}
+     * @memberof AllowedTrafficSourceRequest
+     */
+    'id': string;
+}
+
+
+/**
+ * One entry of an environment\'s allowed traffic sources, resolved for display.
+ * @export
+ * @interface AllowedTrafficSourceResponse
+ */
+export interface AllowedTrafficSourceResponse {
+    /**
+     * 
+     * @type {AllowedTrafficSourceKind}
+     * @memberof AllowedTrafficSourceResponse
+     */
+    'kind': AllowedTrafficSourceKind;
+    /**
+     * The environment\'s or the project\'s id.
+     * @type {string}
+     * @memberof AllowedTrafficSourceResponse
+     */
+    'id': string;
+    /**
+     * The environment\'s or the project\'s name. Null when the caller can\'t view the source.
+     * @type {string}
+     * @memberof AllowedTrafficSourceResponse
+     */
+    'name': string | null;
+    /**
+     * Whether the caller can view the source. When false, `name`, `project_id`, `project_name`, `cluster_id`, `cluster_name` and `environment_count_on_cluster` are still sent, as `null`; `kind`, `id`, `state` and `reason` keep their meaning.
+     * @type {boolean}
+     * @memberof AllowedTrafficSourceResponse
+     */
+    'visible': boolean;
+    /**
+     * For an environment source the caller can view, the id of its project. Null otherwise.
+     * @type {string}
+     * @memberof AllowedTrafficSourceResponse
+     */
+    'project_id': string | null;
+    /**
+     * For an environment source the caller can view, the name of its project. Null otherwise.
+     * @type {string}
+     * @memberof AllowedTrafficSourceResponse
+     */
+    'project_name': string | null;
+    /**
+     * For an environment source the caller can view, the id of its cluster, which differs from this environment\'s when `reason` is `NOT_ON_CLUSTER`. Null otherwise.
+     * @type {string}
+     * @memberof AllowedTrafficSourceResponse
+     */
+    'cluster_id': string | null;
+    /**
+     * For an environment source the caller can view, the name of its cluster. Null otherwise.
+     * @type {string}
+     * @memberof AllowedTrafficSourceResponse
+     */
+    'cluster_name': string | null;
+    /**
+     * For a project source the caller can view, the number of its environments on this environment\'s cluster now, preview environments and this environment excluded. Null otherwise.
+     * @type {number}
+     * @memberof AllowedTrafficSourceResponse
+     */
+    'environment_count_on_cluster': number | null;
+    /**
+     * Whether the entry is applied. The first rule that applies wins: 1. `NOT_APPLIED` with `NOT_ON_CLUSTER`: the source resolves to no namespace on this environment\'s cluster. 2. `NOT_APPLIED` with `ENVIRONMENT_STATUS`: the environment\'s status is `NOT_APPLIED` (isolation off, the cluster\'s off switch, a cluster kind that doesn\'t support isolation, apps discovered by ArgoCD). 3. `PENDING_REDEPLOY` with `CHANGED_SINCE_LAST_DEPLOY`, except while the sources are held back from the engine (the environment\'s reason is then `ENGINE_OUTDATED` or `ENGINE_VERSION_UNKNOWN`): every deploy or restart leaves them out, so rule 5 applies. 4. `APPLIED`, with a null `reason`: the environment\'s status is `APPLIED` (`BASE_POLICY_ONLY` included), so the last successful deploy or restart applied rules that hold this entry as it resolves now. 5. Otherwise the environment\'s state (`PENDING_REDEPLOY` or `UNKNOWN`), with `ENVIRONMENT_STATUS`.  The states under-report, never over-report: an entry says `APPLIED` only when the applied rules hold it. 
+     * @type {EnvironmentNetworkIsolationStateEnum}
+     * @memberof AllowedTrafficSourceResponse
+     */
+    'state': EnvironmentNetworkIsolationStateEnum;
+    /**
+     * Why the state is what it is. Null only with `APPLIED`.
+     * @type {AllowedTrafficSourceReasonEnum}
+     * @memberof AllowedTrafficSourceResponse
+     */
+    'reason': AllowedTrafficSourceReasonEnum | null;
+}
+
+
+/**
+ * A problem detail (RFC 9457). Nothing was saved.
+ * @export
+ * @interface AllowedTrafficSourcesProblemResponse
+ */
+export interface AllowedTrafficSourcesProblemResponse {
+    /**
+     * A URI that identifies the problem type.
+     * @type {string}
+     * @memberof AllowedTrafficSourcesProblemResponse
+     */
+    'type'?: string;
+    /**
+     * A short summary of the problem.
+     * @type {string}
+     * @memberof AllowedTrafficSourcesProblemResponse
+     */
+    'title'?: string;
+    /**
+     * The HTTP status code.
+     * @type {number}
+     * @memberof AllowedTrafficSourcesProblemResponse
+     */
+    'status'?: number;
+    /**
+     * All the error messages, joined.
+     * @type {string}
+     * @memberof AllowedTrafficSourcesProblemResponse
+     */
+    'detail'?: string;
+    /**
+     * The path of the request.
+     * @type {string}
+     * @memberof AllowedTrafficSourcesProblemResponse
+     */
+    'instance'?: string;
+    /**
+     * The errors that concern the whole request, and every refused entry among those checked: after `TOO_MANY_SOURCES` no entry is checked, and after `NOT_AVAILABLE_YET` no added entry is, so fixing those can reveal more refused entries. Nothing was saved. Absent for a body that can\'t be read, for example an unknown `kind` or an id that is not a UUID.
+     * @type {Array<AllowedTrafficSourceErrorResponse>}
+     * @memberof AllowedTrafficSourcesProblemResponse
+     */
+    'errors'?: Array<AllowedTrafficSourceErrorResponse>;
+}
+/**
  * 
  * @export
  * @interface Annotation
@@ -16521,6 +16834,75 @@ export interface EnvironmentAllOfCloudProvider {
     'cluster'?: string;
 }
 /**
+ * What the source picker of an environment may offer.
+ * @export
+ * @interface EnvironmentAllowedTrafficSourceCandidatesResponse
+ */
+export interface EnvironmentAllowedTrafficSourceCandidatesResponse {
+    /**
+     * Environments on this environment\'s cluster that the caller can view, this one excluded.
+     * @type {Array<AllowedTrafficSourceEnvironmentCandidateResponse>}
+     * @memberof EnvironmentAllowedTrafficSourceCandidatesResponse
+     */
+    'environments': Array<AllowedTrafficSourceEnvironmentCandidateResponse>;
+    /**
+     * Projects of the organization that the caller can view.
+     * @type {Array<AllowedTrafficSourceProjectCandidateResponse>}
+     * @memberof EnvironmentAllowedTrafficSourceCandidatesResponse
+     */
+    'projects': Array<AllowedTrafficSourceProjectCandidateResponse>;
+}
+/**
+ * 
+ * @export
+ * @interface EnvironmentAllowedTrafficSourcesRequest
+ */
+export interface EnvironmentAllowedTrafficSourcesRequest {
+    /**
+     * The whole list. It replaces the current one. `[]` clears it. Duplicates are removed.
+     * @type {Array<AllowedTrafficSourceRequest>}
+     * @memberof EnvironmentAllowedTrafficSourcesRequest
+     */
+    'sources': Array<AllowedTrafficSourceRequest>;
+}
+/**
+ * An environment\'s allowed traffic sources, resolved for display, with the environment\'s network isolation status.
+ * @export
+ * @interface EnvironmentAllowedTrafficSourcesResponse
+ */
+export interface EnvironmentAllowedTrafficSourcesResponse {
+    /**
+     * The id of this environment\'s cluster.
+     * @type {string}
+     * @memberof EnvironmentAllowedTrafficSourcesResponse
+     */
+    'cluster_id': string;
+    /**
+     * The name of this environment\'s cluster.
+     * @type {string}
+     * @memberof EnvironmentAllowedTrafficSourcesResponse
+     */
+    'cluster_name': string;
+    /**
+     * This environment\'s network isolation status, as `getEnvironmentNetworkIsolationStatus` returns it. The list is used only while the environment is isolated. When an edit changes the sources the list resolves to and isolation is on, the status becomes `PENDING_REDEPLOY` with `SETTINGS_CHANGED` until the next deploy or restart, when the status precedence allows it: `CLUSTER_NOT_SUPPORTED`, `ARGOCD_DISCOVERED`, `KILL_SWITCH_ON`, `NEVER_DEPLOYED`, `LAST_DEPLOYMENT_FAILED`, then `ENGINE_OUTDATED` or `ENGINE_VERSION_UNKNOWN` while the sources are held back from the engine, still win, in that order. An edit that resolves to the same sources, such as adding a project with no eligible environment on the cluster, changes nothing.
+     * @type {EnvironmentNetworkIsolationStatusResponse}
+     * @memberof EnvironmentAllowedTrafficSourcesResponse
+     */
+    'isolation': EnvironmentNetworkIsolationStatusResponse;
+    /**
+     * This environment\'s own entries. Order is not significant.
+     * @type {Array<AllowedTrafficSourceResponse>}
+     * @memberof EnvironmentAllowedTrafficSourcesResponse
+     */
+    'sources': Array<AllowedTrafficSourceResponse>;
+    /**
+     * Sources that the list, as it resolves now, no longer holds, and that a deploy or restart that carried this environment\'s rules sent: the last one that succeeded on an engine that applies them, or any later one. With no such success yet, all of them count. A failed deploy or restart can apply its rules before it fails, so a source any of them sent may still connect: it is listed until the next deploy or restart that carried this environment\'s rules without it and succeeded on an engine that applies them. Listed whenever an isolation policy may still be in place, `ARGOCD_DISCOVERED` included. Empty while the status is `NOT_APPLIED` with `ISOLATION_OFF`, `KILL_SWITCH_ON` or `CLUSTER_NOT_SUPPORTED`, where no policy is left.
+     * @type {Array<AllowedTrafficSourceRemovedResponse>}
+     * @memberof EnvironmentAllowedTrafficSourcesResponse
+     */
+    'removed_since_last_deploy': Array<AllowedTrafficSourceRemovedResponse>;
+}
+/**
  * 
  * @export
  * @interface EnvironmentCnameTargetResponse
@@ -17128,7 +17510,7 @@ export type EnvironmentNetworkIsolationPortProtocolEnum = typeof EnvironmentNetw
 
 
 /**
- * Why the network isolation state is what it is, with the state each reason comes with. * `BASE_POLICY_ONLY` (`APPLIED`): catalog-managed cluster. The environment\'s rules and open ports are applied; the cluster\'s `network.isolation.allowed_namespaces` and `network.isolation.allowed_cidrs` are not. * `ISOLATION_OFF` (`NOT_APPLIED`): `isolated` is false and nothing is left to remove. * `KILL_SWITCH_ON` (`NOT_APPLIED`, or `PENDING_REDEPLOY` until the policies are removed): the cluster\'s `network.isolation.disable_all_policies` is on. * `CLUSTER_NOT_SUPPORTED` (`NOT_APPLIED`): the cluster kind doesn\'t support isolation, such as a self-managed or an EKS Anywhere cluster. * `ARGOCD_DISCOVERED` (`NOT_APPLIED`): the environment has apps discovered by ArgoCD. Their workloads can run outside the environment\'s namespace, where isolation doesn\'t reach, so the status never says `APPLIED` there. It comes when `isolated` is true on a cluster that supports isolation, and then wins over every other reason, such as `KILL_SWITCH_ON` or `SETTINGS_CHANGED`. With `isolated` false, ArgoCD apps don\'t change the reason, for example `ISOLATION_OFF`. * `NEVER_DEPLOYED` (`PENDING_REDEPLOY`): no deploy or restart since the environment was created. * `SETTINGS_CHANGED` (`PENDING_REDEPLOY`): the flag, the open ports or the cluster\'s isolation settings changed since the last deploy or restart. * `LAST_DEPLOYMENT_FAILED` (`PENDING_REDEPLOY`): the last deploy or restart failed. * `ENGINE_OUTDATED` (`PENDING_REDEPLOY`): the last deploy or restart ran on an engine that doesn\'t apply isolation. The engine must be updated, then the environment redeployed; how depends on where the engine runs, and that deployment\'s log says which. * `ENGINE_VERSION_UNKNOWN` (`UNKNOWN`): the engine version of the last deploy can\'t be compared. 
+ * Why the network isolation state is what it is, with the state each reason comes with. * `BASE_POLICY_ONLY` (`APPLIED`): catalog-managed cluster. The environment\'s rules, open ports and allowed traffic sources are applied; the cluster\'s `network.isolation.allowed_namespaces` and `network.isolation.allowed_cidrs` are not. * `ISOLATION_OFF` (`NOT_APPLIED`): `isolated` is false and nothing is left to remove. * `KILL_SWITCH_ON` (`NOT_APPLIED`, or `PENDING_REDEPLOY` until the policies are removed): the cluster\'s `network.isolation.disable_all_policies` is on. * `CLUSTER_NOT_SUPPORTED` (`NOT_APPLIED`): the cluster kind doesn\'t support isolation, such as a self-managed or an EKS Anywhere cluster. * `ARGOCD_DISCOVERED` (`NOT_APPLIED`): the environment has apps discovered by ArgoCD. Their workloads can run outside the environment\'s namespace, where isolation doesn\'t reach, so the status never says `APPLIED` there. It comes when `isolated` is true on a cluster that supports isolation, and then wins over every other reason, such as `KILL_SWITCH_ON` or `SETTINGS_CHANGED`. With `isolated` false, ArgoCD apps don\'t change the reason, for example `ISOLATION_OFF`. * `NEVER_DEPLOYED` (`PENDING_REDEPLOY`): no deploy or restart since the environment was created. * `SETTINGS_CHANGED` (`PENDING_REDEPLOY`): the flag, the open ports, the cluster\'s isolation settings or what the allowed traffic sources resolve to changed since the last deploy or restart. * `LAST_DEPLOYMENT_FAILED` (`PENDING_REDEPLOY`): the last deploy or restart failed. * `ENGINE_OUTDATED` (`PENDING_REDEPLOY`): the last deploy or restart ran on an engine that doesn\'t apply isolation. The engine must be updated, then the environment redeployed; how depends on where the engine runs, and that deployment\'s log says which. * `ENGINE_VERSION_UNKNOWN` (`UNKNOWN`): the engine version of the last deploy can\'t be compared.  Both also come when the environment\'s allowed traffic sources resolve to at least one namespace and the engine that deploys the cluster\'s environments now is older than the first version that applies them (`ENGINE_OUTDATED`), or its version or that first version can\'t be compared (`ENGINE_VERSION_UNKNOWN`): every deploy or restart then leaves the sources out, so these reasons win over `SETTINGS_CHANGED`. 
  * @export
  * @enum {string}
  */
@@ -26024,6 +26406,7 @@ export const OrganizationEventSubTargetType = {
     ADVANCED_SETTINGS: 'ADVANCED_SETTINGS',
     ALERT_RECEIVER: 'ALERT_RECEIVER',
     ALERT_RULE: 'ALERT_RULE',
+    ALLOWED_TRAFFIC_SOURCES: 'ALLOWED_TRAFFIC_SOURCES',
     ANNOTATIONS_GROUP: 'ANNOTATIONS_GROUP',
     API_TOKEN: 'API_TOKEN',
     ARGOCD_CLUSTER_MAPPING: 'ARGOCD_CLUSTER_MAPPING',
@@ -63960,6 +64343,282 @@ export class EnvironmentMainCallsApi extends BaseAPI {
      */
     public listServicesByEnvironmentId(environmentId: string, options?: RawAxiosRequestConfig) {
         return EnvironmentMainCallsApiFp(this.configuration).listServicesByEnvironmentId(environmentId, options).then((request) => request(this.axios, this.basePath));
+    }
+}
+
+
+
+/**
+ * EnvironmentNetworkApi - axios parameter creator
+ * @export
+ */
+export const EnvironmentNetworkApiAxiosParamCreator = function (configuration?: Configuration) {
+    return {
+        /**
+         * Replaces the whole list; an empty `sources` clears it. Saving never deploys anything: the change applies at the environment\'s next deploy or restart, and until then each entry\'s `state` and the response\'s `isolation` show what waits for it. On some clusters (EKS), connections already open when an entry is removed stay up until they close. * Needs MANAGER on the environment, for its environment type. Only the `(kind, id)` pairs the request adds, those not on the list now, are checked for VIEWER on their source, and only they can answer 400 `SOURCE_NOT_FOUND`. A kept entry is not checked: one the caller can\'t view, read with `visible` false, can be sent back as is and stays. * Adding an entry answers 400 `NOT_AVAILABLE_YET` while the environment\'s cluster runs an engine that doesn\'t apply allowed traffic sources yet. Keeping or removing entries is always accepted. * An environment source must be on the same cluster as this environment. Only an entry the request adds is checked: an entry kept from before, for example one a clone copied from another cluster, stays and shows as `NOT_APPLIED` with reason `NOT_ON_CLUSTER`. * A project source means the project\'s environments on this environment\'s cluster, preview environments excluded, as they stand when this environment deploys or restarts. An environment created in, cloned into or moved into that project later gets in after this environment\'s next deploy or restart. This environment\'s own project is accepted: it means every other environment of the project on the cluster. * Duplicates are removed. At most 50 entries. * Every change is recorded in the audit log, with the list before and after. 
+         * @summary Edit the environment\'s allowed traffic sources
+         * @param {string} environmentId Environment ID
+         * @param {EnvironmentAllowedTrafficSourcesRequest} environmentAllowedTrafficSourcesRequest 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        editEnvironmentAllowedTrafficSources: async (environmentId: string, environmentAllowedTrafficSourcesRequest: EnvironmentAllowedTrafficSourcesRequest, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'environmentId' is not null or undefined
+            assertParamExists('editEnvironmentAllowedTrafficSources', 'environmentId', environmentId)
+            // verify required parameter 'environmentAllowedTrafficSourcesRequest' is not null or undefined
+            assertParamExists('editEnvironmentAllowedTrafficSources', 'environmentAllowedTrafficSourcesRequest', environmentAllowedTrafficSourcesRequest)
+            const localVarPath = `/environment/{environmentId}/allowedTrafficSources`
+                .replace(`{${"environmentId"}}`, encodeURIComponent(String(environmentId)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'PUT', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication ApiKeyAuth required
+            await setApiKeyToObject(localVarHeaderParameter, "Authorization", configuration)
+
+            // authentication bearerAuth required
+            // http bearer authentication required
+            await setBearerAuthToObject(localVarHeaderParameter, configuration)
+
+
+    
+            localVarHeaderParameter['Content-Type'] = 'application/json';
+
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+            localVarRequestOptions.data = serializeDataIfNeeded(environmentAllowedTrafficSourcesRequest, localVarRequestOptions, configuration)
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * The environments and projects whose services may open connections to this environment over the cluster network. The list is used only while the environment is isolated, and changes apply at its next deploy or restart. It adds sources; it never narrows what isolation already opens: the services\' public TCP and UDP ports and the ports listed in `isolation_open_ports` stay reachable from every pod of the cluster whatever this list says, and HTTP traffic through Qovery\'s gateway and ingress follows the isolation rules, not this list. Needs VIEWER on the environment. A source\'s name and its project or cluster are returned only to a caller who can view that source. A clone of this environment copies the list as it is: an entry that names this environment or its project keeps naming them. * An environment with apps discovered by ArgoCD can be a source, but only the services Qovery deploys in its namespace are covered. Apps that ArgoCD deploys run in ArgoCD\'s own namespaces: add those to the cluster\'s `network.isolation.allowed_namespaces`. Isolation can\'t be turned on for such an environment; when one is isolated already, on a cluster that supports isolation, its status says `NOT_APPLIED` with reason `ARGOCD_DISCOVERED`, and each entry of its own list says `NOT_APPLIED`. * On a cluster kind that doesn\'t support isolation the list is stored and has no effect: the status says `CLUSTER_NOT_SUPPORTED`. 
+         * @summary Get the environment\'s allowed traffic sources
+         * @param {string} environmentId Environment ID
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        getEnvironmentAllowedTrafficSources: async (environmentId: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'environmentId' is not null or undefined
+            assertParamExists('getEnvironmentAllowedTrafficSources', 'environmentId', environmentId)
+            const localVarPath = `/environment/{environmentId}/allowedTrafficSources`
+                .replace(`{${"environmentId"}}`, encodeURIComponent(String(environmentId)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication ApiKeyAuth required
+            await setApiKeyToObject(localVarHeaderParameter, "Authorization", configuration)
+
+            // authentication bearerAuth required
+            // http bearer authentication required
+            await setBearerAuthToObject(localVarHeaderParameter, configuration)
+
+
+    
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * What the source picker of this environment may offer: the environments on the same cluster, this environment excluded, and the projects of the organization, each limited to what the caller can view. Needs VIEWER on the environment. It does not say which candidates are already on the list: read the list for that.
+         * @summary List the environment\'s allowed traffic source candidates
+         * @param {string} environmentId Environment ID
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        listEnvironmentAllowedTrafficSourceCandidates: async (environmentId: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'environmentId' is not null or undefined
+            assertParamExists('listEnvironmentAllowedTrafficSourceCandidates', 'environmentId', environmentId)
+            const localVarPath = `/environment/{environmentId}/allowedTrafficSourceCandidates`
+                .replace(`{${"environmentId"}}`, encodeURIComponent(String(environmentId)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication ApiKeyAuth required
+            await setApiKeyToObject(localVarHeaderParameter, "Authorization", configuration)
+
+            // authentication bearerAuth required
+            // http bearer authentication required
+            await setBearerAuthToObject(localVarHeaderParameter, configuration)
+
+
+    
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+    }
+};
+
+/**
+ * EnvironmentNetworkApi - functional programming interface
+ * @export
+ */
+export const EnvironmentNetworkApiFp = function(configuration?: Configuration) {
+    const localVarAxiosParamCreator = EnvironmentNetworkApiAxiosParamCreator(configuration)
+    return {
+        /**
+         * Replaces the whole list; an empty `sources` clears it. Saving never deploys anything: the change applies at the environment\'s next deploy or restart, and until then each entry\'s `state` and the response\'s `isolation` show what waits for it. On some clusters (EKS), connections already open when an entry is removed stay up until they close. * Needs MANAGER on the environment, for its environment type. Only the `(kind, id)` pairs the request adds, those not on the list now, are checked for VIEWER on their source, and only they can answer 400 `SOURCE_NOT_FOUND`. A kept entry is not checked: one the caller can\'t view, read with `visible` false, can be sent back as is and stays. * Adding an entry answers 400 `NOT_AVAILABLE_YET` while the environment\'s cluster runs an engine that doesn\'t apply allowed traffic sources yet. Keeping or removing entries is always accepted. * An environment source must be on the same cluster as this environment. Only an entry the request adds is checked: an entry kept from before, for example one a clone copied from another cluster, stays and shows as `NOT_APPLIED` with reason `NOT_ON_CLUSTER`. * A project source means the project\'s environments on this environment\'s cluster, preview environments excluded, as they stand when this environment deploys or restarts. An environment created in, cloned into or moved into that project later gets in after this environment\'s next deploy or restart. This environment\'s own project is accepted: it means every other environment of the project on the cluster. * Duplicates are removed. At most 50 entries. * Every change is recorded in the audit log, with the list before and after. 
+         * @summary Edit the environment\'s allowed traffic sources
+         * @param {string} environmentId Environment ID
+         * @param {EnvironmentAllowedTrafficSourcesRequest} environmentAllowedTrafficSourcesRequest 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async editEnvironmentAllowedTrafficSources(environmentId: string, environmentAllowedTrafficSourcesRequest: EnvironmentAllowedTrafficSourcesRequest, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<EnvironmentAllowedTrafficSourcesResponse>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.editEnvironmentAllowedTrafficSources(environmentId, environmentAllowedTrafficSourcesRequest, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['EnvironmentNetworkApi.editEnvironmentAllowedTrafficSources']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * The environments and projects whose services may open connections to this environment over the cluster network. The list is used only while the environment is isolated, and changes apply at its next deploy or restart. It adds sources; it never narrows what isolation already opens: the services\' public TCP and UDP ports and the ports listed in `isolation_open_ports` stay reachable from every pod of the cluster whatever this list says, and HTTP traffic through Qovery\'s gateway and ingress follows the isolation rules, not this list. Needs VIEWER on the environment. A source\'s name and its project or cluster are returned only to a caller who can view that source. A clone of this environment copies the list as it is: an entry that names this environment or its project keeps naming them. * An environment with apps discovered by ArgoCD can be a source, but only the services Qovery deploys in its namespace are covered. Apps that ArgoCD deploys run in ArgoCD\'s own namespaces: add those to the cluster\'s `network.isolation.allowed_namespaces`. Isolation can\'t be turned on for such an environment; when one is isolated already, on a cluster that supports isolation, its status says `NOT_APPLIED` with reason `ARGOCD_DISCOVERED`, and each entry of its own list says `NOT_APPLIED`. * On a cluster kind that doesn\'t support isolation the list is stored and has no effect: the status says `CLUSTER_NOT_SUPPORTED`. 
+         * @summary Get the environment\'s allowed traffic sources
+         * @param {string} environmentId Environment ID
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async getEnvironmentAllowedTrafficSources(environmentId: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<EnvironmentAllowedTrafficSourcesResponse>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.getEnvironmentAllowedTrafficSources(environmentId, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['EnvironmentNetworkApi.getEnvironmentAllowedTrafficSources']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * What the source picker of this environment may offer: the environments on the same cluster, this environment excluded, and the projects of the organization, each limited to what the caller can view. Needs VIEWER on the environment. It does not say which candidates are already on the list: read the list for that.
+         * @summary List the environment\'s allowed traffic source candidates
+         * @param {string} environmentId Environment ID
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async listEnvironmentAllowedTrafficSourceCandidates(environmentId: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<EnvironmentAllowedTrafficSourceCandidatesResponse>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.listEnvironmentAllowedTrafficSourceCandidates(environmentId, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['EnvironmentNetworkApi.listEnvironmentAllowedTrafficSourceCandidates']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+    }
+};
+
+/**
+ * EnvironmentNetworkApi - factory interface
+ * @export
+ */
+export const EnvironmentNetworkApiFactory = function (configuration?: Configuration, basePath?: string, axios?: AxiosInstance) {
+    const localVarFp = EnvironmentNetworkApiFp(configuration)
+    return {
+        /**
+         * Replaces the whole list; an empty `sources` clears it. Saving never deploys anything: the change applies at the environment\'s next deploy or restart, and until then each entry\'s `state` and the response\'s `isolation` show what waits for it. On some clusters (EKS), connections already open when an entry is removed stay up until they close. * Needs MANAGER on the environment, for its environment type. Only the `(kind, id)` pairs the request adds, those not on the list now, are checked for VIEWER on their source, and only they can answer 400 `SOURCE_NOT_FOUND`. A kept entry is not checked: one the caller can\'t view, read with `visible` false, can be sent back as is and stays. * Adding an entry answers 400 `NOT_AVAILABLE_YET` while the environment\'s cluster runs an engine that doesn\'t apply allowed traffic sources yet. Keeping or removing entries is always accepted. * An environment source must be on the same cluster as this environment. Only an entry the request adds is checked: an entry kept from before, for example one a clone copied from another cluster, stays and shows as `NOT_APPLIED` with reason `NOT_ON_CLUSTER`. * A project source means the project\'s environments on this environment\'s cluster, preview environments excluded, as they stand when this environment deploys or restarts. An environment created in, cloned into or moved into that project later gets in after this environment\'s next deploy or restart. This environment\'s own project is accepted: it means every other environment of the project on the cluster. * Duplicates are removed. At most 50 entries. * Every change is recorded in the audit log, with the list before and after. 
+         * @summary Edit the environment\'s allowed traffic sources
+         * @param {string} environmentId Environment ID
+         * @param {EnvironmentAllowedTrafficSourcesRequest} environmentAllowedTrafficSourcesRequest 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        editEnvironmentAllowedTrafficSources(environmentId: string, environmentAllowedTrafficSourcesRequest: EnvironmentAllowedTrafficSourcesRequest, options?: RawAxiosRequestConfig): AxiosPromise<EnvironmentAllowedTrafficSourcesResponse> {
+            return localVarFp.editEnvironmentAllowedTrafficSources(environmentId, environmentAllowedTrafficSourcesRequest, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * The environments and projects whose services may open connections to this environment over the cluster network. The list is used only while the environment is isolated, and changes apply at its next deploy or restart. It adds sources; it never narrows what isolation already opens: the services\' public TCP and UDP ports and the ports listed in `isolation_open_ports` stay reachable from every pod of the cluster whatever this list says, and HTTP traffic through Qovery\'s gateway and ingress follows the isolation rules, not this list. Needs VIEWER on the environment. A source\'s name and its project or cluster are returned only to a caller who can view that source. A clone of this environment copies the list as it is: an entry that names this environment or its project keeps naming them. * An environment with apps discovered by ArgoCD can be a source, but only the services Qovery deploys in its namespace are covered. Apps that ArgoCD deploys run in ArgoCD\'s own namespaces: add those to the cluster\'s `network.isolation.allowed_namespaces`. Isolation can\'t be turned on for such an environment; when one is isolated already, on a cluster that supports isolation, its status says `NOT_APPLIED` with reason `ARGOCD_DISCOVERED`, and each entry of its own list says `NOT_APPLIED`. * On a cluster kind that doesn\'t support isolation the list is stored and has no effect: the status says `CLUSTER_NOT_SUPPORTED`. 
+         * @summary Get the environment\'s allowed traffic sources
+         * @param {string} environmentId Environment ID
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        getEnvironmentAllowedTrafficSources(environmentId: string, options?: RawAxiosRequestConfig): AxiosPromise<EnvironmentAllowedTrafficSourcesResponse> {
+            return localVarFp.getEnvironmentAllowedTrafficSources(environmentId, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * What the source picker of this environment may offer: the environments on the same cluster, this environment excluded, and the projects of the organization, each limited to what the caller can view. Needs VIEWER on the environment. It does not say which candidates are already on the list: read the list for that.
+         * @summary List the environment\'s allowed traffic source candidates
+         * @param {string} environmentId Environment ID
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        listEnvironmentAllowedTrafficSourceCandidates(environmentId: string, options?: RawAxiosRequestConfig): AxiosPromise<EnvironmentAllowedTrafficSourceCandidatesResponse> {
+            return localVarFp.listEnvironmentAllowedTrafficSourceCandidates(environmentId, options).then((request) => request(axios, basePath));
+        },
+    };
+};
+
+/**
+ * EnvironmentNetworkApi - object-oriented interface
+ * @export
+ * @class EnvironmentNetworkApi
+ * @extends {BaseAPI}
+ */
+export class EnvironmentNetworkApi extends BaseAPI {
+    /**
+     * Replaces the whole list; an empty `sources` clears it. Saving never deploys anything: the change applies at the environment\'s next deploy or restart, and until then each entry\'s `state` and the response\'s `isolation` show what waits for it. On some clusters (EKS), connections already open when an entry is removed stay up until they close. * Needs MANAGER on the environment, for its environment type. Only the `(kind, id)` pairs the request adds, those not on the list now, are checked for VIEWER on their source, and only they can answer 400 `SOURCE_NOT_FOUND`. A kept entry is not checked: one the caller can\'t view, read with `visible` false, can be sent back as is and stays. * Adding an entry answers 400 `NOT_AVAILABLE_YET` while the environment\'s cluster runs an engine that doesn\'t apply allowed traffic sources yet. Keeping or removing entries is always accepted. * An environment source must be on the same cluster as this environment. Only an entry the request adds is checked: an entry kept from before, for example one a clone copied from another cluster, stays and shows as `NOT_APPLIED` with reason `NOT_ON_CLUSTER`. * A project source means the project\'s environments on this environment\'s cluster, preview environments excluded, as they stand when this environment deploys or restarts. An environment created in, cloned into or moved into that project later gets in after this environment\'s next deploy or restart. This environment\'s own project is accepted: it means every other environment of the project on the cluster. * Duplicates are removed. At most 50 entries. * Every change is recorded in the audit log, with the list before and after. 
+     * @summary Edit the environment\'s allowed traffic sources
+     * @param {string} environmentId Environment ID
+     * @param {EnvironmentAllowedTrafficSourcesRequest} environmentAllowedTrafficSourcesRequest 
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof EnvironmentNetworkApi
+     */
+    public editEnvironmentAllowedTrafficSources(environmentId: string, environmentAllowedTrafficSourcesRequest: EnvironmentAllowedTrafficSourcesRequest, options?: RawAxiosRequestConfig) {
+        return EnvironmentNetworkApiFp(this.configuration).editEnvironmentAllowedTrafficSources(environmentId, environmentAllowedTrafficSourcesRequest, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * The environments and projects whose services may open connections to this environment over the cluster network. The list is used only while the environment is isolated, and changes apply at its next deploy or restart. It adds sources; it never narrows what isolation already opens: the services\' public TCP and UDP ports and the ports listed in `isolation_open_ports` stay reachable from every pod of the cluster whatever this list says, and HTTP traffic through Qovery\'s gateway and ingress follows the isolation rules, not this list. Needs VIEWER on the environment. A source\'s name and its project or cluster are returned only to a caller who can view that source. A clone of this environment copies the list as it is: an entry that names this environment or its project keeps naming them. * An environment with apps discovered by ArgoCD can be a source, but only the services Qovery deploys in its namespace are covered. Apps that ArgoCD deploys run in ArgoCD\'s own namespaces: add those to the cluster\'s `network.isolation.allowed_namespaces`. Isolation can\'t be turned on for such an environment; when one is isolated already, on a cluster that supports isolation, its status says `NOT_APPLIED` with reason `ARGOCD_DISCOVERED`, and each entry of its own list says `NOT_APPLIED`. * On a cluster kind that doesn\'t support isolation the list is stored and has no effect: the status says `CLUSTER_NOT_SUPPORTED`. 
+     * @summary Get the environment\'s allowed traffic sources
+     * @param {string} environmentId Environment ID
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof EnvironmentNetworkApi
+     */
+    public getEnvironmentAllowedTrafficSources(environmentId: string, options?: RawAxiosRequestConfig) {
+        return EnvironmentNetworkApiFp(this.configuration).getEnvironmentAllowedTrafficSources(environmentId, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * What the source picker of this environment may offer: the environments on the same cluster, this environment excluded, and the projects of the organization, each limited to what the caller can view. Needs VIEWER on the environment. It does not say which candidates are already on the list: read the list for that.
+     * @summary List the environment\'s allowed traffic source candidates
+     * @param {string} environmentId Environment ID
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof EnvironmentNetworkApi
+     */
+    public listEnvironmentAllowedTrafficSourceCandidates(environmentId: string, options?: RawAxiosRequestConfig) {
+        return EnvironmentNetworkApiFp(this.configuration).listEnvironmentAllowedTrafficSourceCandidates(environmentId, options).then((request) => request(this.axios, this.basePath));
     }
 }
 
