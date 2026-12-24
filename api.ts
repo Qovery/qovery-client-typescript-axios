@@ -6440,6 +6440,267 @@ export const BlueprintSpecOverridesBackendEnum = {
 export type BlueprintSpecOverridesBackendEnum = typeof BlueprintSpecOverridesBackendEnum[keyof typeof BlueprintSpecOverridesBackendEnum];
 
 /**
+ * One create, redeploy or delete of a stack, across every execution it starts.
+ * @export
+ * @interface BlueprintStackListDeployment
+ */
+export interface BlueprintStackListDeployment {
+    /**
+     * The stack deployment, as `latest_deployment.id` on GET /blueprint/{blueprintId}.
+     * @type {string}
+     * @memberof BlueprintStackListDeployment
+     */
+    'id': string;
+    /**
+     * Engine execution identifier, as `latest_deployment.execution_id` on GET /blueprint/{blueprintId}: the execution running now, or the last one that ran once the deployment ends. While the stages\' deployment waits for its first engine execution, it holds that deployment request\'s id.
+     * @type {string}
+     * @memberof BlueprintStackListDeployment
+     */
+    'execution_id': string;
+    /**
+     * `DEPLOYING` while any phase runs. `RUNNING` once every stage is deployed (with `deploy=false`, once every member exists). `FAILED` when a phase fails, with `phase` and `failed_member` saying where.
+     * @type {string}
+     * @memberof BlueprintStackListDeployment
+     */
+    'status': BlueprintStackListDeploymentStatusEnum;
+    /**
+     * The step the deployment is in, or the step it ended in. `CREATING_MEMBERS` creates the members, `DEPLOYING_STAGES` deploys the stages in order, `DELETING` deletes them in reverse order.
+     * @type {string}
+     * @memberof BlueprintStackListDeployment
+     */
+    'phase': BlueprintStackListDeploymentPhaseEnum;
+    /**
+     * The stage name of the first member that failed, as in `members[].stage`. Null unless `status` is `FAILED`, and null on a failure no member caused.
+     * @type {string}
+     * @memberof BlueprintStackListDeployment
+     */
+    'failed_member'?: string | null;
+    /**
+     * 
+     * @type {string}
+     * @memberof BlueprintStackListDeployment
+     */
+    'started_at': string;
+    /**
+     * When the deployment ended. Null while it runs.
+     * @type {string}
+     * @memberof BlueprintStackListDeployment
+     */
+    'terminated_at'?: string | null;
+}
+
+export const BlueprintStackListDeploymentStatusEnum = {
+    DEPLOYING: 'DEPLOYING',
+    RUNNING: 'RUNNING',
+    FAILED: 'FAILED'
+} as const;
+
+export type BlueprintStackListDeploymentStatusEnum = typeof BlueprintStackListDeploymentStatusEnum[keyof typeof BlueprintStackListDeploymentStatusEnum];
+export const BlueprintStackListDeploymentPhaseEnum = {
+    CREATING_MEMBERS: 'CREATING_MEMBERS',
+    DEPLOYING_STAGES: 'DEPLOYING_STAGES',
+    DELETING: 'DELETING'
+} as const;
+
+export type BlueprintStackListDeploymentPhaseEnum = typeof BlueprintStackListDeploymentPhaseEnum[keyof typeof BlueprintStackListDeploymentPhaseEnum];
+
+/**
+ * One stack of the environment, as listed by GET /environment/{environmentId}/blueprintStack.
+ * @export
+ * @interface BlueprintStackListItem
+ */
+export interface BlueprintStackListItem {
+    /**
+     * The stack\'s id: the `blueprintId` that GET and DELETE /blueprint/{blueprintId} and POST /blueprint/{blueprintId}/deploy take.
+     * @type {string}
+     * @memberof BlueprintStackListItem
+     */
+    'id': string;
+    /**
+     * 
+     * @type {string}
+     * @memberof BlueprintStackListItem
+     */
+    'name': string;
+    /**
+     * The icon the stack was created with.
+     * @type {string}
+     * @memberof BlueprintStackListItem
+     */
+    'icon_uri': string;
+    /**
+     * The stack\'s catalog tag.
+     * @type {string}
+     * @memberof BlueprintStackListItem
+     */
+    'tag': string;
+    /**
+     * The stack\'s members in stage order, the order they deploy in.
+     * @type {Array<BlueprintStackListMember>}
+     * @memberof BlueprintStackListItem
+     */
+    'members': Array<BlueprintStackListMember>;
+    /**
+     * The stack\'s latest deployment, as `latest_deployment` on GET /blueprint/{blueprintId} without its error message. Null when the stack has no deployment.
+     * @type {BlueprintStackListDeployment}
+     * @memberof BlueprintStackListItem
+     */
+    'latest_deployment'?: BlueprintStackListDeployment | null;
+    /**
+     * The site the stack publishes. Null for a stack with no `PUBLISHER` member.
+     * @type {BlueprintStackListSite}
+     * @memberof BlueprintStackListItem
+     */
+    'site'?: BlueprintStackListSite | null;
+}
+/**
+ * One service of a stack. Every field is always sent, null when it doesn\'t apply to the member or isn\'t known yet.
+ * @export
+ * @interface BlueprintStackListMember
+ */
+export interface BlueprintStackListMember {
+    /**
+     * The stage name in the stack\'s manifest.
+     * @type {string}
+     * @memberof BlueprintStackListMember
+     */
+    'stage': string;
+    /**
+     * Type of the member\'s service. `PUBLISHER` publishes one folder of a Build\'s image into the stack\'s bucket; no environment, status or deployment stage listing returns its service.
+     * @type {string}
+     * @memberof BlueprintStackListMember
+     */
+    'service_type': BlueprintStackListMemberServiceTypeEnum;
+    /**
+     * The member\'s service. Null until the member\'s service exists.
+     * @type {string}
+     * @memberof BlueprintStackListMember
+     */
+    'service_id': string | null;
+    /**
+     * The member\'s own blueprint. Null for a `PUBLISHER`.
+     * @type {string}
+     * @memberof BlueprintStackListMember
+     */
+    'blueprint_id': string | null;
+    /**
+     * The member\'s catalog tag, pinned by the stack to an exact version. Null for a `PUBLISHER`.
+     * @type {string}
+     * @memberof BlueprintStackListMember
+     */
+    'tag': string | null;
+    /**
+     * The member\'s status in the environment\'s latest deployment. Null when its service doesn\'t exist or has never been deployed. `QUEUED` while the stack\'s deployment runs and the member hasn\'t started in it.
+     * @type {StateEnum}
+     * @memberof BlueprintStackListMember
+     */
+    'status': StateEnum | null;
+}
+
+export const BlueprintStackListMemberServiceTypeEnum = {
+    HELM: 'HELM',
+    TERRAFORM: 'TERRAFORM',
+    PUBLISHER: 'PUBLISHER'
+} as const;
+
+export type BlueprintStackListMemberServiceTypeEnum = typeof BlueprintStackListMemberServiceTypeEnum[keyof typeof BlueprintStackListMemberServiceTypeEnum];
+
+/**
+ * 
+ * @export
+ * @interface BlueprintStackListResponse
+ */
+export interface BlueprintStackListResponse {
+    /**
+     * The environment\'s stacks, in creation order. Empty when it has none.
+     * @type {Array<BlueprintStackListItem>}
+     * @memberof BlueprintStackListResponse
+     */
+    'results': Array<BlueprintStackListItem>;
+}
+/**
+ * The site a stack serves: its address, and the Git source its `PUBLISHER` member\'s Build builds.
+ * @export
+ * @interface BlueprintStackListSite
+ */
+export interface BlueprintStackListSite {
+    /**
+     * The HTTPS address the site is served at: the non-secret `url` output of the stack\'s member that has one (the CDN), as its last deploy reported it. Null before the CDN\'s first deploy.
+     * @type {string}
+     * @memberof BlueprintStackListSite
+     */
+    'url'?: string | null;
+    /**
+     * The Git source of the site. Null when the publisher\'s Build is gone.
+     * @type {BlueprintStackListSiteSource}
+     * @memberof BlueprintStackListSite
+     */
+    'source'?: BlueprintStackListSiteSource | null;
+}
+/**
+ * The Git repository the publisher\'s Build builds, and the commit it last built: the published one, unless another service has deployed the same Build since. Holds no Git token.
+ * @export
+ * @interface BlueprintStackListSiteSource
+ */
+export interface BlueprintStackListSiteSource {
+    /**
+     * 
+     * @type {GitProviderEnum}
+     * @memberof BlueprintStackListSiteSource
+     */
+    'provider': GitProviderEnum;
+    /**
+     * The repository\'s name on its Git provider.
+     * @type {string}
+     * @memberof BlueprintStackListSiteSource
+     */
+    'name': string;
+    /**
+     * The repository\'s address, without user info, query or fragment.
+     * @type {string}
+     * @memberof BlueprintStackListSiteSource
+     */
+    'url': string;
+    /**
+     * The branch the Build builds.
+     * @type {string}
+     * @memberof BlueprintStackListSiteSource
+     */
+    'branch': string;
+    /**
+     * The commit the Build last built. Null before its first build.
+     * @type {string}
+     * @memberof BlueprintStackListSiteSource
+     */
+    'commit_id'?: string | null;
+    /**
+     * That commit\'s message. Null before the Build\'s first build.
+     * @type {string}
+     * @memberof BlueprintStackListSiteSource
+     */
+    'commit_message'?: string | null;
+    /**
+     * That commit\'s author. Null before the Build\'s first build.
+     * @type {string}
+     * @memberof BlueprintStackListSiteSource
+     */
+    'commit_author_name'?: string | null;
+    /**
+     * That commit\'s author avatar. Null before the Build\'s first build, or when the Git provider gave none.
+     * @type {string}
+     * @memberof BlueprintStackListSiteSource
+     */
+    'commit_author_avatar_url'?: string | null;
+    /**
+     * That commit\'s page on the Git provider. Null before the Build\'s first build, or when the Git provider gave none.
+     * @type {string}
+     * @memberof BlueprintStackListSiteSource
+     */
+    'commit_page_url'?: string | null;
+}
+
+
+/**
  * One service of a stack. Every field is always sent, null when it doesn\'t apply to the member or isn\'t known yet.
  * @export
  * @interface BlueprintStackMemberResponse
@@ -45203,6 +45464,47 @@ export const BlueprintMainCallsApiAxiosParamCreator = function (configuration?: 
             };
         },
         /**
+         * Lists the stacks of this environment only, in creation order: each with its members, its latest deployment and, for a stack that publishes a site, the site\'s address and the Git source it is built from. `results` is empty when the environment has no stack. Stacks are listed even in an organization where they aren\'t enabled. The list holds no variable, input, wiring or error text, and no output but the site\'s `url`. Read why a deployment failed with GET /blueprint/{blueprintId}.
+         * @summary List the blueprint stacks of an environment
+         * @param {string} environmentId Environment ID
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        listBlueprintStacks: async (environmentId: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'environmentId' is not null or undefined
+            assertParamExists('listBlueprintStacks', 'environmentId', environmentId)
+            const localVarPath = `/environment/{environmentId}/blueprintStack`
+                .replace(`{${"environmentId"}}`, encodeURIComponent(String(environmentId)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication ApiKeyAuth required
+            await setApiKeyToObject(localVarHeaderParameter, "Authorization", configuration)
+
+            // authentication bearerAuth required
+            // http bearer authentication required
+            await setBearerAuthToObject(localVarHeaderParameter, configuration)
+
+
+    
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
          * Dry-runs a blueprint update without persisting any changes. Returns a preview ID and the resolved service type. Both `variables` and `spec_overrides` follow RFC 7396 patch semantics. On a stack, or on a member of a stack, it returns 400.
          * @summary Preview a blueprint update
          * @param {string} blueprintId Blueprint ID
@@ -45441,6 +45743,19 @@ export const BlueprintMainCallsApiFp = function(configuration?: Configuration) {
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
+         * Lists the stacks of this environment only, in creation order: each with its members, its latest deployment and, for a stack that publishes a site, the site\'s address and the Git source it is built from. `results` is empty when the environment has no stack. Stacks are listed even in an organization where they aren\'t enabled. The list holds no variable, input, wiring or error text, and no output but the site\'s `url`. Read why a deployment failed with GET /blueprint/{blueprintId}.
+         * @summary List the blueprint stacks of an environment
+         * @param {string} environmentId Environment ID
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async listBlueprintStacks(environmentId: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<BlueprintStackListResponse>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.listBlueprintStacks(environmentId, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['BlueprintMainCallsApi.listBlueprintStacks']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
          * Dry-runs a blueprint update without persisting any changes. Returns a preview ID and the resolved service type. Both `variables` and `spec_overrides` follow RFC 7396 patch semantics. On a stack, or on a member of a stack, it returns 400.
          * @summary Preview a blueprint update
          * @param {string} blueprintId Blueprint ID
@@ -45581,6 +45896,16 @@ export const BlueprintMainCallsApiFactory = function (configuration?: Configurat
          */
         getBlueprintVariables(blueprintId: string, options?: RawAxiosRequestConfig): AxiosPromise<Array<BlueprintConfigurationVariable>> {
             return localVarFp.getBlueprintVariables(blueprintId, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * Lists the stacks of this environment only, in creation order: each with its members, its latest deployment and, for a stack that publishes a site, the site\'s address and the Git source it is built from. `results` is empty when the environment has no stack. Stacks are listed even in an organization where they aren\'t enabled. The list holds no variable, input, wiring or error text, and no output but the site\'s `url`. Read why a deployment failed with GET /blueprint/{blueprintId}.
+         * @summary List the blueprint stacks of an environment
+         * @param {string} environmentId Environment ID
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        listBlueprintStacks(environmentId: string, options?: RawAxiosRequestConfig): AxiosPromise<BlueprintStackListResponse> {
+            return localVarFp.listBlueprintStacks(environmentId, options).then((request) => request(axios, basePath));
         },
         /**
          * Dry-runs a blueprint update without persisting any changes. Returns a preview ID and the resolved service type. Both `variables` and `spec_overrides` follow RFC 7396 patch semantics. On a stack, or on a member of a stack, it returns 400.
@@ -45736,6 +46061,18 @@ export class BlueprintMainCallsApi extends BaseAPI {
      */
     public getBlueprintVariables(blueprintId: string, options?: RawAxiosRequestConfig) {
         return BlueprintMainCallsApiFp(this.configuration).getBlueprintVariables(blueprintId, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * Lists the stacks of this environment only, in creation order: each with its members, its latest deployment and, for a stack that publishes a site, the site\'s address and the Git source it is built from. `results` is empty when the environment has no stack. Stacks are listed even in an organization where they aren\'t enabled. The list holds no variable, input, wiring or error text, and no output but the site\'s `url`. Read why a deployment failed with GET /blueprint/{blueprintId}.
+     * @summary List the blueprint stacks of an environment
+     * @param {string} environmentId Environment ID
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof BlueprintMainCallsApi
+     */
+    public listBlueprintStacks(environmentId: string, options?: RawAxiosRequestConfig) {
+        return BlueprintMainCallsApiFp(this.configuration).listBlueprintStacks(environmentId, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**
