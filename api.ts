@@ -8528,6 +8528,12 @@ export interface ClusterAdvancedSettings {
      */
     'aws.eks.vpc_cni.network_policy_log_level'?: ClusterAdvancedSettingsAwsEksVpcCniNetworkPolicyLogLevelEnum;
     /**
+     * AWS EKS with Karpenter only, Kubernetes 1.34 or later. Turns on security groups for pods on the VPC CNI, so a `SecurityGroupPolicy` deployed in an environment gives its pods their own security group. Send the value as a string (`\"true\"`, not `true`). Applied on the next cluster update, which restarts the `aws-node` pods on every node. Before relying on it to isolate a database, block pod access to the instance metadata service in every environment of the cluster: see the documentation. Turning it off is breaking: recreated pods lose their own security group. 
+     * @type {string}
+     * @memberof ClusterAdvancedSettings
+     */
+    'aws.eks.vpc_cni.enable_pod_security_groups'?: ClusterAdvancedSettingsAwsEksVpcCniEnablePodSecurityGroupsEnum;
+    /**
      * Select the AMI to use for EKS worker nodes (Karpenter only):   * `AmazonLinux2`: Amazon Linux 2   * `AmazonLinux2023`: Amazon Linux 2023 (default)   * `Bottlerocket`: Bottlerocket OS   * `ami-xxx` or `my-custom-ami-*`: A custom AMI ID or name pattern (assumes AL2023-based)   * `al2:ami-xxx`: A custom AMI based on Amazon Linux 2   * `al2023:ami-xxx`: A custom AMI based on Amazon Linux 2023   * `bottlerocket:ami-xxx`: A custom AMI based on Bottlerocket 
      * @type {string}
      * @memberof ClusterAdvancedSettings
@@ -8775,6 +8781,12 @@ export const ClusterAdvancedSettingsAwsEksVpcCniNetworkPolicyLogLevelEnum = {
 } as const;
 
 export type ClusterAdvancedSettingsAwsEksVpcCniNetworkPolicyLogLevelEnum = typeof ClusterAdvancedSettingsAwsEksVpcCniNetworkPolicyLogLevelEnum[keyof typeof ClusterAdvancedSettingsAwsEksVpcCniNetworkPolicyLogLevelEnum];
+export const ClusterAdvancedSettingsAwsEksVpcCniEnablePodSecurityGroupsEnum = {
+    FALSE: 'false',
+    TRUE: 'true'
+} as const;
+
+export type ClusterAdvancedSettingsAwsEksVpcCniEnablePodSecurityGroupsEnum = typeof ClusterAdvancedSettingsAwsEksVpcCniEnablePodSecurityGroupsEnum[keyof typeof ClusterAdvancedSettingsAwsEksVpcCniEnablePodSecurityGroupsEnum];
 export const ClusterAdvancedSettingsAwsEksKarpenterPreferencePolicyEnum = {
     RESPECT: 'Respect',
     IGNORE: 'Ignore'
