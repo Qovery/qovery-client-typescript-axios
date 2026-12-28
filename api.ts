@@ -8516,6 +8516,12 @@ export interface ClusterAdvancedSettings {
      */
     'aws.eks.ec2.metadata_imds'?: ClusterAdvancedSettingsAwsEksEc2MetadataImdsEnum;
     /**
+     * AWS EKS only. IMDSv2 response hop limit of the nodes Qovery creates for the cluster (managed node groups and Karpenter node classes). `2`: pods can get a metadata token and read the node\'s IAM role credentials. `1`: pods outside the host network get no metadata token, so they can\'t read the node\'s IAM role credentials, instance metadata or user data. Not covered: host-network, privileged, host-PID and host-path pods. `1` requires `aws.eks.ec2.metadata_imds` set to `required` and is refused on other cluster kinds. Pods that use the node\'s role, including through `aws.eks.node_iam_policy_arns`, must move to IRSA or EKS Pod Identity first. Nodes get it when they are replaced: managed node groups during the cluster update, Karpenter nodes after it, within the node pools\' disruption budgets. Changing it either way replaces every node. When absent, it is 2. 
+     * @type {number}
+     * @memberof ClusterAdvancedSettings
+     */
+    'aws.eks.ec2.metadata_hop_limit'?: number;
+    /**
      * AWS EKS only, Kubernetes 1.34 or later. Turns on the VPC CNI network policy agent\'s event logs, written on each node to `/var/log/aws-routed-eni/network-policy-agent.log` (not sent to CloudWatch). Send the value as a string (`\"true\"`, not `true`). Applied on the next cluster update, which restarts the `aws-node` pods on every node. `deny-only` is not available yet. 
      * @type {string}
      * @memberof ClusterAdvancedSettings
