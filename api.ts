@@ -330,6 +330,80 @@ export interface AdvancedSettingUnsupportedChoice {
     'unsupported_reason'?: string;
 }
 /**
+ * A problem detail (RFC 9457) for an advanced settings save that conflicts with another save. Nothing was saved. `detail` is always present.
+ * @export
+ * @interface AdvancedSettingsConflictProblemResponse
+ */
+export interface AdvancedSettingsConflictProblemResponse {
+    /**
+     * A URI that identifies the problem type.
+     * @type {string}
+     * @memberof AdvancedSettingsConflictProblemResponse
+     */
+    'type'?: string;
+    /**
+     * A short summary of the problem.
+     * @type {string}
+     * @memberof AdvancedSettingsConflictProblemResponse
+     */
+    'title'?: string;
+    /**
+     * The HTTP status code.
+     * @type {number}
+     * @memberof AdvancedSettingsConflictProblemResponse
+     */
+    'status'?: number;
+    /**
+     * Why nothing was saved. Always present.
+     * @type {string}
+     * @memberof AdvancedSettingsConflictProblemResponse
+     */
+    'detail'?: string;
+    /**
+     * The path of the request.
+     * @type {string}
+     * @memberof AdvancedSettingsConflictProblemResponse
+     */
+    'instance'?: string;
+    /**
+     * Every key of `expected` in conflict, sorted by key.
+     * @type {Array<AdvancedSettingsConflictResponse>}
+     * @memberof AdvancedSettingsConflictProblemResponse
+     */
+    'conflicts'?: Array<AdvancedSettingsConflictResponse>;
+}
+/**
+ * A key of `expected` whose stored value is no longer the one the client read.
+ * @export
+ * @interface AdvancedSettingsConflictResponse
+ */
+export interface AdvancedSettingsConflictResponse {
+    /**
+     * The setting key.
+     * @type {string}
+     * @memberof AdvancedSettingsConflictResponse
+     */
+    'key': string;
+    /**
+     * The value the key holds now. It can be a boolean, a number, a text, a list, an object or null. For `envoy.custom_certificate`, `tls_key` is its `sha256:` fingerprint: `expected` accepts it as it is.
+     * @type {any}
+     * @memberof AdvancedSettingsConflictResponse
+     */
+    'current_value'?: any;
+    /**
+     * When a save set the key to `current_value`, if a save of the last 3 days did. Null otherwise.
+     * @type {string}
+     * @memberof AdvancedSettingsConflictResponse
+     */
+    'changed_at'?: string | null;
+    /**
+     * The client the change came from, as that client reported it, not a verified identity. Today `API`, `CLI`, `CONSOLE`, `GIT`, `QOVERY_INTERNAL`, `SKILL`, `TERRAFORM_PROVIDER` or `UNKNOWN`, which goes with a null `changed_at`; more values can appear.
+     * @type {string}
+     * @memberof AdvancedSettingsConflictResponse
+     */
+    'origin'?: string;
+}
+/**
  * What an advanced settings page needs beside the stored values, for one cluster or one service. It holds no secret: the custom certificate appears only as a summary.
  * @export
  * @interface AdvancedSettingsContextResponse
@@ -349,6 +423,43 @@ export interface AdvancedSettingsContextResponse {
     'settings'?: Array<AdvancedSettingContext>;
 }
 /**
+ * A key an advanced settings save refused, and why.
+ * @export
+ * @interface AdvancedSettingsErrorResponse
+ */
+export interface AdvancedSettingsErrorResponse {
+    /**
+     * The setting key the error is about. `\"\"` when the error concerns no single key, such as a body that isn\'t JSON.
+     * @type {string}
+     * @memberof AdvancedSettingsErrorResponse
+     */
+    'key': string;
+    /**
+     * The other settings the problem ties `key` to, such as the minimum a maximum must not go below. Empty when there are none.
+     * @type {Array<string>}
+     * @memberof AdvancedSettingsErrorResponse
+     */
+    'related_keys'?: Array<string>;
+    /**
+     * Why the key is refused. Today `INVALID_BODY`, `UNKNOWN_KEY`, `ALIAS_KEY`, `CHANGED_AND_RESET`, `EXPECTED_WITHOUT_CHANGE`, `INVALID_TYPE`, `RESET_NOT_ALLOWED`, `NOT_EDITABLE` or `INVALID_VALUE`; more values can appear. The operation\'s description says which codes it sends and what they mean.
+     * @type {string}
+     * @memberof AdvancedSettingsErrorResponse
+     */
+    'code'?: string;
+    /**
+     * What to fix, in English, to show to the user who sent the request. It can quote the refused value.
+     * @type {string}
+     * @memberof AdvancedSettingsErrorResponse
+     */
+    'message'?: string;
+    /**
+     * `request` when the request brings the error. `stored` when the stored settings already fail the same check, so leaving the key out of the request doesn\'t fix it. More values can appear.
+     * @type {string}
+     * @memberof AdvancedSettingsErrorResponse
+     */
+    'source'?: string;
+}
+/**
  * Whether the last changes of the settings could be read, and over how many days back.
  * @export
  * @interface AdvancedSettingsHistory
@@ -366,6 +477,74 @@ export interface AdvancedSettingsHistory {
      * @memberof AdvancedSettingsHistory
      */
     'window_days'?: number | null;
+}
+/**
+ * The keys to change or reset, named as in the resource\'s advanced settings schema, and the values the client read for them. Only these keys are saved. The API reads the body first, then compares `expected`, then checks the settings: a 409, or an `INVALID_VALUE` from the settings checks, comes only once the body passes.
+ * @export
+ * @interface AdvancedSettingsPatchRequest
+ */
+export interface AdvancedSettingsPatchRequest {
+    /**
+     * The new value of each key. Each value can be a boolean, a number, a text, a list, an object or null, and must have the type the settings schema gives the key: `null` only for a key that can be null. A value replaces the stored one whole: send the whole list or object. For `envoy.custom_certificate`, `tls_key` takes the private key itself: its `sha256:` fingerprint, as a 409 shows it, is refused.
+     * @type {{ [key: string]: any; }}
+     * @memberof AdvancedSettingsPatchRequest
+     */
+    'changes'?: { [key: string]: any; };
+    /**
+     * The keys to set back to their default value, which the operation\'s description gives. A key can\'t be both here and in `changes`.
+     * @type {Array<string>}
+     * @memberof AdvancedSettingsPatchRequest
+     */
+    'reset'?: Array<string>;
+    /**
+     * The value the client read for keys of `changes` or `reset`. Each value can be a boolean, a number, a text, a list, an object or null. When a key\'s stored value is no longer this one, nothing is saved and the API answers 409. A key whose stored value already is the one the request sets is no conflict, so a request that succeeded can be sent again. For `envoy.custom_certificate`, `tls_key` can be the private key or its `sha256:` fingerprint.
+     * @type {{ [key: string]: any; }}
+     * @memberof AdvancedSettingsPatchRequest
+     */
+    'expected'?: { [key: string]: any; };
+}
+/**
+ * A problem detail (RFC 9457) for a refused advanced settings save. Nothing was saved. `detail` is always present.
+ * @export
+ * @interface AdvancedSettingsProblemResponse
+ */
+export interface AdvancedSettingsProblemResponse {
+    /**
+     * A URI that identifies the problem type.
+     * @type {string}
+     * @memberof AdvancedSettingsProblemResponse
+     */
+    'type'?: string;
+    /**
+     * A short summary of the problem.
+     * @type {string}
+     * @memberof AdvancedSettingsProblemResponse
+     */
+    'title'?: string;
+    /**
+     * The HTTP status code.
+     * @type {number}
+     * @memberof AdvancedSettingsProblemResponse
+     */
+    'status'?: number;
+    /**
+     * Why nothing was saved. Always present.
+     * @type {string}
+     * @memberof AdvancedSettingsProblemResponse
+     */
+    'detail'?: string;
+    /**
+     * The path of the request.
+     * @type {string}
+     * @memberof AdvancedSettingsProblemResponse
+     */
+    'instance'?: string;
+    /**
+     * The refused keys, sorted by key, the errors that concern no single key first. Absent for a refusal outside the advanced settings checks, and on a 503.
+     * @type {Array<AdvancedSettingsErrorResponse>}
+     * @memberof AdvancedSettingsProblemResponse
+     */
+    'errors'?: Array<AdvancedSettingsErrorResponse>;
 }
 /**
  * Whether Qovery carried out the action (ALLOWED) or refused it (DENIED). A refusal by policy (401) and a refusal by role permissions (403) are both DENIED.
@@ -39913,6 +40092,53 @@ export const ApplicationConfigurationApiAxiosParamCreator = function (configurat
                 options: localVarRequestOptions,
             };
         },
+        /**
+         * Saves only the keys of `changes` and `reset`: every other setting keeps its stored value. A key of `reset` goes back to the value a new application on the same cluster gets. A body with no key in either saves nothing and returns the settings.  Put in `expected` the value you read for each key you change: when another save changed one since, nothing is saved and the API answers 409.  The settings are checked as they would be saved, with the rules of the PUT. The caller needs the manager permission on the project and the viewer permission on the cluster, as for the PUT. Changing or resetting `network.ingress.nginx_controller_server_snippet` or `network.ingress.nginx_controller_configuration_snippet` also needs the admin permission on the project and on the cluster.  The codes in the `errors` of a 400: * `INVALID_BODY`: the body isn\'t a JSON object of at most 1 MiB, without duplicate keys or   more than 10 levels of nesting, holding only `changes` (an object), `reset` (a list of   keys) and `expected` (an object); or a key is twice in `reset`. * `UNKNOWN_KEY`: `key`, as sent, is not an application setting. * `ALIAS_KEY`: the key sent is an old name of the setting `key`. * `CHANGED_AND_RESET`: the key is both in `changes` and in `reset`. * `EXPECTED_WITHOUT_CHANGE`: the key is in `expected` only. * `INVALID_TYPE`: the value doesn\'t have the key\'s type, or is `null` for a key that can\'t   be null. * `INVALID_VALUE`: a check of the settings, those of the `build.*` keys included, refused   the value.  A 500 means the stored settings can\'t be read: nothing was saved. 
+         * @summary Change some advanced settings
+         * @param {string} applicationId Application ID
+         * @param {AdvancedSettingsPatchRequest} advancedSettingsPatchRequest 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        patchApplicationAdvancedSettings: async (applicationId: string, advancedSettingsPatchRequest: AdvancedSettingsPatchRequest, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'applicationId' is not null or undefined
+            assertParamExists('patchApplicationAdvancedSettings', 'applicationId', applicationId)
+            // verify required parameter 'advancedSettingsPatchRequest' is not null or undefined
+            assertParamExists('patchApplicationAdvancedSettings', 'advancedSettingsPatchRequest', advancedSettingsPatchRequest)
+            const localVarPath = `/application/{applicationId}/advancedSettings`
+                .replace(`{${"applicationId"}}`, encodeURIComponent(String(applicationId)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'PATCH', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication ApiKeyAuth required
+            await setApiKeyToObject(localVarHeaderParameter, "Authorization", configuration)
+
+            // authentication bearerAuth required
+            // http bearer authentication required
+            await setBearerAuthToObject(localVarHeaderParameter, configuration)
+
+
+    
+            localVarHeaderParameter['Content-Type'] = 'application/json';
+
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+            localVarRequestOptions.data = serializeDataIfNeeded(advancedSettingsPatchRequest, localVarRequestOptions, configuration)
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
     }
 };
 
@@ -39991,6 +40217,20 @@ export const ApplicationConfigurationApiFp = function(configuration?: Configurat
             const localVarOperationServerBasePath = operationServerMap['ApplicationConfigurationApi.getApplicationNetwork']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
+        /**
+         * Saves only the keys of `changes` and `reset`: every other setting keeps its stored value. A key of `reset` goes back to the value a new application on the same cluster gets. A body with no key in either saves nothing and returns the settings.  Put in `expected` the value you read for each key you change: when another save changed one since, nothing is saved and the API answers 409.  The settings are checked as they would be saved, with the rules of the PUT. The caller needs the manager permission on the project and the viewer permission on the cluster, as for the PUT. Changing or resetting `network.ingress.nginx_controller_server_snippet` or `network.ingress.nginx_controller_configuration_snippet` also needs the admin permission on the project and on the cluster.  The codes in the `errors` of a 400: * `INVALID_BODY`: the body isn\'t a JSON object of at most 1 MiB, without duplicate keys or   more than 10 levels of nesting, holding only `changes` (an object), `reset` (a list of   keys) and `expected` (an object); or a key is twice in `reset`. * `UNKNOWN_KEY`: `key`, as sent, is not an application setting. * `ALIAS_KEY`: the key sent is an old name of the setting `key`. * `CHANGED_AND_RESET`: the key is both in `changes` and in `reset`. * `EXPECTED_WITHOUT_CHANGE`: the key is in `expected` only. * `INVALID_TYPE`: the value doesn\'t have the key\'s type, or is `null` for a key that can\'t   be null. * `INVALID_VALUE`: a check of the settings, those of the `build.*` keys included, refused   the value.  A 500 means the stored settings can\'t be read: nothing was saved. 
+         * @summary Change some advanced settings
+         * @param {string} applicationId Application ID
+         * @param {AdvancedSettingsPatchRequest} advancedSettingsPatchRequest 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async patchApplicationAdvancedSettings(applicationId: string, advancedSettingsPatchRequest: AdvancedSettingsPatchRequest, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<ApplicationAdvancedSettings>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.patchApplicationAdvancedSettings(applicationId, advancedSettingsPatchRequest, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['ApplicationConfigurationApi.patchApplicationAdvancedSettings']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
     }
 };
 
@@ -40053,6 +40293,17 @@ export const ApplicationConfigurationApiFactory = function (configuration?: Conf
          */
         getApplicationNetwork(applicationId: string, options?: RawAxiosRequestConfig): AxiosPromise<ApplicationNetwork> {
             return localVarFp.getApplicationNetwork(applicationId, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * Saves only the keys of `changes` and `reset`: every other setting keeps its stored value. A key of `reset` goes back to the value a new application on the same cluster gets. A body with no key in either saves nothing and returns the settings.  Put in `expected` the value you read for each key you change: when another save changed one since, nothing is saved and the API answers 409.  The settings are checked as they would be saved, with the rules of the PUT. The caller needs the manager permission on the project and the viewer permission on the cluster, as for the PUT. Changing or resetting `network.ingress.nginx_controller_server_snippet` or `network.ingress.nginx_controller_configuration_snippet` also needs the admin permission on the project and on the cluster.  The codes in the `errors` of a 400: * `INVALID_BODY`: the body isn\'t a JSON object of at most 1 MiB, without duplicate keys or   more than 10 levels of nesting, holding only `changes` (an object), `reset` (a list of   keys) and `expected` (an object); or a key is twice in `reset`. * `UNKNOWN_KEY`: `key`, as sent, is not an application setting. * `ALIAS_KEY`: the key sent is an old name of the setting `key`. * `CHANGED_AND_RESET`: the key is both in `changes` and in `reset`. * `EXPECTED_WITHOUT_CHANGE`: the key is in `expected` only. * `INVALID_TYPE`: the value doesn\'t have the key\'s type, or is `null` for a key that can\'t   be null. * `INVALID_VALUE`: a check of the settings, those of the `build.*` keys included, refused   the value.  A 500 means the stored settings can\'t be read: nothing was saved. 
+         * @summary Change some advanced settings
+         * @param {string} applicationId Application ID
+         * @param {AdvancedSettingsPatchRequest} advancedSettingsPatchRequest 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        patchApplicationAdvancedSettings(applicationId: string, advancedSettingsPatchRequest: AdvancedSettingsPatchRequest, options?: RawAxiosRequestConfig): AxiosPromise<ApplicationAdvancedSettings> {
+            return localVarFp.patchApplicationAdvancedSettings(applicationId, advancedSettingsPatchRequest, options).then((request) => request(axios, basePath));
         },
     };
 };
@@ -40125,6 +40376,19 @@ export class ApplicationConfigurationApi extends BaseAPI {
      */
     public getApplicationNetwork(applicationId: string, options?: RawAxiosRequestConfig) {
         return ApplicationConfigurationApiFp(this.configuration).getApplicationNetwork(applicationId, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * Saves only the keys of `changes` and `reset`: every other setting keeps its stored value. A key of `reset` goes back to the value a new application on the same cluster gets. A body with no key in either saves nothing and returns the settings.  Put in `expected` the value you read for each key you change: when another save changed one since, nothing is saved and the API answers 409.  The settings are checked as they would be saved, with the rules of the PUT. The caller needs the manager permission on the project and the viewer permission on the cluster, as for the PUT. Changing or resetting `network.ingress.nginx_controller_server_snippet` or `network.ingress.nginx_controller_configuration_snippet` also needs the admin permission on the project and on the cluster.  The codes in the `errors` of a 400: * `INVALID_BODY`: the body isn\'t a JSON object of at most 1 MiB, without duplicate keys or   more than 10 levels of nesting, holding only `changes` (an object), `reset` (a list of   keys) and `expected` (an object); or a key is twice in `reset`. * `UNKNOWN_KEY`: `key`, as sent, is not an application setting. * `ALIAS_KEY`: the key sent is an old name of the setting `key`. * `CHANGED_AND_RESET`: the key is both in `changes` and in `reset`. * `EXPECTED_WITHOUT_CHANGE`: the key is in `expected` only. * `INVALID_TYPE`: the value doesn\'t have the key\'s type, or is `null` for a key that can\'t   be null. * `INVALID_VALUE`: a check of the settings, those of the `build.*` keys included, refused   the value.  A 500 means the stored settings can\'t be read: nothing was saved. 
+     * @summary Change some advanced settings
+     * @param {string} applicationId Application ID
+     * @param {AdvancedSettingsPatchRequest} advancedSettingsPatchRequest 
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof ApplicationConfigurationApi
+     */
+    public patchApplicationAdvancedSettings(applicationId: string, advancedSettingsPatchRequest: AdvancedSettingsPatchRequest, options?: RawAxiosRequestConfig) {
+        return ApplicationConfigurationApiFp(this.configuration).patchApplicationAdvancedSettings(applicationId, advancedSettingsPatchRequest, options).then((request) => request(this.axios, this.basePath));
     }
 }
 
@@ -52754,6 +53018,57 @@ export const ClustersApiAxiosParamCreator = function (configuration?: Configurat
             };
         },
         /**
+         * Saves only the keys of `changes` and `reset`: every other setting keeps its stored value. A key of `reset` goes back to its default for a new cluster of the same cloud provider, `kubernetes` type and `production` value. A body with no key in either saves nothing and returns the settings.  Put in `expected` the value you read for each key you change: when another save changed one since, nothing is saved and the API answers 409.  The settings are checked as they would be saved, with the rules of the PUT. Cluster administrator permission is required, as for the PUT.  The codes in the `errors` of a 400: * `INVALID_BODY`: the body isn\'t a JSON object of at most 1 MiB, without duplicate keys or   more than 10 levels of nesting, holding only `changes` (an object), `reset` (a list of   keys) and `expected` (an object); or a key is twice in `reset`. * `UNKNOWN_KEY`: `key`, as sent, is not a cluster setting. * `ALIAS_KEY`: the key sent is an old name of the setting `key`. * `CHANGED_AND_RESET`: the key is both in `changes` and in `reset`. * `EXPECTED_WITHOUT_CHANGE`: the key is in `expected` only. * `INVALID_TYPE`: the value doesn\'t have the key\'s type, or is `null` for a key that can\'t   be null. * `RESET_NOT_ALLOWED`: `k8s.deploy_api_gateway`, `k8s.remove_nginx` and   `k8s.use_api_gateway` can\'t be reset, only set in `changes`. * `NOT_EDITABLE`: the platform catalog manages the cluster (`is_catalog_managed`), and the   key is not one of the few left to edit there. * `INVALID_VALUE`: a check of the settings refused the value, or the `tls_key` of   `envoy.custom_certificate` is a `sha256:` fingerprint instead of the private key. On a   cluster the catalog manages, a check\'s error about a setting outside the few left to edit   has `key` set to `\"\"` and a message that doesn\'t name it, and `related_keys` lists only   settings left to edit.  A 500 means the stored settings can\'t be read: nothing was saved. 
+         * @summary Change some advanced settings
+         * @param {string} organizationId Organization ID
+         * @param {string} clusterId Cluster ID
+         * @param {AdvancedSettingsPatchRequest} advancedSettingsPatchRequest 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        patchClusterAdvancedSettings: async (organizationId: string, clusterId: string, advancedSettingsPatchRequest: AdvancedSettingsPatchRequest, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'organizationId' is not null or undefined
+            assertParamExists('patchClusterAdvancedSettings', 'organizationId', organizationId)
+            // verify required parameter 'clusterId' is not null or undefined
+            assertParamExists('patchClusterAdvancedSettings', 'clusterId', clusterId)
+            // verify required parameter 'advancedSettingsPatchRequest' is not null or undefined
+            assertParamExists('patchClusterAdvancedSettings', 'advancedSettingsPatchRequest', advancedSettingsPatchRequest)
+            const localVarPath = `/organization/{organizationId}/cluster/{clusterId}/advancedSettings`
+                .replace(`{${"organizationId"}}`, encodeURIComponent(String(organizationId)))
+                .replace(`{${"clusterId"}}`, encodeURIComponent(String(clusterId)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'PATCH', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication ApiKeyAuth required
+            await setApiKeyToObject(localVarHeaderParameter, "Authorization", configuration)
+
+            // authentication bearerAuth required
+            // http bearer authentication required
+            await setBearerAuthToObject(localVarHeaderParameter, configuration)
+
+
+    
+            localVarHeaderParameter['Content-Type'] = 'application/json';
+
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+            localVarRequestOptions.data = serializeDataIfNeeded(advancedSettingsPatchRequest, localVarRequestOptions, configuration)
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
          * 
          * @summary Specify cluster cloud provider info and credentials
          * @param {string} organizationId Organization ID
@@ -53654,6 +53969,21 @@ export const ClustersApiFp = function(configuration?: Configuration) {
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
+         * Saves only the keys of `changes` and `reset`: every other setting keeps its stored value. A key of `reset` goes back to its default for a new cluster of the same cloud provider, `kubernetes` type and `production` value. A body with no key in either saves nothing and returns the settings.  Put in `expected` the value you read for each key you change: when another save changed one since, nothing is saved and the API answers 409.  The settings are checked as they would be saved, with the rules of the PUT. Cluster administrator permission is required, as for the PUT.  The codes in the `errors` of a 400: * `INVALID_BODY`: the body isn\'t a JSON object of at most 1 MiB, without duplicate keys or   more than 10 levels of nesting, holding only `changes` (an object), `reset` (a list of   keys) and `expected` (an object); or a key is twice in `reset`. * `UNKNOWN_KEY`: `key`, as sent, is not a cluster setting. * `ALIAS_KEY`: the key sent is an old name of the setting `key`. * `CHANGED_AND_RESET`: the key is both in `changes` and in `reset`. * `EXPECTED_WITHOUT_CHANGE`: the key is in `expected` only. * `INVALID_TYPE`: the value doesn\'t have the key\'s type, or is `null` for a key that can\'t   be null. * `RESET_NOT_ALLOWED`: `k8s.deploy_api_gateway`, `k8s.remove_nginx` and   `k8s.use_api_gateway` can\'t be reset, only set in `changes`. * `NOT_EDITABLE`: the platform catalog manages the cluster (`is_catalog_managed`), and the   key is not one of the few left to edit there. * `INVALID_VALUE`: a check of the settings refused the value, or the `tls_key` of   `envoy.custom_certificate` is a `sha256:` fingerprint instead of the private key. On a   cluster the catalog manages, a check\'s error about a setting outside the few left to edit   has `key` set to `\"\"` and a message that doesn\'t name it, and `related_keys` lists only   settings left to edit.  A 500 means the stored settings can\'t be read: nothing was saved. 
+         * @summary Change some advanced settings
+         * @param {string} organizationId Organization ID
+         * @param {string} clusterId Cluster ID
+         * @param {AdvancedSettingsPatchRequest} advancedSettingsPatchRequest 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async patchClusterAdvancedSettings(organizationId: string, clusterId: string, advancedSettingsPatchRequest: AdvancedSettingsPatchRequest, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<ClusterAdvancedSettings>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.patchClusterAdvancedSettings(organizationId, clusterId, advancedSettingsPatchRequest, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['ClustersApi.patchClusterAdvancedSettings']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
          * 
          * @summary Specify cluster cloud provider info and credentials
          * @param {string} organizationId Organization ID
@@ -54214,6 +54544,18 @@ export const ClustersApiFactory = function (configuration?: Configuration, baseP
          */
         lockCluster(clusterId: string, clusterLockRequest?: ClusterLockRequest, options?: RawAxiosRequestConfig): AxiosPromise<ClusterLock> {
             return localVarFp.lockCluster(clusterId, clusterLockRequest, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * Saves only the keys of `changes` and `reset`: every other setting keeps its stored value. A key of `reset` goes back to its default for a new cluster of the same cloud provider, `kubernetes` type and `production` value. A body with no key in either saves nothing and returns the settings.  Put in `expected` the value you read for each key you change: when another save changed one since, nothing is saved and the API answers 409.  The settings are checked as they would be saved, with the rules of the PUT. Cluster administrator permission is required, as for the PUT.  The codes in the `errors` of a 400: * `INVALID_BODY`: the body isn\'t a JSON object of at most 1 MiB, without duplicate keys or   more than 10 levels of nesting, holding only `changes` (an object), `reset` (a list of   keys) and `expected` (an object); or a key is twice in `reset`. * `UNKNOWN_KEY`: `key`, as sent, is not a cluster setting. * `ALIAS_KEY`: the key sent is an old name of the setting `key`. * `CHANGED_AND_RESET`: the key is both in `changes` and in `reset`. * `EXPECTED_WITHOUT_CHANGE`: the key is in `expected` only. * `INVALID_TYPE`: the value doesn\'t have the key\'s type, or is `null` for a key that can\'t   be null. * `RESET_NOT_ALLOWED`: `k8s.deploy_api_gateway`, `k8s.remove_nginx` and   `k8s.use_api_gateway` can\'t be reset, only set in `changes`. * `NOT_EDITABLE`: the platform catalog manages the cluster (`is_catalog_managed`), and the   key is not one of the few left to edit there. * `INVALID_VALUE`: a check of the settings refused the value, or the `tls_key` of   `envoy.custom_certificate` is a `sha256:` fingerprint instead of the private key. On a   cluster the catalog manages, a check\'s error about a setting outside the few left to edit   has `key` set to `\"\"` and a message that doesn\'t name it, and `related_keys` lists only   settings left to edit.  A 500 means the stored settings can\'t be read: nothing was saved. 
+         * @summary Change some advanced settings
+         * @param {string} organizationId Organization ID
+         * @param {string} clusterId Cluster ID
+         * @param {AdvancedSettingsPatchRequest} advancedSettingsPatchRequest 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        patchClusterAdvancedSettings(organizationId: string, clusterId: string, advancedSettingsPatchRequest: AdvancedSettingsPatchRequest, options?: RawAxiosRequestConfig): AxiosPromise<ClusterAdvancedSettings> {
+            return localVarFp.patchClusterAdvancedSettings(organizationId, clusterId, advancedSettingsPatchRequest, options).then((request) => request(axios, basePath));
         },
         /**
          * 
@@ -54830,6 +55172,20 @@ export class ClustersApi extends BaseAPI {
      */
     public lockCluster(clusterId: string, clusterLockRequest?: ClusterLockRequest, options?: RawAxiosRequestConfig) {
         return ClustersApiFp(this.configuration).lockCluster(clusterId, clusterLockRequest, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * Saves only the keys of `changes` and `reset`: every other setting keeps its stored value. A key of `reset` goes back to its default for a new cluster of the same cloud provider, `kubernetes` type and `production` value. A body with no key in either saves nothing and returns the settings.  Put in `expected` the value you read for each key you change: when another save changed one since, nothing is saved and the API answers 409.  The settings are checked as they would be saved, with the rules of the PUT. Cluster administrator permission is required, as for the PUT.  The codes in the `errors` of a 400: * `INVALID_BODY`: the body isn\'t a JSON object of at most 1 MiB, without duplicate keys or   more than 10 levels of nesting, holding only `changes` (an object), `reset` (a list of   keys) and `expected` (an object); or a key is twice in `reset`. * `UNKNOWN_KEY`: `key`, as sent, is not a cluster setting. * `ALIAS_KEY`: the key sent is an old name of the setting `key`. * `CHANGED_AND_RESET`: the key is both in `changes` and in `reset`. * `EXPECTED_WITHOUT_CHANGE`: the key is in `expected` only. * `INVALID_TYPE`: the value doesn\'t have the key\'s type, or is `null` for a key that can\'t   be null. * `RESET_NOT_ALLOWED`: `k8s.deploy_api_gateway`, `k8s.remove_nginx` and   `k8s.use_api_gateway` can\'t be reset, only set in `changes`. * `NOT_EDITABLE`: the platform catalog manages the cluster (`is_catalog_managed`), and the   key is not one of the few left to edit there. * `INVALID_VALUE`: a check of the settings refused the value, or the `tls_key` of   `envoy.custom_certificate` is a `sha256:` fingerprint instead of the private key. On a   cluster the catalog manages, a check\'s error about a setting outside the few left to edit   has `key` set to `\"\"` and a message that doesn\'t name it, and `related_keys` lists only   settings left to edit.  A 500 means the stored settings can\'t be read: nothing was saved. 
+     * @summary Change some advanced settings
+     * @param {string} organizationId Organization ID
+     * @param {string} clusterId Cluster ID
+     * @param {AdvancedSettingsPatchRequest} advancedSettingsPatchRequest 
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof ClustersApi
+     */
+    public patchClusterAdvancedSettings(organizationId: string, clusterId: string, advancedSettingsPatchRequest: AdvancedSettingsPatchRequest, options?: RawAxiosRequestConfig) {
+        return ClustersApiFp(this.configuration).patchClusterAdvancedSettings(organizationId, clusterId, advancedSettingsPatchRequest, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**
@@ -55599,6 +55955,53 @@ export const ContainerConfigurationApiAxiosParamCreator = function (configuratio
                 options: localVarRequestOptions,
             };
         },
+        /**
+         * Saves only the keys of `changes` and `reset`: every other setting keeps its stored value. A key of `reset` goes back to the value a new container on the same cluster gets. A body with no key in either saves nothing and returns the settings.  Put in `expected` the value you read for each key you change: when another save changed one since, nothing is saved and the API answers 409.  The settings are checked as they would be saved, with the rules of the PUT. The caller needs the manager permission on the project and the viewer permission on the cluster, as for the PUT. Changing or resetting `network.ingress.nginx_controller_server_snippet` or `network.ingress.nginx_controller_configuration_snippet` also needs the admin permission on the project and on the cluster.  The codes in the `errors` of a 400: * `INVALID_BODY`: the body isn\'t a JSON object of at most 1 MiB, without duplicate keys or   more than 10 levels of nesting, holding only `changes` (an object), `reset` (a list of   keys) and `expected` (an object); or a key is twice in `reset`. * `UNKNOWN_KEY`: `key`, as sent, is not a container setting. * `ALIAS_KEY`: the key sent is an old name of the setting `key`. * `CHANGED_AND_RESET`: the key is both in `changes` and in `reset`. * `EXPECTED_WITHOUT_CHANGE`: the key is in `expected` only. * `INVALID_TYPE`: the value doesn\'t have the key\'s type, or is `null` for a key that can\'t   be null. * `INVALID_VALUE`: a check of the settings refused the value.  A 500 means the stored settings can\'t be read: nothing was saved. 
+         * @summary Change some advanced settings
+         * @param {string} containerId Container ID
+         * @param {AdvancedSettingsPatchRequest} advancedSettingsPatchRequest 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        patchContainerAdvancedSettings: async (containerId: string, advancedSettingsPatchRequest: AdvancedSettingsPatchRequest, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'containerId' is not null or undefined
+            assertParamExists('patchContainerAdvancedSettings', 'containerId', containerId)
+            // verify required parameter 'advancedSettingsPatchRequest' is not null or undefined
+            assertParamExists('patchContainerAdvancedSettings', 'advancedSettingsPatchRequest', advancedSettingsPatchRequest)
+            const localVarPath = `/container/{containerId}/advancedSettings`
+                .replace(`{${"containerId"}}`, encodeURIComponent(String(containerId)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'PATCH', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication ApiKeyAuth required
+            await setApiKeyToObject(localVarHeaderParameter, "Authorization", configuration)
+
+            // authentication bearerAuth required
+            // http bearer authentication required
+            await setBearerAuthToObject(localVarHeaderParameter, configuration)
+
+
+    
+            localVarHeaderParameter['Content-Type'] = 'application/json';
+
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+            localVarRequestOptions.data = serializeDataIfNeeded(advancedSettingsPatchRequest, localVarRequestOptions, configuration)
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
     }
 };
 
@@ -55677,6 +56080,20 @@ export const ContainerConfigurationApiFp = function(configuration?: Configuratio
             const localVarOperationServerBasePath = operationServerMap['ContainerConfigurationApi.getContainerNetwork']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
+        /**
+         * Saves only the keys of `changes` and `reset`: every other setting keeps its stored value. A key of `reset` goes back to the value a new container on the same cluster gets. A body with no key in either saves nothing and returns the settings.  Put in `expected` the value you read for each key you change: when another save changed one since, nothing is saved and the API answers 409.  The settings are checked as they would be saved, with the rules of the PUT. The caller needs the manager permission on the project and the viewer permission on the cluster, as for the PUT. Changing or resetting `network.ingress.nginx_controller_server_snippet` or `network.ingress.nginx_controller_configuration_snippet` also needs the admin permission on the project and on the cluster.  The codes in the `errors` of a 400: * `INVALID_BODY`: the body isn\'t a JSON object of at most 1 MiB, without duplicate keys or   more than 10 levels of nesting, holding only `changes` (an object), `reset` (a list of   keys) and `expected` (an object); or a key is twice in `reset`. * `UNKNOWN_KEY`: `key`, as sent, is not a container setting. * `ALIAS_KEY`: the key sent is an old name of the setting `key`. * `CHANGED_AND_RESET`: the key is both in `changes` and in `reset`. * `EXPECTED_WITHOUT_CHANGE`: the key is in `expected` only. * `INVALID_TYPE`: the value doesn\'t have the key\'s type, or is `null` for a key that can\'t   be null. * `INVALID_VALUE`: a check of the settings refused the value.  A 500 means the stored settings can\'t be read: nothing was saved. 
+         * @summary Change some advanced settings
+         * @param {string} containerId Container ID
+         * @param {AdvancedSettingsPatchRequest} advancedSettingsPatchRequest 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async patchContainerAdvancedSettings(containerId: string, advancedSettingsPatchRequest: AdvancedSettingsPatchRequest, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<ContainerAdvancedSettings>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.patchContainerAdvancedSettings(containerId, advancedSettingsPatchRequest, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['ContainerConfigurationApi.patchContainerAdvancedSettings']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
     }
 };
 
@@ -55739,6 +56156,17 @@ export const ContainerConfigurationApiFactory = function (configuration?: Config
          */
         getContainerNetwork(containerId: string, options?: RawAxiosRequestConfig): AxiosPromise<ContainerNetwork> {
             return localVarFp.getContainerNetwork(containerId, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * Saves only the keys of `changes` and `reset`: every other setting keeps its stored value. A key of `reset` goes back to the value a new container on the same cluster gets. A body with no key in either saves nothing and returns the settings.  Put in `expected` the value you read for each key you change: when another save changed one since, nothing is saved and the API answers 409.  The settings are checked as they would be saved, with the rules of the PUT. The caller needs the manager permission on the project and the viewer permission on the cluster, as for the PUT. Changing or resetting `network.ingress.nginx_controller_server_snippet` or `network.ingress.nginx_controller_configuration_snippet` also needs the admin permission on the project and on the cluster.  The codes in the `errors` of a 400: * `INVALID_BODY`: the body isn\'t a JSON object of at most 1 MiB, without duplicate keys or   more than 10 levels of nesting, holding only `changes` (an object), `reset` (a list of   keys) and `expected` (an object); or a key is twice in `reset`. * `UNKNOWN_KEY`: `key`, as sent, is not a container setting. * `ALIAS_KEY`: the key sent is an old name of the setting `key`. * `CHANGED_AND_RESET`: the key is both in `changes` and in `reset`. * `EXPECTED_WITHOUT_CHANGE`: the key is in `expected` only. * `INVALID_TYPE`: the value doesn\'t have the key\'s type, or is `null` for a key that can\'t   be null. * `INVALID_VALUE`: a check of the settings refused the value.  A 500 means the stored settings can\'t be read: nothing was saved. 
+         * @summary Change some advanced settings
+         * @param {string} containerId Container ID
+         * @param {AdvancedSettingsPatchRequest} advancedSettingsPatchRequest 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        patchContainerAdvancedSettings(containerId: string, advancedSettingsPatchRequest: AdvancedSettingsPatchRequest, options?: RawAxiosRequestConfig): AxiosPromise<ContainerAdvancedSettings> {
+            return localVarFp.patchContainerAdvancedSettings(containerId, advancedSettingsPatchRequest, options).then((request) => request(axios, basePath));
         },
     };
 };
@@ -55811,6 +56239,19 @@ export class ContainerConfigurationApi extends BaseAPI {
      */
     public getContainerNetwork(containerId: string, options?: RawAxiosRequestConfig) {
         return ContainerConfigurationApiFp(this.configuration).getContainerNetwork(containerId, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * Saves only the keys of `changes` and `reset`: every other setting keeps its stored value. A key of `reset` goes back to the value a new container on the same cluster gets. A body with no key in either saves nothing and returns the settings.  Put in `expected` the value you read for each key you change: when another save changed one since, nothing is saved and the API answers 409.  The settings are checked as they would be saved, with the rules of the PUT. The caller needs the manager permission on the project and the viewer permission on the cluster, as for the PUT. Changing or resetting `network.ingress.nginx_controller_server_snippet` or `network.ingress.nginx_controller_configuration_snippet` also needs the admin permission on the project and on the cluster.  The codes in the `errors` of a 400: * `INVALID_BODY`: the body isn\'t a JSON object of at most 1 MiB, without duplicate keys or   more than 10 levels of nesting, holding only `changes` (an object), `reset` (a list of   keys) and `expected` (an object); or a key is twice in `reset`. * `UNKNOWN_KEY`: `key`, as sent, is not a container setting. * `ALIAS_KEY`: the key sent is an old name of the setting `key`. * `CHANGED_AND_RESET`: the key is both in `changes` and in `reset`. * `EXPECTED_WITHOUT_CHANGE`: the key is in `expected` only. * `INVALID_TYPE`: the value doesn\'t have the key\'s type, or is `null` for a key that can\'t   be null. * `INVALID_VALUE`: a check of the settings refused the value.  A 500 means the stored settings can\'t be read: nothing was saved. 
+     * @summary Change some advanced settings
+     * @param {string} containerId Container ID
+     * @param {AdvancedSettingsPatchRequest} advancedSettingsPatchRequest 
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof ContainerConfigurationApi
+     */
+    public patchContainerAdvancedSettings(containerId: string, advancedSettingsPatchRequest: AdvancedSettingsPatchRequest, options?: RawAxiosRequestConfig) {
+        return ContainerConfigurationApiFp(this.configuration).patchContainerAdvancedSettings(containerId, advancedSettingsPatchRequest, options).then((request) => request(this.axios, this.basePath));
     }
 }
 
@@ -68828,6 +69269,53 @@ export const HelmConfigurationApiAxiosParamCreator = function (configuration?: C
                 options: localVarRequestOptions,
             };
         },
+        /**
+         * Saves only the keys of `changes` and `reset`: every other setting keeps its stored value. A key of `reset` goes back to the value a new Helm service on the same cluster gets. A body with no key in either saves nothing and returns the settings.  Put in `expected` the value you read for each key you change: when another save changed one since, nothing is saved and the API answers 409.  The settings are checked as they would be saved, with the rules of the PUT. The caller needs the manager permission on the project and the viewer permission on the cluster, as for the PUT. Changing or resetting `network.ingress.nginx_controller_server_snippet` or `network.ingress.nginx_controller_configuration_snippet` also needs the admin permission on the project and on the cluster.  The codes in the `errors` of a 400: * `INVALID_BODY`: the body isn\'t a JSON object of at most 1 MiB, without duplicate keys or   more than 10 levels of nesting, holding only `changes` (an object), `reset` (a list of   keys) and `expected` (an object); or a key is twice in `reset`. * `UNKNOWN_KEY`: `key`, as sent, is not a Helm service setting. * `ALIAS_KEY`: the key sent is an old name of the setting `key`. * `CHANGED_AND_RESET`: the key is both in `changes` and in `reset`. * `EXPECTED_WITHOUT_CHANGE`: the key is in `expected` only. * `INVALID_TYPE`: the value doesn\'t have the key\'s type, or is `null` for a key that can\'t   be null. * `INVALID_VALUE`: a check of the settings refused the value.  A 500 means the stored settings can\'t be read: nothing was saved. 
+         * @summary Change some advanced settings
+         * @param {string} helmId Helm ID
+         * @param {AdvancedSettingsPatchRequest} advancedSettingsPatchRequest 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        patchHelmAdvancedSettings: async (helmId: string, advancedSettingsPatchRequest: AdvancedSettingsPatchRequest, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'helmId' is not null or undefined
+            assertParamExists('patchHelmAdvancedSettings', 'helmId', helmId)
+            // verify required parameter 'advancedSettingsPatchRequest' is not null or undefined
+            assertParamExists('patchHelmAdvancedSettings', 'advancedSettingsPatchRequest', advancedSettingsPatchRequest)
+            const localVarPath = `/helm/{helmId}/advancedSettings`
+                .replace(`{${"helmId"}}`, encodeURIComponent(String(helmId)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'PATCH', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication ApiKeyAuth required
+            await setApiKeyToObject(localVarHeaderParameter, "Authorization", configuration)
+
+            // authentication bearerAuth required
+            // http bearer authentication required
+            await setBearerAuthToObject(localVarHeaderParameter, configuration)
+
+
+    
+            localVarHeaderParameter['Content-Type'] = 'application/json';
+
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+            localVarRequestOptions.data = serializeDataIfNeeded(advancedSettingsPatchRequest, localVarRequestOptions, configuration)
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
     }
 };
 
@@ -68879,6 +69367,20 @@ export const HelmConfigurationApiFp = function(configuration?: Configuration) {
             const localVarOperationServerBasePath = operationServerMap['HelmConfigurationApi.getHelmAdvancedSettingsContext']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
+        /**
+         * Saves only the keys of `changes` and `reset`: every other setting keeps its stored value. A key of `reset` goes back to the value a new Helm service on the same cluster gets. A body with no key in either saves nothing and returns the settings.  Put in `expected` the value you read for each key you change: when another save changed one since, nothing is saved and the API answers 409.  The settings are checked as they would be saved, with the rules of the PUT. The caller needs the manager permission on the project and the viewer permission on the cluster, as for the PUT. Changing or resetting `network.ingress.nginx_controller_server_snippet` or `network.ingress.nginx_controller_configuration_snippet` also needs the admin permission on the project and on the cluster.  The codes in the `errors` of a 400: * `INVALID_BODY`: the body isn\'t a JSON object of at most 1 MiB, without duplicate keys or   more than 10 levels of nesting, holding only `changes` (an object), `reset` (a list of   keys) and `expected` (an object); or a key is twice in `reset`. * `UNKNOWN_KEY`: `key`, as sent, is not a Helm service setting. * `ALIAS_KEY`: the key sent is an old name of the setting `key`. * `CHANGED_AND_RESET`: the key is both in `changes` and in `reset`. * `EXPECTED_WITHOUT_CHANGE`: the key is in `expected` only. * `INVALID_TYPE`: the value doesn\'t have the key\'s type, or is `null` for a key that can\'t   be null. * `INVALID_VALUE`: a check of the settings refused the value.  A 500 means the stored settings can\'t be read: nothing was saved. 
+         * @summary Change some advanced settings
+         * @param {string} helmId Helm ID
+         * @param {AdvancedSettingsPatchRequest} advancedSettingsPatchRequest 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async patchHelmAdvancedSettings(helmId: string, advancedSettingsPatchRequest: AdvancedSettingsPatchRequest, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<HelmAdvancedSettings>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.patchHelmAdvancedSettings(helmId, advancedSettingsPatchRequest, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['HelmConfigurationApi.patchHelmAdvancedSettings']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
     }
 };
 
@@ -68920,6 +69422,17 @@ export const HelmConfigurationApiFactory = function (configuration?: Configurati
          */
         getHelmAdvancedSettingsContext(organizationId: string, helmId: string, options?: RawAxiosRequestConfig): AxiosPromise<AdvancedSettingsContextResponse> {
             return localVarFp.getHelmAdvancedSettingsContext(organizationId, helmId, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * Saves only the keys of `changes` and `reset`: every other setting keeps its stored value. A key of `reset` goes back to the value a new Helm service on the same cluster gets. A body with no key in either saves nothing and returns the settings.  Put in `expected` the value you read for each key you change: when another save changed one since, nothing is saved and the API answers 409.  The settings are checked as they would be saved, with the rules of the PUT. The caller needs the manager permission on the project and the viewer permission on the cluster, as for the PUT. Changing or resetting `network.ingress.nginx_controller_server_snippet` or `network.ingress.nginx_controller_configuration_snippet` also needs the admin permission on the project and on the cluster.  The codes in the `errors` of a 400: * `INVALID_BODY`: the body isn\'t a JSON object of at most 1 MiB, without duplicate keys or   more than 10 levels of nesting, holding only `changes` (an object), `reset` (a list of   keys) and `expected` (an object); or a key is twice in `reset`. * `UNKNOWN_KEY`: `key`, as sent, is not a Helm service setting. * `ALIAS_KEY`: the key sent is an old name of the setting `key`. * `CHANGED_AND_RESET`: the key is both in `changes` and in `reset`. * `EXPECTED_WITHOUT_CHANGE`: the key is in `expected` only. * `INVALID_TYPE`: the value doesn\'t have the key\'s type, or is `null` for a key that can\'t   be null. * `INVALID_VALUE`: a check of the settings refused the value.  A 500 means the stored settings can\'t be read: nothing was saved. 
+         * @summary Change some advanced settings
+         * @param {string} helmId Helm ID
+         * @param {AdvancedSettingsPatchRequest} advancedSettingsPatchRequest 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        patchHelmAdvancedSettings(helmId: string, advancedSettingsPatchRequest: AdvancedSettingsPatchRequest, options?: RawAxiosRequestConfig): AxiosPromise<HelmAdvancedSettings> {
+            return localVarFp.patchHelmAdvancedSettings(helmId, advancedSettingsPatchRequest, options).then((request) => request(axios, basePath));
         },
     };
 };
@@ -68967,6 +69480,19 @@ export class HelmConfigurationApi extends BaseAPI {
      */
     public getHelmAdvancedSettingsContext(organizationId: string, helmId: string, options?: RawAxiosRequestConfig) {
         return HelmConfigurationApiFp(this.configuration).getHelmAdvancedSettingsContext(organizationId, helmId, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * Saves only the keys of `changes` and `reset`: every other setting keeps its stored value. A key of `reset` goes back to the value a new Helm service on the same cluster gets. A body with no key in either saves nothing and returns the settings.  Put in `expected` the value you read for each key you change: when another save changed one since, nothing is saved and the API answers 409.  The settings are checked as they would be saved, with the rules of the PUT. The caller needs the manager permission on the project and the viewer permission on the cluster, as for the PUT. Changing or resetting `network.ingress.nginx_controller_server_snippet` or `network.ingress.nginx_controller_configuration_snippet` also needs the admin permission on the project and on the cluster.  The codes in the `errors` of a 400: * `INVALID_BODY`: the body isn\'t a JSON object of at most 1 MiB, without duplicate keys or   more than 10 levels of nesting, holding only `changes` (an object), `reset` (a list of   keys) and `expected` (an object); or a key is twice in `reset`. * `UNKNOWN_KEY`: `key`, as sent, is not a Helm service setting. * `ALIAS_KEY`: the key sent is an old name of the setting `key`. * `CHANGED_AND_RESET`: the key is both in `changes` and in `reset`. * `EXPECTED_WITHOUT_CHANGE`: the key is in `expected` only. * `INVALID_TYPE`: the value doesn\'t have the key\'s type, or is `null` for a key that can\'t   be null. * `INVALID_VALUE`: a check of the settings refused the value.  A 500 means the stored settings can\'t be read: nothing was saved. 
+     * @summary Change some advanced settings
+     * @param {string} helmId Helm ID
+     * @param {AdvancedSettingsPatchRequest} advancedSettingsPatchRequest 
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof HelmConfigurationApi
+     */
+    public patchHelmAdvancedSettings(helmId: string, advancedSettingsPatchRequest: AdvancedSettingsPatchRequest, options?: RawAxiosRequestConfig) {
+        return HelmConfigurationApiFp(this.configuration).patchHelmAdvancedSettings(helmId, advancedSettingsPatchRequest, options).then((request) => request(this.axios, this.basePath));
     }
 }
 
@@ -72784,6 +73310,53 @@ export const JobConfigurationApiAxiosParamCreator = function (configuration?: Co
                 options: localVarRequestOptions,
             };
         },
+        /**
+         * Saves only the keys of `changes` and `reset`: every other setting keeps its stored value. A key of `reset` goes back to the value a new job on the same cluster gets. A body with no key in either saves nothing and returns the settings.  Put in `expected` the value you read for each key you change: when another save changed one since, nothing is saved and the API answers 409.  The settings are checked as they would be saved, with the rules of the PUT. The caller needs the manager permission on the project and the viewer permission on the cluster, as for the PUT.  The codes in the `errors` of a 400: * `INVALID_BODY`: the body isn\'t a JSON object of at most 1 MiB, without duplicate keys or   more than 10 levels of nesting, holding only `changes` (an object), `reset` (a list of   keys) and `expected` (an object); or a key is twice in `reset`. * `UNKNOWN_KEY`: `key`, as sent, is not a job setting. * `ALIAS_KEY`: the key sent is an old name of the setting `key`. * `CHANGED_AND_RESET`: the key is both in `changes` and in `reset`. * `EXPECTED_WITHOUT_CHANGE`: the key is in `expected` only. * `INVALID_TYPE`: the value doesn\'t have the key\'s type, or is `null` for a key that can\'t   be null. * `INVALID_VALUE`: a check of the settings, those of the `build.*` keys included, refused   the value.  A 500 means the stored settings can\'t be read: nothing was saved. 
+         * @summary Change some advanced settings
+         * @param {string} jobId Job ID
+         * @param {AdvancedSettingsPatchRequest} advancedSettingsPatchRequest 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        patchJobAdvancedSettings: async (jobId: string, advancedSettingsPatchRequest: AdvancedSettingsPatchRequest, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'jobId' is not null or undefined
+            assertParamExists('patchJobAdvancedSettings', 'jobId', jobId)
+            // verify required parameter 'advancedSettingsPatchRequest' is not null or undefined
+            assertParamExists('patchJobAdvancedSettings', 'advancedSettingsPatchRequest', advancedSettingsPatchRequest)
+            const localVarPath = `/job/{jobId}/advancedSettings`
+                .replace(`{${"jobId"}}`, encodeURIComponent(String(jobId)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'PATCH', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication ApiKeyAuth required
+            await setApiKeyToObject(localVarHeaderParameter, "Authorization", configuration)
+
+            // authentication bearerAuth required
+            // http bearer authentication required
+            await setBearerAuthToObject(localVarHeaderParameter, configuration)
+
+
+    
+            localVarHeaderParameter['Content-Type'] = 'application/json';
+
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+            localVarRequestOptions.data = serializeDataIfNeeded(advancedSettingsPatchRequest, localVarRequestOptions, configuration)
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
     }
 };
 
@@ -72835,6 +73408,20 @@ export const JobConfigurationApiFp = function(configuration?: Configuration) {
             const localVarOperationServerBasePath = operationServerMap['JobConfigurationApi.getJobAdvancedSettingsContext']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
+        /**
+         * Saves only the keys of `changes` and `reset`: every other setting keeps its stored value. A key of `reset` goes back to the value a new job on the same cluster gets. A body with no key in either saves nothing and returns the settings.  Put in `expected` the value you read for each key you change: when another save changed one since, nothing is saved and the API answers 409.  The settings are checked as they would be saved, with the rules of the PUT. The caller needs the manager permission on the project and the viewer permission on the cluster, as for the PUT.  The codes in the `errors` of a 400: * `INVALID_BODY`: the body isn\'t a JSON object of at most 1 MiB, without duplicate keys or   more than 10 levels of nesting, holding only `changes` (an object), `reset` (a list of   keys) and `expected` (an object); or a key is twice in `reset`. * `UNKNOWN_KEY`: `key`, as sent, is not a job setting. * `ALIAS_KEY`: the key sent is an old name of the setting `key`. * `CHANGED_AND_RESET`: the key is both in `changes` and in `reset`. * `EXPECTED_WITHOUT_CHANGE`: the key is in `expected` only. * `INVALID_TYPE`: the value doesn\'t have the key\'s type, or is `null` for a key that can\'t   be null. * `INVALID_VALUE`: a check of the settings, those of the `build.*` keys included, refused   the value.  A 500 means the stored settings can\'t be read: nothing was saved. 
+         * @summary Change some advanced settings
+         * @param {string} jobId Job ID
+         * @param {AdvancedSettingsPatchRequest} advancedSettingsPatchRequest 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async patchJobAdvancedSettings(jobId: string, advancedSettingsPatchRequest: AdvancedSettingsPatchRequest, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<JobAdvancedSettings>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.patchJobAdvancedSettings(jobId, advancedSettingsPatchRequest, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['JobConfigurationApi.patchJobAdvancedSettings']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
     }
 };
 
@@ -72876,6 +73463,17 @@ export const JobConfigurationApiFactory = function (configuration?: Configuratio
          */
         getJobAdvancedSettingsContext(organizationId: string, jobId: string, options?: RawAxiosRequestConfig): AxiosPromise<AdvancedSettingsContextResponse> {
             return localVarFp.getJobAdvancedSettingsContext(organizationId, jobId, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * Saves only the keys of `changes` and `reset`: every other setting keeps its stored value. A key of `reset` goes back to the value a new job on the same cluster gets. A body with no key in either saves nothing and returns the settings.  Put in `expected` the value you read for each key you change: when another save changed one since, nothing is saved and the API answers 409.  The settings are checked as they would be saved, with the rules of the PUT. The caller needs the manager permission on the project and the viewer permission on the cluster, as for the PUT.  The codes in the `errors` of a 400: * `INVALID_BODY`: the body isn\'t a JSON object of at most 1 MiB, without duplicate keys or   more than 10 levels of nesting, holding only `changes` (an object), `reset` (a list of   keys) and `expected` (an object); or a key is twice in `reset`. * `UNKNOWN_KEY`: `key`, as sent, is not a job setting. * `ALIAS_KEY`: the key sent is an old name of the setting `key`. * `CHANGED_AND_RESET`: the key is both in `changes` and in `reset`. * `EXPECTED_WITHOUT_CHANGE`: the key is in `expected` only. * `INVALID_TYPE`: the value doesn\'t have the key\'s type, or is `null` for a key that can\'t   be null. * `INVALID_VALUE`: a check of the settings, those of the `build.*` keys included, refused   the value.  A 500 means the stored settings can\'t be read: nothing was saved. 
+         * @summary Change some advanced settings
+         * @param {string} jobId Job ID
+         * @param {AdvancedSettingsPatchRequest} advancedSettingsPatchRequest 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        patchJobAdvancedSettings(jobId: string, advancedSettingsPatchRequest: AdvancedSettingsPatchRequest, options?: RawAxiosRequestConfig): AxiosPromise<JobAdvancedSettings> {
+            return localVarFp.patchJobAdvancedSettings(jobId, advancedSettingsPatchRequest, options).then((request) => request(axios, basePath));
         },
     };
 };
@@ -72923,6 +73521,19 @@ export class JobConfigurationApi extends BaseAPI {
      */
     public getJobAdvancedSettingsContext(organizationId: string, jobId: string, options?: RawAxiosRequestConfig) {
         return JobConfigurationApiFp(this.configuration).getJobAdvancedSettingsContext(organizationId, jobId, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * Saves only the keys of `changes` and `reset`: every other setting keeps its stored value. A key of `reset` goes back to the value a new job on the same cluster gets. A body with no key in either saves nothing and returns the settings.  Put in `expected` the value you read for each key you change: when another save changed one since, nothing is saved and the API answers 409.  The settings are checked as they would be saved, with the rules of the PUT. The caller needs the manager permission on the project and the viewer permission on the cluster, as for the PUT.  The codes in the `errors` of a 400: * `INVALID_BODY`: the body isn\'t a JSON object of at most 1 MiB, without duplicate keys or   more than 10 levels of nesting, holding only `changes` (an object), `reset` (a list of   keys) and `expected` (an object); or a key is twice in `reset`. * `UNKNOWN_KEY`: `key`, as sent, is not a job setting. * `ALIAS_KEY`: the key sent is an old name of the setting `key`. * `CHANGED_AND_RESET`: the key is both in `changes` and in `reset`. * `EXPECTED_WITHOUT_CHANGE`: the key is in `expected` only. * `INVALID_TYPE`: the value doesn\'t have the key\'s type, or is `null` for a key that can\'t   be null. * `INVALID_VALUE`: a check of the settings, those of the `build.*` keys included, refused   the value.  A 500 means the stored settings can\'t be read: nothing was saved. 
+     * @summary Change some advanced settings
+     * @param {string} jobId Job ID
+     * @param {AdvancedSettingsPatchRequest} advancedSettingsPatchRequest 
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof JobConfigurationApi
+     */
+    public patchJobAdvancedSettings(jobId: string, advancedSettingsPatchRequest: AdvancedSettingsPatchRequest, options?: RawAxiosRequestConfig) {
+        return JobConfigurationApiFp(this.configuration).patchJobAdvancedSettings(jobId, advancedSettingsPatchRequest, options).then((request) => request(this.axios, this.basePath));
     }
 }
 
@@ -90574,6 +91185,53 @@ export const TerraformConfigurationApiAxiosParamCreator = function (configuratio
                 options: localVarRequestOptions,
             };
         },
+        /**
+         * Saves only the keys of `changes` and `reset`: every other setting keeps its stored value. A key of `reset` goes back to the value a new Terraform service on the same cluster gets. A body with no key in either saves nothing and returns the settings.  Put in `expected` the value you read for each key you change: when another save changed one since, nothing is saved and the API answers 409.  The settings are checked as they would be saved, with the rules of the PUT. The caller needs the manager permission on the project and the viewer permission on the cluster, as for the PUT.  The codes in the `errors` of a 400: * `INVALID_BODY`: the body isn\'t a JSON object of at most 1 MiB, without duplicate keys or   more than 10 levels of nesting, holding only `changes` (an object), `reset` (a list of   keys) and `expected` (an object); or a key is twice in `reset`. * `UNKNOWN_KEY`: `key`, as sent, is not a Terraform service setting. * `ALIAS_KEY`: the key sent is an old name of the setting `key`. * `CHANGED_AND_RESET`: the key is both in `changes` and in `reset`. * `EXPECTED_WITHOUT_CHANGE`: the key is in `expected` only. * `INVALID_TYPE`: the value doesn\'t have the key\'s type, or is `null` for a key that can\'t   be null. * `INVALID_VALUE`: a check of the settings, those of the `build.*` keys included, refused   the value.  A 500 means the stored settings can\'t be read: nothing was saved. 
+         * @summary Change some advanced settings
+         * @param {string} terraformId 
+         * @param {AdvancedSettingsPatchRequest} advancedSettingsPatchRequest 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        patchTerraformAdvancedSettings: async (terraformId: string, advancedSettingsPatchRequest: AdvancedSettingsPatchRequest, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'terraformId' is not null or undefined
+            assertParamExists('patchTerraformAdvancedSettings', 'terraformId', terraformId)
+            // verify required parameter 'advancedSettingsPatchRequest' is not null or undefined
+            assertParamExists('patchTerraformAdvancedSettings', 'advancedSettingsPatchRequest', advancedSettingsPatchRequest)
+            const localVarPath = `/terraform/{terraformId}/advancedSettings`
+                .replace(`{${"terraformId"}}`, encodeURIComponent(String(terraformId)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'PATCH', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication ApiKeyAuth required
+            await setApiKeyToObject(localVarHeaderParameter, "Authorization", configuration)
+
+            // authentication bearerAuth required
+            // http bearer authentication required
+            await setBearerAuthToObject(localVarHeaderParameter, configuration)
+
+
+    
+            localVarHeaderParameter['Content-Type'] = 'application/json';
+
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+            localVarRequestOptions.data = serializeDataIfNeeded(advancedSettingsPatchRequest, localVarRequestOptions, configuration)
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
     }
 };
 
@@ -90625,6 +91283,20 @@ export const TerraformConfigurationApiFp = function(configuration?: Configuratio
             const localVarOperationServerBasePath = operationServerMap['TerraformConfigurationApi.getTerraformAdvancedSettingsContext']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
+        /**
+         * Saves only the keys of `changes` and `reset`: every other setting keeps its stored value. A key of `reset` goes back to the value a new Terraform service on the same cluster gets. A body with no key in either saves nothing and returns the settings.  Put in `expected` the value you read for each key you change: when another save changed one since, nothing is saved and the API answers 409.  The settings are checked as they would be saved, with the rules of the PUT. The caller needs the manager permission on the project and the viewer permission on the cluster, as for the PUT.  The codes in the `errors` of a 400: * `INVALID_BODY`: the body isn\'t a JSON object of at most 1 MiB, without duplicate keys or   more than 10 levels of nesting, holding only `changes` (an object), `reset` (a list of   keys) and `expected` (an object); or a key is twice in `reset`. * `UNKNOWN_KEY`: `key`, as sent, is not a Terraform service setting. * `ALIAS_KEY`: the key sent is an old name of the setting `key`. * `CHANGED_AND_RESET`: the key is both in `changes` and in `reset`. * `EXPECTED_WITHOUT_CHANGE`: the key is in `expected` only. * `INVALID_TYPE`: the value doesn\'t have the key\'s type, or is `null` for a key that can\'t   be null. * `INVALID_VALUE`: a check of the settings, those of the `build.*` keys included, refused   the value.  A 500 means the stored settings can\'t be read: nothing was saved. 
+         * @summary Change some advanced settings
+         * @param {string} terraformId 
+         * @param {AdvancedSettingsPatchRequest} advancedSettingsPatchRequest 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async patchTerraformAdvancedSettings(terraformId: string, advancedSettingsPatchRequest: AdvancedSettingsPatchRequest, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<TerraformAdvancedSettings>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.patchTerraformAdvancedSettings(terraformId, advancedSettingsPatchRequest, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['TerraformConfigurationApi.patchTerraformAdvancedSettings']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
     }
 };
 
@@ -90666,6 +91338,17 @@ export const TerraformConfigurationApiFactory = function (configuration?: Config
          */
         getTerraformAdvancedSettingsContext(organizationId: string, terraformId: string, options?: RawAxiosRequestConfig): AxiosPromise<AdvancedSettingsContextResponse> {
             return localVarFp.getTerraformAdvancedSettingsContext(organizationId, terraformId, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * Saves only the keys of `changes` and `reset`: every other setting keeps its stored value. A key of `reset` goes back to the value a new Terraform service on the same cluster gets. A body with no key in either saves nothing and returns the settings.  Put in `expected` the value you read for each key you change: when another save changed one since, nothing is saved and the API answers 409.  The settings are checked as they would be saved, with the rules of the PUT. The caller needs the manager permission on the project and the viewer permission on the cluster, as for the PUT.  The codes in the `errors` of a 400: * `INVALID_BODY`: the body isn\'t a JSON object of at most 1 MiB, without duplicate keys or   more than 10 levels of nesting, holding only `changes` (an object), `reset` (a list of   keys) and `expected` (an object); or a key is twice in `reset`. * `UNKNOWN_KEY`: `key`, as sent, is not a Terraform service setting. * `ALIAS_KEY`: the key sent is an old name of the setting `key`. * `CHANGED_AND_RESET`: the key is both in `changes` and in `reset`. * `EXPECTED_WITHOUT_CHANGE`: the key is in `expected` only. * `INVALID_TYPE`: the value doesn\'t have the key\'s type, or is `null` for a key that can\'t   be null. * `INVALID_VALUE`: a check of the settings, those of the `build.*` keys included, refused   the value.  A 500 means the stored settings can\'t be read: nothing was saved. 
+         * @summary Change some advanced settings
+         * @param {string} terraformId 
+         * @param {AdvancedSettingsPatchRequest} advancedSettingsPatchRequest 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        patchTerraformAdvancedSettings(terraformId: string, advancedSettingsPatchRequest: AdvancedSettingsPatchRequest, options?: RawAxiosRequestConfig): AxiosPromise<TerraformAdvancedSettings> {
+            return localVarFp.patchTerraformAdvancedSettings(terraformId, advancedSettingsPatchRequest, options).then((request) => request(axios, basePath));
         },
     };
 };
@@ -90713,6 +91396,19 @@ export class TerraformConfigurationApi extends BaseAPI {
      */
     public getTerraformAdvancedSettingsContext(organizationId: string, terraformId: string, options?: RawAxiosRequestConfig) {
         return TerraformConfigurationApiFp(this.configuration).getTerraformAdvancedSettingsContext(organizationId, terraformId, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * Saves only the keys of `changes` and `reset`: every other setting keeps its stored value. A key of `reset` goes back to the value a new Terraform service on the same cluster gets. A body with no key in either saves nothing and returns the settings.  Put in `expected` the value you read for each key you change: when another save changed one since, nothing is saved and the API answers 409.  The settings are checked as they would be saved, with the rules of the PUT. The caller needs the manager permission on the project and the viewer permission on the cluster, as for the PUT.  The codes in the `errors` of a 400: * `INVALID_BODY`: the body isn\'t a JSON object of at most 1 MiB, without duplicate keys or   more than 10 levels of nesting, holding only `changes` (an object), `reset` (a list of   keys) and `expected` (an object); or a key is twice in `reset`. * `UNKNOWN_KEY`: `key`, as sent, is not a Terraform service setting. * `ALIAS_KEY`: the key sent is an old name of the setting `key`. * `CHANGED_AND_RESET`: the key is both in `changes` and in `reset`. * `EXPECTED_WITHOUT_CHANGE`: the key is in `expected` only. * `INVALID_TYPE`: the value doesn\'t have the key\'s type, or is `null` for a key that can\'t   be null. * `INVALID_VALUE`: a check of the settings, those of the `build.*` keys included, refused   the value.  A 500 means the stored settings can\'t be read: nothing was saved. 
+     * @summary Change some advanced settings
+     * @param {string} terraformId 
+     * @param {AdvancedSettingsPatchRequest} advancedSettingsPatchRequest 
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof TerraformConfigurationApi
+     */
+    public patchTerraformAdvancedSettings(terraformId: string, advancedSettingsPatchRequest: AdvancedSettingsPatchRequest, options?: RawAxiosRequestConfig) {
+        return TerraformConfigurationApiFp(this.configuration).patchTerraformAdvancedSettings(terraformId, advancedSettingsPatchRequest, options).then((request) => request(this.axios, this.basePath));
     }
 }
 
