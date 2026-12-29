@@ -127,6 +127,50 @@ export interface AccountInfoEditRequest {
     'communication_email'?: string;
 }
 /**
+ * The two texts a `BOOLEAN_TEXT` setting holds, such as `true` and `false`, or `on` and `off`.
+ * @export
+ * @interface AdvancedSettingBooleanTexts
+ */
+export interface AdvancedSettingBooleanTexts {
+    /**
+     * The text for on.
+     * @type {string}
+     * @memberof AdvancedSettingBooleanTexts
+     */
+    'on'?: string;
+    /**
+     * The text for off.
+     * @type {string}
+     * @memberof AdvancedSettingBooleanTexts
+     */
+    'off'?: string;
+}
+/**
+ * A group of advanced settings, such as \"Traffic\", and the topics inside it.
+ * @export
+ * @interface AdvancedSettingCategory
+ */
+export interface AdvancedSettingCategory {
+    /**
+     * The category\'s identifier, which a setting\'s `category` names, for example `traffic`.
+     * @type {string}
+     * @memberof AdvancedSettingCategory
+     */
+    'id'?: string;
+    /**
+     * The title to show.
+     * @type {string}
+     * @memberof AdvancedSettingCategory
+     */
+    'title'?: string;
+    /**
+     * The topics of the category, in the order to show them.
+     * @type {Array<AdvancedSettingTopic>}
+     * @memberof AdvancedSettingCategory
+     */
+    'topics'?: Array<AdvancedSettingTopic>;
+}
+/**
  * What the custom certificate\'s chain says about its first certificate, the leaf. Read from the certificate chain only: it never holds the private key.
  * @export
  * @interface AdvancedSettingCertificateSummary
@@ -156,6 +200,81 @@ export interface AdvancedSettingCertificateSummary {
      * @memberof AdvancedSettingCertificateSummary
      */
     'expires_at'?: string | null;
+}
+/**
+ * A value to offer, with its texts. On a list setting, it is one entry of the list.
+ * @export
+ * @interface AdvancedSettingChoice
+ */
+export interface AdvancedSettingChoice {
+    /**
+     * The value, as `stored_as` says. It can be a boolean, a number, a text, a list, an object or null.
+     * @type {any}
+     * @memberof AdvancedSettingChoice
+     */
+    'value'?: any;
+    /**
+     * The title to show.
+     * @type {string}
+     * @memberof AdvancedSettingChoice
+     */
+    'title'?: string;
+    /**
+     * What the value does. Can be empty.
+     * @type {string}
+     * @memberof AdvancedSettingChoice
+     */
+    'explanation'?: string;
+    /**
+     * When to pick it. Can be empty.
+     * @type {string}
+     * @memberof AdvancedSettingChoice
+     */
+    'when_to_use'?: string;
+    /**
+     * What to check before picking it. Can be empty.
+     * @type {string}
+     * @memberof AdvancedSettingChoice
+     */
+    'caution'?: string;
+}
+/**
+ * A ready search to offer before people type.
+ * @export
+ * @interface AdvancedSettingCommonNeed
+ */
+export interface AdvancedSettingCommonNeed {
+    /**
+     * The sentence to show, for example \"Requests time out\".
+     * @type {string}
+     * @memberof AdvancedSettingCommonNeed
+     */
+    'text'?: string;
+    /**
+     * The search it runs, for example `504`.
+     * @type {string}
+     * @memberof AdvancedSettingCommonNeed
+     */
+    'search'?: string;
+}
+/**
+ * A value people often pick.
+ * @export
+ * @interface AdvancedSettingCommonValue
+ */
+export interface AdvancedSettingCommonValue {
+    /**
+     * The value, for example 60. It can be a boolean, a number, a text, a list, an object or null.
+     * @type {any}
+     * @memberof AdvancedSettingCommonValue
+     */
+    'value'?: any;
+    /**
+     * A short explanation, for example \"One minute\".
+     * @type {string}
+     * @memberof AdvancedSettingCommonValue
+     */
+    'explanation'?: string;
 }
 /**
  * One key\'s context. A field with nothing to say holds null, an empty list or true. A cluster fills `default`, `default_uncertain`, `locked_reason`, `supported`, `unsupported_reason`, `unsupported_choices`, `unmet_requirements` and `certificate`. An application, a container or a Helm service fills `inherited_value`, `inherited_from`, `inherited_unknown_reason` and `follows_cluster`. Both fill `editable` and `last_change`.
@@ -255,6 +374,25 @@ export interface AdvancedSettingContext {
     'certificate'?: AdvancedSettingCertificateSummary | null;
 }
 /**
+ * What changing a setting causes.
+ * @export
+ * @interface AdvancedSettingImpact
+ */
+export interface AdvancedSettingImpact {
+    /**
+     * What it causes. Today `DOWNTIME`, `CLOUD_COST`, `SERVICES_REDEPLOY` or `PENDING_INSTANCES`; more values can appear.
+     * @type {string}
+     * @memberof AdvancedSettingImpact
+     */
+    'type'?: string;
+    /**
+     * The sentence to show.
+     * @type {string}
+     * @memberof AdvancedSettingImpact
+     */
+    'text'?: string;
+}
+/**
  * The change that set a key\'s current value.
  * @export
  * @interface AdvancedSettingLastChange
@@ -272,6 +410,100 @@ export interface AdvancedSettingLastChange {
      * @memberof AdvancedSettingLastChange
      */
     'origin'?: string;
+}
+/**
+ * When a setting stops being editable.
+ * @export
+ * @interface AdvancedSettingLock
+ */
+export interface AdvancedSettingLock {
+    /**
+     * When it locks. Today `AFTER_FIRST_DEPLOYMENT` (it can\'t change after the first deployment) or `ONCE_SET` (once it holds a value, it can\'t be emptied); more values can appear.
+     * @type {string}
+     * @memberof AdvancedSettingLock
+     */
+    'type'?: string;
+    /**
+     * The sentence to show, which says why and what to do instead.
+     * @type {string}
+     * @memberof AdvancedSettingLock
+     */
+    'reason'?: string;
+}
+/**
+ * While its setting holds a value (on, set, not empty), the setting `key` must hold `value`. When `key` is a multi-choice setting, its chosen values must include `value`.
+ * @export
+ * @interface AdvancedSettingRequirement
+ */
+export interface AdvancedSettingRequirement {
+    /**
+     * The key of the setting that must hold `value`, in the advanced settings that `scope` names.
+     * @type {string}
+     * @memberof AdvancedSettingRequirement
+     */
+    'key'?: string;
+    /**
+     * The value `key` must hold. It can be a boolean, a number, a text, a list, an object or null.
+     * @type {any}
+     * @memberof AdvancedSettingRequirement
+     */
+    'value'?: any;
+    /**
+     * Where `key` lives: `CLUSTER`, the advanced settings of the cluster (the service\'s cluster for a service setting), or `SERVICE`, those of the same service; more values can appear.
+     * @type {string}
+     * @memberof AdvancedSettingRequirement
+     */
+    'scope'?: string;
+}
+/**
+ * A value with a meaning of its own.
+ * @export
+ * @interface AdvancedSettingSpecialValue
+ */
+export interface AdvancedSettingSpecialValue {
+    /**
+     * The value, for example -1. It can be a boolean, a number, a text, a list, an object or null.
+     * @type {any}
+     * @memberof AdvancedSettingSpecialValue
+     */
+    'value'?: any;
+    /**
+     * What it means, for example \"No limit\".
+     * @type {string}
+     * @memberof AdvancedSettingSpecialValue
+     */
+    'meaning'?: string;
+}
+/**
+ * A topic inside a category, such as \"Timeouts and retries\".
+ * @export
+ * @interface AdvancedSettingTopic
+ */
+export interface AdvancedSettingTopic {
+    /**
+     * The topic\'s identifier, which a setting\'s `topic` names, for example `timeouts_and_retries`. No two topics of one answer share it.
+     * @type {string}
+     * @memberof AdvancedSettingTopic
+     */
+    'id'?: string;
+    /**
+     * The title to show.
+     * @type {string}
+     * @memberof AdvancedSettingTopic
+     */
+    'title'?: string;
+    /**
+     * One sentence on what the topic\'s settings are for.
+     * @type {string}
+     * @memberof AdvancedSettingTopic
+     */
+    'description'?: string;
+    /**
+     * Words and error codes people type to find the topic\'s settings, such as `504` or `websocket`.
+     * @type {Array<string>}
+     * @memberof AdvancedSettingTopic
+     */
+    'search_words'?: Array<string>;
 }
 /**
  * Something the key needs and doesn\'t have yet.
@@ -3456,6 +3688,12 @@ export interface ApplicationAdvancedSettings {
      */
     'network.ingress.proxy_buffering'?: string;
     /**
+     * An NGINX ingress setting: `on` or `off`, whether NGINX buffers the body of a client request before it forwards it (nginx `proxy-request-buffering`). Turn it `off` for streaming or for large uploads sent in parts. Defaults to `on`. 
+     * @type {string}
+     * @memberof ApplicationAdvancedSettings
+     */
+    'network.ingress.proxy_request_buffering'?: string;
+    /**
      * list of source ranges to allow access to ingress proxy.  This property can be used to whitelist source IP ranges for ingress proxy. The value is a comma separated list of CIDRs, e.g. 10.0.0.0/24,172.10.0.1 To allow all source ranges, set 0.0.0.0/0. 
      * @type {string}
      * @memberof ApplicationAdvancedSettings
@@ -3498,6 +3736,192 @@ export interface ApplicationAdvancedSettings {
      */
     'network.ingress.extra_headers'?: string;
     /**
+     * An NGINX ingress setting: the headers added to every response sent to visitors, header name to value, such as `X-Frame-Options` or `Content-Security-Policy`. Defaults to `{}`.  Don\'t put credentials in it: it is stored and returned as written to everyone who can read this service. 
+     * @type {{ [key: string]: string; }}
+     * @memberof ApplicationAdvancedSettings
+     */
+    'network.ingress.add_headers'?: { [key: string]: string; };
+    /**
+     * An NGINX ingress setting: the headers set on every request forwarded to the service, header name to value. Defaults to `{}`.  Don\'t put credentials in it: it is stored and returned as written to everyone who can read this service. 
+     * @type {{ [key: string]: string; }}
+     * @memberof ApplicationAdvancedSettings
+     */
+    'network.ingress.proxy_set_headers'?: { [key: string]: string; };
+    /**
+     * An NGINX ingress setting: the rate limit, in requests per minute. `null` (the default): no limit. 
+     * @type {number}
+     * @memberof ApplicationAdvancedSettings
+     */
+    'network.ingress.nginx_limit_rpm'?: number | null;
+    /**
+     * An NGINX ingress setting: the rate limit, in requests per second. `null` (the default): no limit. 
+     * @type {number}
+     * @memberof ApplicationAdvancedSettings
+     */
+    'network.ingress.nginx_limit_rps'?: number | null;
+    /**
+     * An NGINX ingress setting: the burst size of the rate limits, as a multiple of `network.ingress.nginx_limit_rps` or `network.ingress.nginx_limit_rpm`: how many requests over the limit a client may send in a short burst. `null` (the default): NGINX\'s default. 
+     * @type {number}
+     * @memberof ApplicationAdvancedSettings
+     */
+    'network.ingress.nginx_limit_burst_multiplier'?: number | null;
+    /**
+     * An NGINX ingress setting: the most connections open at once from one IP address. `null` (the default): no limit. 
+     * @type {number}
+     * @memberof ApplicationAdvancedSettings
+     */
+    'network.ingress.nginx_limit_connections'?: number | null;
+    /**
+     * An NGINX ingress setting: NGINX configuration added to the `server` block of the service\'s ingress, which NGINX runs as written. `null` (the default): none.  Changing it needs the admin permission on the project and on the cluster, otherwise the API answers 403.  Don\'t put credentials in it: it is stored and returned as written to everyone who can read this service. 
+     * @type {string}
+     * @memberof ApplicationAdvancedSettings
+     */
+    'network.ingress.nginx_controller_server_snippet'?: string | null;
+    /**
+     * An NGINX ingress setting: NGINX configuration added to the `location` block of the service\'s ingress, which NGINX runs as written. `null` (the default): none.  Changing it needs the admin permission on the project and on the cluster, otherwise the API answers 403.  Don\'t put credentials in it: it is stored and returned as written to everyone who can read this service. 
+     * @type {string}
+     * @memberof ApplicationAdvancedSettings
+     */
+    'network.ingress.nginx_controller_configuration_snippet'?: string | null;
+    /**
+     * An NGINX ingress setting: the HTTP status codes, from 100 to 599 and separated by commas, for which NGINX serves its own error page instead of the service\'s response. `null` (the default): none. 
+     * @type {string}
+     * @memberof ApplicationAdvancedSettings
+     */
+    'network.ingress.nginx_custom_http_errors'?: string | null;
+    /**
+     * Sends every request of a visitor to the same instance (session affinity) through the Gateway API route. `network.gateway_api.sticky_session_type` sets how a visitor is recognised. Defaults to false. 
+     * @type {boolean}
+     * @memberof ApplicationAdvancedSettings
+     */
+    'network.gateway_api.enable_sticky_session'?: boolean;
+    /**
+     * How the Gateway API route recognises a visitor when `network.gateway_api.enable_sticky_session` is true: `Cookie` (the gateway sets a cookie in the browser), `SourceIP` (visitors behind the same address share an instance), or a request header, written `{\"Header\":{\"name\":\"X-Header\"}}`. A bare header name, as older settings hold it, is read as a header too. Defaults to `Cookie`. 
+     * @type {string}
+     * @memberof ApplicationAdvancedSettings
+     */
+    'network.gateway_api.sticky_session_type'?: string;
+    /**
+     * Redirects every HTTP request to its HTTPS URL with a 301 through the Gateway API route. Defaults to true. 
+     * @type {boolean}
+     * @memberof ApplicationAdvancedSettings
+     */
+    'network.gateway_api.force_ssl_redirect'?: boolean;
+    /**
+     * Adds CORS headers to the responses of the Gateway API route, from `network.gateway_api.cors_allow_origin`, `network.gateway_api.cors_allow_methods` and `network.gateway_api.cors_allow_headers`, so that websites on other domains can call the service from a browser. Defaults to false. 
+     * @type {boolean}
+     * @memberof ApplicationAdvancedSettings
+     */
+    'network.gateway_api.enable_cors'?: boolean;
+    /**
+     * The origins allowed to call the service from a browser when `network.gateway_api.enable_cors` is true, separated by commas: the `Access-Control-Allow-Origin` header. Defaults to `*`, every origin. Don\'t put credentials in it. 
+     * @type {string}
+     * @memberof ApplicationAdvancedSettings
+     */
+    'network.gateway_api.cors_allow_origin'?: string;
+    /**
+     * The HTTP methods allowed in cross-origin requests when `network.gateway_api.enable_cors` is true, separated by commas: the `Access-Control-Allow-Methods` header. Defaults to `GET, PUT, POST, DELETE, PATCH, OPTIONS`. Don\'t put credentials in it. 
+     * @type {string}
+     * @memberof ApplicationAdvancedSettings
+     */
+    'network.gateway_api.cors_allow_methods'?: string;
+    /**
+     * The request headers allowed in cross-origin requests when `network.gateway_api.enable_cors` is true, separated by commas: the `Access-Control-Allow-Headers` header. Defaults to `DNT,Keep-Alive,User-Agent,X-Requested-With,If-Modified-Since,Cache-Control,Content-Type,Range,Authorization`. Don\'t put credentials in it. 
+     * @type {string}
+     * @memberof ApplicationAdvancedSettings
+     */
+    'network.gateway_api.cors_allow_headers'?: string;
+    /**
+     * The IPv4 or IPv6 addresses or CIDR ranges allowed to reach the service through the Gateway API route, separated by commas: every other source is refused. Defaults to `0.0.0.0/0, ::/0`, everyone. Empty: everyone. 
+     * @type {string}
+     * @memberof ApplicationAdvancedSettings
+     */
+    'network.gateway_api.whitelist_source_range'?: string;
+    /**
+     * The IPv4 or IPv6 addresses or CIDR ranges refused by the Gateway API route, separated by commas: every other source is allowed. Empty (the default): nobody is refused. 
+     * @type {string}
+     * @memberof ApplicationAdvancedSettings
+     */
+    'network.gateway_api.denylist_source_range'?: string;
+    /**
+     * The name of an environment variable of the service that holds the users of HTTP basic authentication on the Gateway API route, as plain `htpasswd` content (not base64), one `username:{SHA}...` entry per line. Visitors must then give a user name and a password. Empty (the default): no password.  It names the variable and never holds credentials: put the `htpasswd` content in a secret variable of the service. 
+     * @type {string}
+     * @memberof ApplicationAdvancedSettings
+     */
+    'network.gateway_api.basic_auth_env_var'?: string;
+    /**
+     * The most requests per minute the service accepts through the Gateway API route: the others get a 429. `null` (the default) or 0: no limit. 
+     * @type {number}
+     * @memberof ApplicationAdvancedSettings
+     */
+    'network.gateway_api.route_limit_rpm'?: number | null;
+    /**
+     * The most requests per second the service accepts through the Gateway API route: the others get a 429. `null` (the default) or 0: no limit. 
+     * @type {number}
+     * @memberof ApplicationAdvancedSettings
+     */
+    'network.gateway_api.route_limit_rps'?: number | null;
+    /**
+     * The IPv4 or IPv6 addresses or CIDR ranges that `network.gateway_api.route_limit_rpm` and `network.gateway_api.route_limit_rps` apply to, separated by commas: traffic from other sources isn\'t limited. Empty (the default): the limits apply to every visitor. 
+     * @type {string}
+     * @memberof ApplicationAdvancedSettings
+     */
+    'network.gateway_api.route_limit_source_cidrs'?: string;
+    /**
+     * The request headers, separated by commas, whose values `network.gateway_api.route_limit_rpm` and `network.gateway_api.route_limit_rps` count requests by (for example the header that carries an API key), instead of the source IP address. Empty (the default): counted by source IP address. Don\'t put credentials in it. 
+     * @type {string}
+     * @memberof ApplicationAdvancedSettings
+     */
+    'network.gateway_api.route_limit_headers'?: string;
+    /**
+     * The headers added to every response the Gateway API route sends to visitors, header name to value. Names use `[-a-zA-Z0-9]` only, values printable ASCII characters. Defaults to `{}`.  Don\'t put credentials in it: it is stored and returned as written to everyone who can read this service. 
+     * @type {{ [key: string]: string; }}
+     * @memberof ApplicationAdvancedSettings
+     */
+    'network.gateway_api.add_headers'?: { [key: string]: string; };
+    /**
+     * The headers set on every request the Gateway API route forwards to the service, header name to value: each replaces a header of the same name. Names use `[-a-zA-Z0-9]` only, values printable ASCII characters. Defaults to `{}`.  Don\'t put credentials in it: it is stored and returned as written to everyone who can read this service. 
+     * @type {{ [key: string]: string; }}
+     * @memberof ApplicationAdvancedSettings
+     */
+    'network.gateway_api.proxy_set_headers'?: { [key: string]: string; };
+    /**
+     * The HTTP status codes, from 100 to 599 and separated by commas, for which the Gateway API route serves its own error page instead of the service\'s response. `null` (the default): none. 
+     * @type {string}
+     * @memberof ApplicationAdvancedSettings
+     */
+    'network.gateway_api.custom_http_errors'?: string | null;
+    /**
+     * The most connections open at once from the Gateway API route to all the instances of the service: new ones get a 503. `null` (the default) or 0: no limit. 
+     * @type {number}
+     * @memberof ApplicationAdvancedSettings
+     */
+    'network.gateway_api.circuit_breaker.max_connections'?: number | null;
+    /**
+     * The most requests the Gateway API route holds while they wait for a connection to the service: new ones get a 503. `null` (the default) or 0: no limit. 
+     * @type {number}
+     * @memberof ApplicationAdvancedSettings
+     */
+    'network.gateway_api.circuit_breaker.max_pending_requests'?: number | null;
+    /**
+     * The most requests, active and waiting, the Gateway API route has open at once to the service: new ones get a 503. `null` (the default) or 0: no limit. 
+     * @type {number}
+     * @memberof ApplicationAdvancedSettings
+     */
+    'network.gateway_api.circuit_breaker.max_parallel_requests'?: number | null;
+    /**
+     * How long, in seconds, a connection from the Gateway API route to the service stays idle before the first TCP keepalive probe. `null` (the default) or 0: the gateway\'s default. 
+     * @type {number}
+     * @memberof ApplicationAdvancedSettings
+     */
+    'network.gateway_api.tcp_keepalive_idle_time_seconds'?: number | null;
+    /**
+     * The time, in seconds, between two TCP keepalive probes on an idle connection from the Gateway API route to the service. `null` (the default) or 0: the gateway\'s default. 
+     * @type {number}
+     * @memberof ApplicationAdvancedSettings
+     */
+    'network.gateway_api.tcp_keepalive_interval_seconds'?: number | null;
+    /**
      * Sets a timeout (in seconds) for requests proxied through the Gateway API route.
      * @type {number}
      * @memberof ApplicationAdvancedSettings
@@ -3509,6 +3933,12 @@ export interface ApplicationAdvancedSettings {
      * @memberof ApplicationAdvancedSettings
      */
     'network.gateway_api.http_connection_idle_timeout_seconds'?: number | null;
+    /**
+     * How long, in seconds, an HTTP stream proxied through the Gateway API route may last, even while data goes through it: the gateway closes it after that (Envoy\'s `max_stream_duration`). `null` (the default) or 0: the cluster\'s `envoy.gateway_api.http_max_stream_duration_seconds`, or the gateway\'s default when the cluster has none. 
+     * @type {number}
+     * @memberof ApplicationAdvancedSettings
+     */
+    'network.gateway_api.http_max_stream_duration_seconds'?: number | null;
     /**
      * Sets the number of retry attempts for requests proxied through the Gateway API route.
      * @type {number}
@@ -3563,6 +3993,24 @@ export interface ApplicationAdvancedSettings {
      * @memberof ApplicationAdvancedSettings
      */
     'security.read_only_root_filesystem'?: boolean;
+    /**
+     * The most CPU one instance of the service may use, in millicores (1000 is one vCPU). It must be at least the CPU the service reserves, or -1 to remove the limit: the instance may then use all the CPU of its node. `null` (the default): the CPU the service reserves. Setting it needs the cluster setting `allow_service_cpu_overcommit` to be true. 
+     * @type {number}
+     * @memberof ApplicationAdvancedSettings
+     */
+    'resources.override.limit.cpu_in_milli'?: number | null;
+    /**
+     * The most memory one instance of the service may use, in MiB: above it, the instance is killed. It must be at least the memory the service reserves. `null` (the default): the memory the service reserves. Setting it needs the cluster setting `allow_service_ram_overcommit` to be true. 
+     * @type {number}
+     * @memberof ApplicationAdvancedSettings
+     */
+    'resources.override.limit.ram_in_mib'?: number | null;
+    /**
+     * The DNS `ndots` option of the service\'s pods: a name with fewer dots than this is first looked up with the cluster\'s search domains appended. A value of 1 saves DNS queries for a service that mostly calls outside domains. `null` (the default): the Kubernetes default, 5. 
+     * @type {number}
+     * @memberof ApplicationAdvancedSettings
+     */
+    'network.dns.ndots'?: number | null;
 }
 
 export const ApplicationAdvancedSettingsDeploymentAntiaffinityPodEnum = {
@@ -8702,6 +9150,235 @@ export interface Cluster {
 
 
 /**
+ * One cluster advanced setting. Every field is always sent: texts are `\"\"` when empty, lists are `[]`, and the other fields are null when absent. A null `default` with `can_be_unset` false means Qovery sets the value per cluster, as `when_unset` says.
+ * @export
+ * @interface ClusterAdvancedSettingDefinition
+ */
+export interface ClusterAdvancedSettingDefinition {
+    /**
+     * The setting\'s key, as in the cluster\'s advanced settings (`getClusterAdvancedSettings`), for example `envoy.gateway_api.http_request_timeout_seconds`.
+     * @type {string}
+     * @memberof ClusterAdvancedSettingDefinition
+     */
+    'key': string;
+    /**
+     * Short name to show, for example \"Request timeout\".
+     * @type {string}
+     * @memberof ClusterAdvancedSettingDefinition
+     */
+    'label'?: string;
+    /**
+     * One or two sentences on what the setting does. Can be empty.
+     * @type {string}
+     * @memberof ClusterAdvancedSettingDefinition
+     */
+    'summary'?: string;
+    /**
+     * The longer explanation, in plain text, with a blank line between paragraphs. Can be empty.
+     * @type {string}
+     * @memberof ClusterAdvancedSettingDefinition
+     */
+    'details'?: string;
+    /**
+     * When to change the setting. Can be empty.
+     * @type {string}
+     * @memberof ClusterAdvancedSettingDefinition
+     */
+    'use_case'?: string;
+    /**
+     * The `id` of its category in `categories`. Today `traffic`, `security_and_access`, `logs_and_audit`, `compute_and_cost` or `nginx_legacy`; more values can appear.
+     * @type {string}
+     * @memberof ClusterAdvancedSettingDefinition
+     */
+    'category'?: string;
+    /**
+     * The `id` of its topic, one of the `topics` of its category, for example `timeouts_and_retries`; more values can appear.
+     * @type {string}
+     * @memberof ClusterAdvancedSettingDefinition
+     */
+    'topic'?: string;
+    /**
+     * Its place in the order to show the settings, from 1.
+     * @type {number}
+     * @memberof ClusterAdvancedSettingDefinition
+     */
+    'position'?: number;
+    /**
+     * The field to draw, which can differ from how the value is stored (`stored_as`). Today `TOGGLE`, `CHOICE`, `MULTI_CHOICE`, `NUMBER`, `DURATION`, `PERCENT` (a fraction from 0 to 1: 0.8 is 80 %), `TEXT`, `LONG_TEXT`, `IP_LIST`, `TEXT_LIST`, `STATUS_CODES`, `KEY_VALUE`, `COMMAND`, `CERTIFICATE` or `CERTIFICATE_LIST`; more values can appear. A client that doesn\'t know a kind can draw the field from `stored_as`.
+     * @type {string}
+     * @memberof ClusterAdvancedSettingDefinition
+     */
+    'kind'?: string;
+    /**
+     * The value\'s shape on the wire, as the advanced settings routes, the CLI and Terraform send it. Today `BOOLEAN`, `BOOLEAN_TEXT` (a text holding one of the two `boolean_texts`), `NUMBER`, `TEXT`, `TEXT_LIST`, `NUMBER_LIST`, `COMMA_TEXT` (one text of comma-separated values), `MAP` (an object of texts), `OBJECT` or `OBJECT_LIST`; more values can appear.
+     * @type {string}
+     * @memberof ClusterAdvancedSettingDefinition
+     */
+    'stored_as'?: string;
+    /**
+     * The two texts a `BOOLEAN_TEXT` setting holds. Null for any other `stored_as`.
+     * @type {AdvancedSettingBooleanTexts}
+     * @memberof ClusterAdvancedSettingDefinition
+     */
+    'boolean_texts'?: AdvancedSettingBooleanTexts | null;
+    /**
+     * The unit of a number. Today `seconds`, `days`, `weeks`, `mCPU`, `MiB`, `GiB` or `percent` (a whole number: 80 is 80 %); more values can appear. Null when the value has no unit.
+     * @type {string}
+     * @memberof ClusterAdvancedSettingDefinition
+     */
+    'unit'?: string | null;
+    /**
+     * The smallest value the API accepts; on a list, for each entry. Null when the API checks no minimum. It holds on every cluster kind the setting applies to, and one of them may check a stricter one.
+     * @type {number}
+     * @memberof ClusterAdvancedSettingDefinition
+     */
+    'min'?: number | null;
+    /**
+     * The largest value the API accepts; on a list, for each entry. Null when the API checks no maximum. It holds on every cluster kind the setting applies to, and one of them may check a stricter one.
+     * @type {number}
+     * @memberof ClusterAdvancedSettingDefinition
+     */
+    'max'?: number | null;
+    /**
+     * The most entries a list setting accepts. Null when the API checks no limit.
+     * @type {number}
+     * @memberof ClusterAdvancedSettingDefinition
+     */
+    'max_items'?: number | null;
+    /**
+     * The Java regular expression the API matches a non-empty value against; on a list, each entry. Null when the API checks none.
+     * @type {string}
+     * @memberof ClusterAdvancedSettingDefinition
+     */
+    'pattern'?: string | null;
+    /**
+     * The default value: a boolean, a number, a text, a list, an object or null. Null when the setting is unset by default (`can_be_unset` true), or when Qovery sets the value per cluster (`can_be_unset` false, see `when_unset`).
+     * @type {any}
+     * @memberof ClusterAdvancedSettingDefinition
+     */
+    'default'?: any;
+    /**
+     * Whether the setting accepts null, which leaves it unset (see `when_unset`).
+     * @type {boolean}
+     * @memberof ClusterAdvancedSettingDefinition
+     */
+    'can_be_unset'?: boolean;
+    /**
+     * What happens while the setting is null, or what Qovery picks when it sets the value per cluster. Can be empty.
+     * @type {string}
+     * @memberof ClusterAdvancedSettingDefinition
+     */
+    'when_unset'?: string;
+    /**
+     * What an empty text or an empty list means. Can be empty.
+     * @type {string}
+     * @memberof ClusterAdvancedSettingDefinition
+     */
+    'when_empty'?: string;
+    /**
+     * What 0 means. Empty on every cluster setting today.
+     * @type {string}
+     * @memberof ClusterAdvancedSettingDefinition
+     */
+    'when_zero'?: string;
+    /**
+     * Values with a meaning of their own, such as -1 for \"No limit\". Empty on every cluster setting today.
+     * @type {Array<AdvancedSettingSpecialValue>}
+     * @memberof ClusterAdvancedSettingDefinition
+     */
+    'special_values'?: Array<AdvancedSettingSpecialValue>;
+    /**
+     * The values to offer, in the order to show them; on a list setting, each choice is one entry. Unless `accepts_other_values` is true, the API accepts no other value. Empty when the setting has no choices.
+     * @type {Array<AdvancedSettingChoice>}
+     * @memberof ClusterAdvancedSettingDefinition
+     */
+    'choices'?: Array<AdvancedSettingChoice>;
+    /**
+     * True when `choices` are only suggestions, and other values are accepted too.
+     * @type {boolean}
+     * @memberof ClusterAdvancedSettingDefinition
+     */
+    'accepts_other_values'?: boolean;
+    /**
+     * Values people often pick, each with a short explanation, such as 60 for \"One minute\".
+     * @type {Array<AdvancedSettingCommonValue>}
+     * @memberof ClusterAdvancedSettingDefinition
+     */
+    'common_values'?: Array<AdvancedSettingCommonValue>;
+    /**
+     * The value most people pick, when it is known: a boolean, a number, a text, a list or an object. Null when it is not known.
+     * @type {any}
+     * @memberof ClusterAdvancedSettingDefinition
+     */
+    'most_chosen'?: any;
+    /**
+     * From 1 to 10 for the settings people change most, 1 being the most. Null for the others.
+     * @type {number}
+     * @memberof ClusterAdvancedSettingDefinition
+     */
+    'popular_rank'?: number | null;
+    /**
+     * Words and error codes people type to find the setting, such as `504` or `timeout`.
+     * @type {Array<string>}
+     * @memberof ClusterAdvancedSettingDefinition
+     */
+    'search_words'?: Array<string>;
+    /**
+     * What other settings must hold while this one holds a value (on, set, not empty). The API refuses a change that breaks it.
+     * @type {Array<AdvancedSettingRequirement>}
+     * @memberof ClusterAdvancedSettingDefinition
+     */
+    'requires'?: Array<AdvancedSettingRequirement>;
+    /**
+     * Keys of the cluster settings that can\'t be used at the same time as this one. The API refuses a change that uses both.
+     * @type {Array<string>}
+     * @memberof ClusterAdvancedSettingDefinition
+     */
+    'conflicts_with'?: Array<string>;
+    /**
+     * The cloud providers the setting works on. Today `AWS`, `SCW`, `GCP` or `AZURE`; more values can appear. Empty means every provider.
+     * @type {Array<string>}
+     * @memberof ClusterAdvancedSettingDefinition
+     */
+    'cloud_providers'?: Array<string>;
+    /**
+     * The kinds of cluster the setting works on. Today `EKS`, `DOKS`, `SCW_KAPSULE`, `GKE`, `AKS`, `EKS_SELF_MANAGED`, `SCW_SELF_MANAGED`, `GKE_SELF_MANAGED`, `AKS_SELF_MANAGED`, `EKS_ANYWHERE` or `SELF_MANAGED`; more values can appear. Empty means every kind.
+     * @type {Array<string>}
+     * @memberof ClusterAdvancedSettingDefinition
+     */
+    'cluster_kinds'?: Array<string>;
+    /**
+     * What changing the setting causes, each with the sentence to show. Empty when it causes nothing to warn about.
+     * @type {Array<AdvancedSettingImpact>}
+     * @memberof ClusterAdvancedSettingDefinition
+     */
+    'impact'?: Array<AdvancedSettingImpact>;
+    /**
+     * When the setting stops being editable, and why. Null when it can always be changed.
+     * @type {AdvancedSettingLock}
+     * @memberof ClusterAdvancedSettingDefinition
+     */
+    'locked'?: AdvancedSettingLock | null;
+    /**
+     * The fields of the value that hold a secret: a client masks them, and never shows or logs them. Today only `tls_key`, on `envoy.custom_certificate`.
+     * @type {Array<string>}
+     * @memberof ClusterAdvancedSettingDefinition
+     */
+    'secret_fields'?: Array<string>;
+    /**
+     * A link to the setting\'s page on a Qovery documentation site. Null when there is none.
+     * @type {string}
+     * @memberof ClusterAdvancedSettingDefinition
+     */
+    'docs_url'?: string | null;
+    /**
+     * True for a setting of the NGINX ingress, which Envoy Gateway replaces.
+     * @type {boolean}
+     * @memberof ClusterAdvancedSettingDefinition
+     */
+    'legacy'?: boolean;
+}
+/**
  * 
  * @export
  * @interface ClusterAdvancedSettings
@@ -8864,6 +9541,48 @@ export interface ClusterAdvancedSettings {
      */
     'aws.eks.enable_alb_controller'?: boolean;
     /**
+     * AWS only. Number of replicas of the AWS Load Balancer Controller. At least 1; 2 or more on a production cluster, for high availability. Default: 2. 
+     * @type {number}
+     * @memberof ClusterAdvancedSettings
+     */
+    'aws.eks.alb_controller.replicas'?: number;
+    /**
+     * AWS only. Minimum CPU, in millicores, the vertical pod autoscaler gives the AWS Load Balancer Controller. At most `aws.eks.alb_controller.vpa.vcpu.max_in_milli_cpu`. Default: 250. 
+     * @type {number}
+     * @memberof ClusterAdvancedSettings
+     */
+    'aws.eks.alb_controller.vpa.vcpu.min_in_milli_cpu'?: number;
+    /**
+     * AWS only. Maximum CPU, in millicores, the vertical pod autoscaler gives the AWS Load Balancer Controller. At least `aws.eks.alb_controller.vpa.vcpu.min_in_milli_cpu`. Default: 250. 
+     * @type {number}
+     * @memberof ClusterAdvancedSettings
+     */
+    'aws.eks.alb_controller.vpa.vcpu.max_in_milli_cpu'?: number;
+    /**
+     * AWS only. Minimum memory, in MiB, the vertical pod autoscaler gives the AWS Load Balancer Controller. At most `aws.eks.alb_controller.vpa.memory.max_in_mib`. Default: 128. 
+     * @type {number}
+     * @memberof ClusterAdvancedSettings
+     */
+    'aws.eks.alb_controller.vpa.memory.min_in_mib'?: number;
+    /**
+     * AWS only. Maximum memory, in MiB, the vertical pod autoscaler gives the AWS Load Balancer Controller. At least `aws.eks.alb_controller.vpa.memory.min_in_mib`. Default: 128. 
+     * @type {number}
+     * @memberof ClusterAdvancedSettings
+     */
+    'aws.eks.alb_controller.vpa.memory.max_in_mib'?: number;
+    /**
+     * AWS only. IP ranges, IPv4 or IPv6 in CIDR notation, allowed to reach the cluster\'s network load balancer. They apply to every service behind it. A range added to the list must be in canonical form, with no host bits set. Default: an empty list. 
+     * @type {Array<string>}
+     * @memberof ClusterAdvancedSettings
+     */
+    'aws.eks.alb_controller.load_balancer_source_ranges'?: Array<string>;
+    /**
+     * AWS only. Whether the cluster\'s load balancer can be reached from the internet:   * `internet-facing`: reachable from the internet   * `internal`: reachable only from the cluster\'s VPC, for example for internal tools behind a VPN Changing it replaces the load balancer, with up to a few minutes of downtime. Default: `internet-facing`. 
+     * @type {string}
+     * @memberof ClusterAdvancedSettings
+     */
+    'aws.eks.alb_controller.load_balancer_scheme'?: string;
+    /**
      * Enable the AWS EFS CSI driver EKS add-on to provision EFS-backed persistent volumes on the cluster.
      * @type {boolean}
      * @memberof ClusterAdvancedSettings
@@ -8893,6 +9612,12 @@ export interface ClusterAdvancedSettings {
      * @memberof ClusterAdvancedSettings
      */
     'load_balancer.size'?: string;
+    /**
+     * Sizing profile of the cluster, which sets its default resource allocation. One of:   * `Small`: 3 to 5 nodes, 12 to 20 vCPUs, about 50 to 100 pods (development, staging, small internal tools)   * `Medium`: 6 to 10 nodes, 48 to 80 vCPUs, about 200 to 400 pods (most production apps)   * `Large`: 11 to 20 nodes, 176 to 320 vCPUs, about 500 to 1,000 pods (high traffic, many microservices)   * `ExtraLarge`: more than 20 nodes, 400 vCPUs and 1,000 pods (intensive data processing, AI workloads) Default: `Medium`. 
+     * @type {string}
+     * @memberof ClusterAdvancedSettings
+     */
+    'cluster.profile'?: string;
     /**
      * Number of availability zones the cluster nodes run in. A value below 3 is only accepted on AWS EKS clusters with Karpenter, Azure AKS clusters and Scaleway Kapsule clusters. Production clusters run in 2 or 3 zones: a single zone is refused on a production cluster, and a cluster created with a single zone can\'t be switched to production. AWS: nodes and NAT gateways run in the first zones of the region. The VPC keeps all its subnets in every zone, so managed databases are not affected; the private subnets of the other zones route through the first zone\'s NAT gateway. Azure: subnets, NAT gateways and node pools are created in the first zones of the region. Scaleway: node pools are created in the cluster zone first, where the public gateway runs. It can only be set before the first deployment of the cluster. When absent, it defaults to 3, which keeps the current zone layout. 
      * @type {number}
@@ -8948,11 +9673,29 @@ export interface ClusterAdvancedSettings {
      */
     'database.redis.allowed_cidrs'?: Array<string>;
     /**
+     * AWS EKS only. Members of the AWS IAM group `aws.iam.admin_group` become administrators of the cluster. `aws.iam.admin_group` must be set when it is true. Default: true. 
+     * @type {boolean}
+     * @memberof ClusterAdvancedSettings
+     */
+    'aws.iam.enable_admin_group_sync'?: boolean;
+    /**
      * AWS IAM group name with cluster access
      * @type {string}
      * @memberof ClusterAdvancedSettings
      */
     'aws.iam.admin_group'?: string;
+    /**
+     * AWS EKS only. Lets IAM users connect to the cluster with AWS SSO, through the role `aws.iam.sso_role_arn`, which must be set when it is true. Default: false. 
+     * @type {boolean}
+     * @memberof ClusterAdvancedSettings
+     */
+    'aws.iam.enable_sso'?: boolean;
+    /**
+     * AWS only. ARN of the SSO role your team connects to the cluster with, when `aws.iam.enable_sso` is true. Don\'t put credentials in it. Default: empty. 
+     * @type {string}
+     * @memberof ClusterAdvancedSettings
+     */
+    'aws.iam.sso_role_arn'?: string;
     /**
      * Specify the [IMDS](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-instance-metadata.html) version you want to use:   * `required`: IMDS V2 only   * `optional`: IMDS V1 + V2 
      * @type {string}
@@ -9002,6 +9745,30 @@ export interface ClusterAdvancedSettings {
      */
     'aws.eks.karpenter.preference_policy'?: ClusterAdvancedSettingsAwsEksKarpenterPreferencePolicyEnum;
     /**
+     * AWS only. ARN of your AWS KMS key, `arn:aws:kms:<region>:<account-id>:key/<key-id>`, that encrypts the cluster\'s Kubernetes secrets. Don\'t put credentials in it. Once set, it can\'t be removed: going back needs a new cluster. Default: empty, no encryption with your own key. 
+     * @type {string}
+     * @memberof ClusterAdvancedSettings
+     */
+    'aws.eks.encrypt_secrets_kms_key_arn'?: string;
+    /**
+     * AWS EKS only. Turns on the EKS Pod Identity add-on, so pods can get AWS permissions through EKS Pod Identity. Default: false. 
+     * @type {boolean}
+     * @memberof ClusterAdvancedSettings
+     */
+    'aws.eks.enable_pod_identity_addon'?: boolean;
+    /**
+     * AWS EKS with Karpenter only. Caches the public ECR images of the Qovery-managed infrastructure components in the private ECR registry of the cluster\'s AWS account and region, so nodes pull less through the NAT gateway. On a VPC managed by Qovery, the cluster must use NAT gateways. Default: false. 
+     * @type {boolean}
+     * @memberof ClusterAdvancedSettings
+     */
+    'aws.ecr.enable_pull_through_cache'?: boolean;
+    /**
+     * AWS EKS only. Customer-managed IAM policies attached to the Qovery-managed EKS worker and Karpenter node roles, each listed once as an ARN: `arn:<aws-partition>:iam::<account-id>:policy/<name>`. Qovery manages the attachments across cluster updates; you create and manage the policies in your AWS account. Nodes using either role get their permissions, and so do pods that use the node\'s role: scope each policy to what those nodes need. Don\'t put credentials in it. Default: an empty list. 
+     * @type {Array<string>}
+     * @memberof ClusterAdvancedSettings
+     */
+    'aws.eks.node_iam_policy_arns'?: Array<string>;
+    /**
      * 
      * @type {number}
      * @memberof ClusterAdvancedSettings
@@ -9039,6 +9806,84 @@ export interface ClusterAdvancedSettings {
      */
     'nginx.memory.limit_in_mib'?: number;
     /**
+     * Sends the cluster\'s traffic through Envoy Gateway (Gateway API) instead of the NGINX ingress controller. Requires `k8s.deploy_api_gateway` set to true. Turning it on can cause 30 seconds to 3 minutes of downtime on custom domains while DNS propagates. New services are then exposed through Envoy Gateway; NGINX stays deployed, but routes nothing. Default: false; Qovery sets it to true when it creates a cluster. 
+     * @type {boolean}
+     * @memberof ClusterAdvancedSettings
+     */
+    'k8s.use_api_gateway'?: boolean;
+    /**
+     * Deploys Envoy Gateway (Gateway API) on the cluster next to the NGINX ingress controller: both run, and services also get a URL served by Envoy Gateway. Default: false; Qovery sets it to true when it creates a cluster. 
+     * @type {boolean}
+     * @memberof ClusterAdvancedSettings
+     */
+    'k8s.deploy_api_gateway'?: boolean;
+    /**
+     * Uninstalls the NGINX ingress controller, once all the traffic goes through Envoy Gateway. Default: false; Qovery sets it to true when it creates a cluster. 
+     * @type {boolean}
+     * @memberof ClusterAdvancedSettings
+     */
+    'k8s.remove_nginx'?: boolean;
+    /**
+     * Static public IPs that you own, for the load balancer of the cluster\'s Envoy Gateway. Qovery maps them to the cloud provider\'s Kubernetes Service annotations. Each value is non-empty and listed once:   * AWS EKS: up to 3 Elastic IP allocation IDs (`eipalloc-...`)   * GCP GKE: up to 2 address resource names, for single or dual stack   * Azure AKS: up to 2 IP addresses without a prefix length, one IPv4 and one IPv6   * Scaleway Kapsule: up to 2 IP IDs (UUIDs) Refused on other cluster kinds. Changing it can recreate the Service and the cloud load balancer before the new IPs are used: plan a maintenance window, for tens of seconds to a few minutes of downtime. Don\'t put credentials in it. Default: an empty list. 
+     * @type {Array<string>}
+     * @memberof ClusterAdvancedSettings
+     */
+    'k8s.gateway.load_balancer_ip_allocation_ids'?: Array<string>;
+    /**
+     * Average CPU use of the Envoy proxies that serve the cluster\'s traffic above which the horizontal pod autoscaler adds proxies. A fraction from 0.0 to 1.0: 0.8 means 80 %. Default: null, not set. 
+     * @type {number}
+     * @memberof ClusterAdvancedSettings
+     */
+    'envoy.hpa.cpu_average_utilization_percentage_threshold'?: number | null;
+    /**
+     * Average memory use of the Envoy proxies that serve the cluster\'s traffic above which the horizontal pod autoscaler adds proxies. A fraction from 0.0 to 1.0: 0.8 means 80 %. Default: null, not set. 
+     * @type {number}
+     * @memberof ClusterAdvancedSettings
+     */
+    'envoy.hpa.memory_average_utilization_percentage_threshold'?: number | null;
+    /**
+     * Minimum number of Envoy proxies that serve the cluster\'s traffic, even when traffic is low. At least 1, and at most `envoy.hpa.max_number_instances`. For example 2, so that one can fail, or 3, one per zone on 3 zones. Default: 2; Qovery sets it to 1 when it creates a non-production cluster. 
+     * @type {number}
+     * @memberof ClusterAdvancedSettings
+     */
+    'envoy.hpa.min_number_instances'?: number;
+    /**
+     * Maximum number of Envoy proxies that serve the cluster\'s traffic, even at peak. At least 1, and at least `envoy.hpa.min_number_instances`. Default: 25. 
+     * @type {number}
+     * @memberof ClusterAdvancedSettings
+     */
+    'envoy.hpa.max_number_instances'?: number;
+    /**
+     * Number of replicas of the Envoy Gateway controller, which carries the gateway\'s configuration, not your traffic. At least 1. Default: 2; Qovery sets it to 1 when it creates a non-production cluster. 
+     * @type {number}
+     * @memberof ClusterAdvancedSettings
+     */
+    'envoy.gateway_controller.replicas'?: number;
+    /**
+     * CPU request, in millicores, of each Envoy Gateway controller pod, which carries the gateway\'s configuration, not your traffic. Not negative, at most `envoy.vcpu.limit_in_milli_cpu`, and at least 500 on GKE. Default: 250; Qovery sets it to 500 when it creates a GKE cluster. 
+     * @type {number}
+     * @memberof ClusterAdvancedSettings
+     */
+    'envoy.vcpu.request_in_milli_cpu'?: number;
+    /**
+     * CPU limit, in millicores, of each Envoy Gateway controller pod, which carries the gateway\'s configuration, not your traffic. At least `envoy.vcpu.request_in_milli_cpu`. Default: 250; Qovery sets it to 500 when it creates a GKE cluster. 
+     * @type {number}
+     * @memberof ClusterAdvancedSettings
+     */
+    'envoy.vcpu.limit_in_milli_cpu'?: number;
+    /**
+     * Memory request, in MiB, of each Envoy Gateway controller pod, which carries the gateway\'s configuration, not your traffic. Not negative, and at most `envoy.memory.limit_in_mib`. Default: 768. 
+     * @type {number}
+     * @memberof ClusterAdvancedSettings
+     */
+    'envoy.memory.request_in_mib'?: number;
+    /**
+     * Memory limit, in MiB, of each Envoy Gateway controller pod, which carries the gateway\'s configuration, not your traffic. At least `envoy.memory.request_in_mib`. Default: 768. 
+     * @type {number}
+     * @memberof ClusterAdvancedSettings
+     */
+    'envoy.memory.limit_in_mib'?: number;
+    /**
      * Sets the default request timeout (in seconds) applied to Gateway API routes when the service does not override it.
      * @type {number}
      * @memberof ClusterAdvancedSettings
@@ -9050,6 +9895,18 @@ export interface ClusterAdvancedSettings {
      * @memberof ClusterAdvancedSettings
      */
     'envoy.gateway_api.http_connection_idle_timeout_seconds'?: number | null;
+    /**
+     * Stream idle timeout, in seconds, of the cluster\'s Envoy Gateway (Envoy `stream_idle_timeout`): a stream, such as a WebSocket or live updates, is closed when no data goes through it for this long. Not negative. After a change, redeploy the cluster\'s services to apply it. Default: null: Qovery sets none, and Envoy Gateway\'s default applies. 
+     * @type {number}
+     * @memberof ClusterAdvancedSettings
+     */
+    'envoy.gateway_api.http_stream_idle_timeout_seconds'?: number | null;
+    /**
+     * Default maximum stream duration, in seconds, applied to Gateway API routes when the service does not override it with `network.gateway_api.http_max_stream_duration_seconds` (Envoy `max_stream_duration`): a stream is closed after this long, even when it is in use. Not negative. After a change, redeploy the cluster\'s services to apply it. Default: null: Qovery sets none, and Envoy Gateway\'s default applies. 
+     * @type {number}
+     * @memberof ClusterAdvancedSettings
+     */
+    'envoy.gateway_api.http_max_stream_duration_seconds'?: number | null;
     /**
      * Sets the default number of retry attempts applied to Gateway API routes when the service does not override it.
      * @type {number}
@@ -9081,11 +9938,83 @@ export interface ClusterAdvancedSettings {
      */
     'envoy.gateway_api.http_max_request_headers_count'?: number | null;
     /**
+     * When true, the cluster\'s Envoy Gateway keeps repeated slashes in request paths, such as `//`, instead of merging them into one. Default: false. 
+     * @type {boolean}
+     * @memberof ClusterAdvancedSettings
+     */
+    'envoy.gateway_api.path.disable_merge_slashes'?: boolean;
+    /**
+     * What the cluster\'s Envoy Gateway does with escaped slashes and backslashes in request paths (`%2F`, `%2f`, `%5C`, `%5c`), for example `/files/a%2Fb`. One of:   * `KeepUnchanged`: the service receives `/files/a%2Fb`, for apps that rely on encoded slashes   * `UnescapeAndForward`: the service receives `/files/a/b`, with no redirect   * `UnescapeAndRedirect`: the visitor is redirected to `/files/a/b`   * `RejectRequest`: the gateway refuses the request with an error Default: `UnescapeAndRedirect`. 
+     * @type {string}
+     * @memberof ClusterAdvancedSettings
+     */
+    'envoy.gateway_api.path.escaped_slashes_action'?: string;
+    /**
+     * Number of proxies in front of the cluster\'s Envoy Gateway, such as a CDN or a firewall, trusted in the `X-Forwarded-For` header, so services see the visitor\'s IP: for example 1 behind a CDN, 2 behind a CDN and a firewall. Not negative. Can\'t be set together with `envoy.client_ip_detection.x_forwarded_for.trusted_cidrs`: set only one of them. Default: null, no proxy in front. 
+     * @type {number}
+     * @memberof ClusterAdvancedSettings
+     */
+    'envoy.client_ip_detection.x_forwarded_for.number_trusted_hops'?: number | null;
+    /**
+     * IP ranges, IPv4 or IPv6 in CIDR notation, of the proxies in front of the cluster\'s Envoy Gateway, used to find the visitor\'s IP in the `X-Forwarded-For` header. Can\'t be set together with `envoy.client_ip_detection.x_forwarded_for.number_trusted_hops`: set only one of them. Default: an empty list. 
+     * @type {Array<string>}
+     * @memberof ClusterAdvancedSettings
+     */
+    'envoy.client_ip_detection.x_forwarded_for.trusted_cidrs'?: Array<string>;
+    /**
+     * CA certificates that client certificates must be signed by to connect to the cluster\'s shared Envoy Gateway listener (mTLS), for example for a CDN\'s authenticated origin pulls. Qovery keeps each one in a Kubernetes Secret of the `qovery` namespace. Each name is used once. An entry holds CA certificates only: never put a private key in it. Default: an empty list. 
+     * @type {Array<EnvoyClientValidationCaCertificate>}
+     * @memberof ClusterAdvancedSettings
+     */
+    'envoy.client_validation.ca_certificates'?: Array<EnvoyClientValidationCaCertificate>;
+    /**
+     * Format of the cluster\'s Envoy Gateway access logs: a JSON object, sent as a string, of Envoy command operators. Keep these two fields, or Qovery can\'t tie the logs to services and environments:   * `\"qovery_com_associated_service_id\": \"%DYNAMIC_METADATA(envoy.lb:qovery_com_associated_service_id)%\"`   * `\"qovery_com_environment_id\": \"%DYNAMIC_METADATA(envoy.lb:qovery_com_environment_id)%\"` Don\'t put credentials in it. Default: null, not set. 
+     * @type {string}
+     * @memberof ClusterAdvancedSettings
+     */
+    'envoy.log_format'?: string | null;
+    /**
+     * HTTP status codes, from 100 to 599, for which the cluster\'s Envoy Gateway serves its own built-in error page instead of the service\'s answer. Default: null, not set. 
+     * @type {Array<number>}
+     * @memberof ClusterAdvancedSettings
+     */
+    'envoy.custom_http_errors'?: Array<number> | null;
+    /**
+     * Compresses HTTP responses in the cluster\'s Envoy Gateway, to cut bandwidth. Default: true. 
+     * @type {boolean}
+     * @memberof ClusterAdvancedSettings
+     */
+    'envoy.enable_compression'?: boolean;
+    /**
      * Offer the hybrid post-quantum TLS key exchange X25519MLKEM768 to clients on the cluster\'s Envoy Gateway listeners, before X25519 and P-256. When false or absent, only X25519 and P-256 are offered. Applies on cluster deploy; environments whose services have several custom domains, a wildcard domain, or more than one public HTTP/gRPC port, with a Qovery-generated certificate, need a redeploy. Changing it makes long-lived connections (WebSocket, gRPC, SSE) on the affected listeners reconnect once. Not available on catalog-managed clusters: the key is not returned and is not kept if sent. 
      * @type {boolean}
      * @memberof ClusterAdvancedSettings
      */
     'envoy.enable_post_quantum_key_exchange'?: boolean;
+    /**
+     * Turns on the default backend of the cluster\'s Envoy Gateway, which serves a page to requests that match no route: a generic error page, or your own with `envoy.default_backend.image` and `envoy.default_backend.tag`. Default: false. 
+     * @type {boolean}
+     * @memberof ClusterAdvancedSettings
+     */
+    'envoy.default_backend.enable'?: boolean;
+    /**
+     * Container image of the Envoy Gateway default backend (`envoy.default_backend.enable`), to serve your own page to requests that match no route. Don\'t put credentials in it. Default: null, not set. 
+     * @type {string}
+     * @memberof ClusterAdvancedSettings
+     */
+    'envoy.default_backend.image'?: string | null;
+    /**
+     * Tag of the image `envoy.default_backend.image`. Don\'t put credentials in it. Default: null, not set. 
+     * @type {string}
+     * @memberof ClusterAdvancedSettings
+     */
+    'envoy.default_backend.tag'?: string | null;
+    /**
+     * Your own TLS certificate, PEM encoded, that the cluster\'s Envoy Gateway serves HTTPS traffic with, instead of a Let\'s Encrypt one. Its `tls_key` is a secret. Changing it after the cluster\'s first deploy needs a manual intervention and causes downtime: contact Qovery support first. Default: null, a Let\'s Encrypt certificate. 
+     * @type {EnvoyCustomCertificate}
+     * @memberof ClusterAdvancedSettings
+     */
+    'envoy.custom_certificate'?: EnvoyCustomCertificate | null;
     /**
      * CPU request, in millicores, of each Envoy proxy behind the cluster\'s public gateway. It sizes neither the Envoy Gateway controller (`envoy.vcpu.*`) nor any other Gateway. When null or absent, Envoy Gateway\'s default request of 100m applies, also when other `envoy.proxy.*` keys are set. Applies on the next cluster deploy, not on an environment deploy. Setting it, or changing it while an `envoy.proxy.*` key stays set, rolls the proxies, starting the new ones before the old ones stop. Clearing the last `envoy.proxy.*` key rolls them back to Envoy Gateway\'s defaults with Kubernetes\' default rolling update, which can stop up to 25% of the proxies before new ones are ready. Only on managed AWS, GCP, Scaleway and Azure clusters with `k8s.deploy_api_gateway` set to true. Not available on catalog-managed clusters: the key is not returned and is not kept if sent. 
      * @type {number}
@@ -9123,6 +10052,120 @@ export interface ClusterAdvancedSettings {
      */
     'nginx.hpa.max_number_instances'?: number;
     /**
+     * NGINX ingress controller: turns on the `ngx_http_realip_module` module, to get the real client IP address. Default: false. 
+     * @type {boolean}
+     * @memberof ClusterAdvancedSettings
+     */
+    'nginx.controller.enable_client_ip'?: boolean;
+    /**
+     * NGINX ingress controller: passes the incoming `X-Forwarded-For` header upstream (NGINX `use-forwarded-headers`). Default: false. 
+     * @type {boolean}
+     * @memberof ClusterAdvancedSettings
+     */
+    'nginx.controller.use_forwarded_headers'?: boolean;
+    /**
+     * NGINX ingress controller: appends the remote address to the `X-Forwarded-For` header instead of replacing it (NGINX `compute-full-forwarded-for`). Default: false. 
+     * @type {boolean}
+     * @memberof ClusterAdvancedSettings
+     */
+    'nginx.controller.compute_full_forwarded_for'?: boolean;
+    /**
+     * NGINX ingress controller: access log format (NGINX `log-format-upstream`). Don\'t put credentials in it. Default: null, not set. 
+     * @type {string}
+     * @memberof ClusterAdvancedSettings
+     */
+    'nginx.controller.log_format_upstream'?: string | null;
+    /**
+     * NGINX ingress controller: escaping of the access log format (NGINX `log-format-escaping`), one of `Default`, `None` or `JSON`. Default: `Default`. 
+     * @type {string}
+     * @memberof ClusterAdvancedSettings
+     */
+    'nginx.controller.log_format_escaping'?: string;
+    /**
+     * NGINX ingress controller: configuration added at `http` level (NGINX `http-snippet`), for every service of the cluster, for example rate limiting. Don\'t put credentials in it. Default: null, not set. 
+     * @type {string}
+     * @memberof ClusterAdvancedSettings
+     */
+    'nginx.controller.http_snippet'?: string | null;
+    /**
+     * NGINX ingress controller: configuration added at `server` level (NGINX `server-snippet`). Don\'t put credentials in it. Default: null, not set. 
+     * @type {string}
+     * @memberof ClusterAdvancedSettings
+     */
+    'nginx.controller.server_snippet'?: string | null;
+    /**
+     * NGINX ingress controller: HTTP status code, from 100 to 599, answered to requests over a rate limit (NGINX `limit-req-status-code`), commonly 429 (Too Many Requests). Default: null, not set. 
+     * @type {number}
+     * @memberof ClusterAdvancedSettings
+     */
+    'nginx.controller.limit_request_status_code'?: number | null;
+    /**
+     * NGINX ingress controller: HTTP status codes for which NGINX serves its own error pages (NGINX `custom-http-errors`), comma-separated in one text, for example `\"404,503\"`. Default: null, not set. 
+     * @type {string}
+     * @memberof ClusterAdvancedSettings
+     */
+    'nginx.controller.custom_http_errors'?: string | null;
+    /**
+     * NGINX ingress controller: compresses HTTP responses with Brotli. When false, responses are not compressed, which uses more bandwidth and less CPU. Default: true. 
+     * @type {boolean}
+     * @memberof ClusterAdvancedSettings
+     */
+    'nginx.controller.enable_compression'?: boolean;
+    /**
+     * NGINX ingress controller: turns on its default backend. Without your own image (`nginx.default_backend.image_repository` and `nginx.default_backend.image_tag`), the cluster needs nodes with the amd64 architecture. Default: null, not set. 
+     * @type {boolean}
+     * @memberof ClusterAdvancedSettings
+     */
+    'nginx.default_backend.enabled'?: boolean | null;
+    /**
+     * NGINX ingress controller: image repository of its default backend. Don\'t put credentials in it. Default: null, not set. 
+     * @type {string}
+     * @memberof ClusterAdvancedSettings
+     */
+    'nginx.default_backend.image_repository'?: string | null;
+    /**
+     * NGINX ingress controller: image tag of its default backend. Don\'t put credentials in it. Default: null, not set. 
+     * @type {string}
+     * @memberof ClusterAdvancedSettings
+     */
+    'nginx.default_backend.image_tag'?: string | null;
+    /**
+     * Scaleway only. When true, the cluster\'s next deploy gives it a Scaleway private network, also when it was created without one. Default: false. 
+     * @type {boolean}
+     * @memberof ClusterAdvancedSettings
+     */
+    'scaleway.enable_private_network_migration'?: boolean;
+    /**
+     * Lets the cluster\'s services set a memory limit above their memory request, with the service setting `resources.override.limit.ram_in_mib`, so their pods can use spare memory on their node. A pod over its memory limit is killed (OOM), and a node can become unstable when several pods go over their requests at once. Default: false. 
+     * @type {boolean}
+     * @memberof ClusterAdvancedSettings
+     */
+    'allow_service_ram_overcommit'?: boolean;
+    /**
+     * Lets the cluster\'s services set a CPU limit above their CPU request, or no CPU limit with -1, with the service setting `resources.override.limit.cpu_in_milli`, so their pods can use spare CPU on their node. Under pressure, this can throttle the CPU and make latency unpredictable. Default: false. 
+     * @type {boolean}
+     * @memberof ClusterAdvancedSettings
+     */
+    'allow_service_cpu_overcommit'?: boolean;
+    /**
+     * GCP only. Turns on flow logs on each subnetwork of the cluster\'s VPC, which record the traffic going in and out of it. Default: false. 
+     * @type {boolean}
+     * @memberof ClusterAdvancedSettings
+     */
+    'gcp.vpc.enable_flow_logs'?: boolean;
+    /**
+     * GCP only. Share of the traffic the VPC flow logs record (`gcp.vpc.enable_flow_logs`). A fraction from 0.0 to 1.0: 0.8 means 80 %, 0 records nothing, 1 records everything. Default: 0.0. 
+     * @type {number}
+     * @memberof ClusterAdvancedSettings
+     */
+    'gcp.vpc.flow_logs_sampling'?: number;
+    /**
+     * GCP GKE only. The Google group, `gke-security-groups@<your-domain>`, whose members can be given access to the cluster with Kubernetes roles. Don\'t put credentials in it. When null or empty: if Qovery had set a group on the deployed cluster, it turns the group off; otherwise it leaves the cluster\'s group as it is. Default: null. 
+     * @type {string}
+     * @memberof ClusterAdvancedSettings
+     */
+    'gcp.gke.authenticator_security_group'?: string | null;
+    /**
      * storage class name to use to provision pvc
      * @type {string}
      * @memberof ClusterAdvancedSettings
@@ -9146,6 +10189,24 @@ export interface ClusterAdvancedSettings {
      * @memberof ClusterAdvancedSettings
      */
     'k8s.api.pod_access.enabled'?: boolean;
+    /**
+     * AWS, GCP and Azure only. Logs the access to the cluster\'s buckets into a `<bucket>-log` bucket. Default: false. 
+     * @type {boolean}
+     * @memberof ClusterAdvancedSettings
+     */
+    'object_storage.enable_logging'?: boolean;
+    /**
+     * AWS, Scaleway and Azure only. Configuration appended to the cluster\'s CoreDNS Corefile, to change how names are resolved inside the cluster, for example to forward some domains to your own DNS servers. Don\'t put credentials in it. Default: null, not set. 
+     * @type {string}
+     * @memberof ClusterAdvancedSettings
+     */
+    'dns.coredns.extra_config'?: string | null;
+    /**
+     * AWS only. Number of replicas of the metrics server, which autoscaling depends on. At least 1; 2 or more on a production cluster, for high availability. Default: 1. 
+     * @type {number}
+     * @memberof ClusterAdvancedSettings
+     */
+    'aws.metrics_server.replicas'?: number;
     /**
      * Whether environments created on this cluster start with `isolated: true`. Read only when an environment is created: changing it never changes existing environments. Clones and preview environments copy their source instead, and environments discovered by ArgoCD start with `false`. Saving `true` answers 400 on cluster kinds that don\'t support isolation (supported: managed AWS EKS, Azure AKS, GCP GKE and Scaleway Kapsule). Turning it on (from `false` to `true`) also answers 400 while the cluster\'s engine doesn\'t apply isolation yet; saving `true` again is accepted. Not used on catalog-managed clusters. 
      * @type {boolean}
@@ -9244,6 +10305,31 @@ export const ClusterAdvancedSettingsAwsEksKarpenterPreferencePolicyEnum = {
 
 export type ClusterAdvancedSettingsAwsEksKarpenterPreferencePolicyEnum = typeof ClusterAdvancedSettingsAwsEksKarpenterPreferencePolicyEnum[keyof typeof ClusterAdvancedSettingsAwsEksKarpenterPreferencePolicyEnum];
 
+/**
+ * What the API says about every cluster advanced setting: the categories and topics that group them, the ready searches to offer, and one definition per setting.
+ * @export
+ * @interface ClusterAdvancedSettingsDefinitionsResponse
+ */
+export interface ClusterAdvancedSettingsDefinitionsResponse {
+    /**
+     * The categories that group the settings, in the order to show them, each with its topics.
+     * @type {Array<AdvancedSettingCategory>}
+     * @memberof ClusterAdvancedSettingsDefinitionsResponse
+     */
+    'categories'?: Array<AdvancedSettingCategory>;
+    /**
+     * Ready searches to offer before people type, in the order to show them.
+     * @type {Array<AdvancedSettingCommonNeed>}
+     * @memberof ClusterAdvancedSettingsDefinitionsResponse
+     */
+    'common_needs'?: Array<AdvancedSettingCommonNeed>;
+    /**
+     * One definition per cluster advanced setting, sorted by `position`.
+     * @type {Array<ClusterAdvancedSettingDefinition>}
+     * @memberof ClusterAdvancedSettingsDefinitionsResponse
+     */
+    'settings'?: Array<ClusterAdvancedSettingDefinition>;
+}
 /**
  * 
  * @export
@@ -12571,6 +13657,18 @@ export interface ContainerAdvancedSettings {
      */
     'deployment.update_strategy.rolling_update.max_surge_percent'?: number;
     /**
+     * A command run in the container right after it starts, as a list of arguments (for example `[\"/bin/sh\", \"-c\", \"touch /tmp/started\"]`). It runs next to the main process and doesn\'t hold back traffic by itself. Empty (the default): no command.  Don\'t put credentials in it: it is stored and returned as written to everyone who can read this service. 
+     * @type {Array<string>}
+     * @memberof ContainerAdvancedSettings
+     */
+    'deployment.lifecycle.post_start_exec_command'?: Array<string>;
+    /**
+     * A command run in the container before Kubernetes stops it (scale-down, deployment, node drain), as a list of arguments, to let the service drain its requests and close its connections. It must end within `deployment.termination_grace_period_seconds`, or Kubernetes kills the pod first. Defaults to `[\"/bin/sh\", \"-c\", \"sleep 15\"]`, which gives traffic 15 seconds to move away. Empty: no command.  Don\'t put credentials in it: it is stored and returned as written to everyone who can read this service. 
+     * @type {Array<string>}
+     * @memberof ContainerAdvancedSettings
+     */
+    'deployment.lifecycle.pre_stop_exec_command'?: Array<string>;
+    /**
      * 
      * @type {number}
      * @memberof ContainerAdvancedSettings
@@ -12691,6 +13789,192 @@ export interface ContainerAdvancedSettings {
      */
     'network.ingress.extra_headers'?: string;
     /**
+     * An NGINX ingress setting: the headers added to every response sent to visitors, header name to value, such as `X-Frame-Options` or `Content-Security-Policy`. Defaults to `{}`.  Don\'t put credentials in it: it is stored and returned as written to everyone who can read this service. 
+     * @type {{ [key: string]: string; }}
+     * @memberof ContainerAdvancedSettings
+     */
+    'network.ingress.add_headers'?: { [key: string]: string; };
+    /**
+     * An NGINX ingress setting: the headers set on every request forwarded to the service, header name to value. Defaults to `{}`.  Don\'t put credentials in it: it is stored and returned as written to everyone who can read this service. 
+     * @type {{ [key: string]: string; }}
+     * @memberof ContainerAdvancedSettings
+     */
+    'network.ingress.proxy_set_headers'?: { [key: string]: string; };
+    /**
+     * An NGINX ingress setting: the rate limit, in requests per minute. `null` (the default): no limit. 
+     * @type {number}
+     * @memberof ContainerAdvancedSettings
+     */
+    'network.ingress.nginx_limit_rpm'?: number | null;
+    /**
+     * An NGINX ingress setting: the rate limit, in requests per second. `null` (the default): no limit. 
+     * @type {number}
+     * @memberof ContainerAdvancedSettings
+     */
+    'network.ingress.nginx_limit_rps'?: number | null;
+    /**
+     * An NGINX ingress setting: the burst size of the rate limits, as a multiple of `network.ingress.nginx_limit_rps` or `network.ingress.nginx_limit_rpm`: how many requests over the limit a client may send in a short burst. `null` (the default): NGINX\'s default. 
+     * @type {number}
+     * @memberof ContainerAdvancedSettings
+     */
+    'network.ingress.nginx_limit_burst_multiplier'?: number | null;
+    /**
+     * An NGINX ingress setting: the most connections open at once from one IP address. `null` (the default): no limit. 
+     * @type {number}
+     * @memberof ContainerAdvancedSettings
+     */
+    'network.ingress.nginx_limit_connections'?: number | null;
+    /**
+     * An NGINX ingress setting: NGINX configuration added to the `server` block of the service\'s ingress, which NGINX runs as written. `null` (the default): none.  Changing it needs the admin permission on the project and on the cluster, otherwise the API answers 403.  Don\'t put credentials in it: it is stored and returned as written to everyone who can read this service. 
+     * @type {string}
+     * @memberof ContainerAdvancedSettings
+     */
+    'network.ingress.nginx_controller_server_snippet'?: string | null;
+    /**
+     * An NGINX ingress setting: NGINX configuration added to the `location` block of the service\'s ingress, which NGINX runs as written. `null` (the default): none.  Changing it needs the admin permission on the project and on the cluster, otherwise the API answers 403.  Don\'t put credentials in it: it is stored and returned as written to everyone who can read this service. 
+     * @type {string}
+     * @memberof ContainerAdvancedSettings
+     */
+    'network.ingress.nginx_controller_configuration_snippet'?: string | null;
+    /**
+     * An NGINX ingress setting: the HTTP status codes, from 100 to 599 and separated by commas, for which NGINX serves its own error page instead of the service\'s response. `null` (the default): none. 
+     * @type {string}
+     * @memberof ContainerAdvancedSettings
+     */
+    'network.ingress.nginx_custom_http_errors'?: string | null;
+    /**
+     * Sends every request of a visitor to the same instance (session affinity) through the Gateway API route. `network.gateway_api.sticky_session_type` sets how a visitor is recognised. Defaults to false. 
+     * @type {boolean}
+     * @memberof ContainerAdvancedSettings
+     */
+    'network.gateway_api.enable_sticky_session'?: boolean;
+    /**
+     * How the Gateway API route recognises a visitor when `network.gateway_api.enable_sticky_session` is true: `Cookie` (the gateway sets a cookie in the browser), `SourceIP` (visitors behind the same address share an instance), or a request header, written `{\"Header\":{\"name\":\"X-Header\"}}`. A bare header name, as older settings hold it, is read as a header too. Defaults to `Cookie`. 
+     * @type {string}
+     * @memberof ContainerAdvancedSettings
+     */
+    'network.gateway_api.sticky_session_type'?: string;
+    /**
+     * Redirects every HTTP request to its HTTPS URL with a 301 through the Gateway API route. Defaults to true. 
+     * @type {boolean}
+     * @memberof ContainerAdvancedSettings
+     */
+    'network.gateway_api.force_ssl_redirect'?: boolean;
+    /**
+     * Adds CORS headers to the responses of the Gateway API route, from `network.gateway_api.cors_allow_origin`, `network.gateway_api.cors_allow_methods` and `network.gateway_api.cors_allow_headers`, so that websites on other domains can call the service from a browser. Defaults to false. 
+     * @type {boolean}
+     * @memberof ContainerAdvancedSettings
+     */
+    'network.gateway_api.enable_cors'?: boolean;
+    /**
+     * The origins allowed to call the service from a browser when `network.gateway_api.enable_cors` is true, separated by commas: the `Access-Control-Allow-Origin` header. Defaults to `*`, every origin. Don\'t put credentials in it. 
+     * @type {string}
+     * @memberof ContainerAdvancedSettings
+     */
+    'network.gateway_api.cors_allow_origin'?: string;
+    /**
+     * The HTTP methods allowed in cross-origin requests when `network.gateway_api.enable_cors` is true, separated by commas: the `Access-Control-Allow-Methods` header. Defaults to `GET, PUT, POST, DELETE, PATCH, OPTIONS`. Don\'t put credentials in it. 
+     * @type {string}
+     * @memberof ContainerAdvancedSettings
+     */
+    'network.gateway_api.cors_allow_methods'?: string;
+    /**
+     * The request headers allowed in cross-origin requests when `network.gateway_api.enable_cors` is true, separated by commas: the `Access-Control-Allow-Headers` header. Defaults to `DNT,Keep-Alive,User-Agent,X-Requested-With,If-Modified-Since,Cache-Control,Content-Type,Range,Authorization`. Don\'t put credentials in it. 
+     * @type {string}
+     * @memberof ContainerAdvancedSettings
+     */
+    'network.gateway_api.cors_allow_headers'?: string;
+    /**
+     * The IPv4 or IPv6 addresses or CIDR ranges allowed to reach the service through the Gateway API route, separated by commas: every other source is refused. Defaults to `0.0.0.0/0, ::/0`, everyone. Empty: everyone. 
+     * @type {string}
+     * @memberof ContainerAdvancedSettings
+     */
+    'network.gateway_api.whitelist_source_range'?: string;
+    /**
+     * The IPv4 or IPv6 addresses or CIDR ranges refused by the Gateway API route, separated by commas: every other source is allowed. Empty (the default): nobody is refused. 
+     * @type {string}
+     * @memberof ContainerAdvancedSettings
+     */
+    'network.gateway_api.denylist_source_range'?: string;
+    /**
+     * The name of an environment variable of the service that holds the users of HTTP basic authentication on the Gateway API route, as plain `htpasswd` content (not base64), one `username:{SHA}...` entry per line. Visitors must then give a user name and a password. Empty (the default): no password.  It names the variable and never holds credentials: put the `htpasswd` content in a secret variable of the service. 
+     * @type {string}
+     * @memberof ContainerAdvancedSettings
+     */
+    'network.gateway_api.basic_auth_env_var'?: string;
+    /**
+     * The most requests per minute the service accepts through the Gateway API route: the others get a 429. `null` (the default) or 0: no limit. 
+     * @type {number}
+     * @memberof ContainerAdvancedSettings
+     */
+    'network.gateway_api.route_limit_rpm'?: number | null;
+    /**
+     * The most requests per second the service accepts through the Gateway API route: the others get a 429. `null` (the default) or 0: no limit. 
+     * @type {number}
+     * @memberof ContainerAdvancedSettings
+     */
+    'network.gateway_api.route_limit_rps'?: number | null;
+    /**
+     * The IPv4 or IPv6 addresses or CIDR ranges that `network.gateway_api.route_limit_rpm` and `network.gateway_api.route_limit_rps` apply to, separated by commas: traffic from other sources isn\'t limited. Empty (the default): the limits apply to every visitor. 
+     * @type {string}
+     * @memberof ContainerAdvancedSettings
+     */
+    'network.gateway_api.route_limit_source_cidrs'?: string;
+    /**
+     * The request headers, separated by commas, whose values `network.gateway_api.route_limit_rpm` and `network.gateway_api.route_limit_rps` count requests by (for example the header that carries an API key), instead of the source IP address. Empty (the default): counted by source IP address. Don\'t put credentials in it. 
+     * @type {string}
+     * @memberof ContainerAdvancedSettings
+     */
+    'network.gateway_api.route_limit_headers'?: string;
+    /**
+     * The headers added to every response the Gateway API route sends to visitors, header name to value. Names use `[-a-zA-Z0-9]` only, values printable ASCII characters. Defaults to `{}`.  Don\'t put credentials in it: it is stored and returned as written to everyone who can read this service. 
+     * @type {{ [key: string]: string; }}
+     * @memberof ContainerAdvancedSettings
+     */
+    'network.gateway_api.add_headers'?: { [key: string]: string; };
+    /**
+     * The headers set on every request the Gateway API route forwards to the service, header name to value: each replaces a header of the same name. Names use `[-a-zA-Z0-9]` only, values printable ASCII characters. Defaults to `{}`.  Don\'t put credentials in it: it is stored and returned as written to everyone who can read this service. 
+     * @type {{ [key: string]: string; }}
+     * @memberof ContainerAdvancedSettings
+     */
+    'network.gateway_api.proxy_set_headers'?: { [key: string]: string; };
+    /**
+     * The HTTP status codes, from 100 to 599 and separated by commas, for which the Gateway API route serves its own error page instead of the service\'s response. `null` (the default): none. 
+     * @type {string}
+     * @memberof ContainerAdvancedSettings
+     */
+    'network.gateway_api.custom_http_errors'?: string | null;
+    /**
+     * The most connections open at once from the Gateway API route to all the instances of the service: new ones get a 503. `null` (the default) or 0: no limit. 
+     * @type {number}
+     * @memberof ContainerAdvancedSettings
+     */
+    'network.gateway_api.circuit_breaker.max_connections'?: number | null;
+    /**
+     * The most requests the Gateway API route holds while they wait for a connection to the service: new ones get a 503. `null` (the default) or 0: no limit. 
+     * @type {number}
+     * @memberof ContainerAdvancedSettings
+     */
+    'network.gateway_api.circuit_breaker.max_pending_requests'?: number | null;
+    /**
+     * The most requests, active and waiting, the Gateway API route has open at once to the service: new ones get a 503. `null` (the default) or 0: no limit. 
+     * @type {number}
+     * @memberof ContainerAdvancedSettings
+     */
+    'network.gateway_api.circuit_breaker.max_parallel_requests'?: number | null;
+    /**
+     * How long, in seconds, a connection from the Gateway API route to the service stays idle before the first TCP keepalive probe. `null` (the default) or 0: the gateway\'s default. 
+     * @type {number}
+     * @memberof ContainerAdvancedSettings
+     */
+    'network.gateway_api.tcp_keepalive_idle_time_seconds'?: number | null;
+    /**
+     * The time, in seconds, between two TCP keepalive probes on an idle connection from the Gateway API route to the service. `null` (the default) or 0: the gateway\'s default. 
+     * @type {number}
+     * @memberof ContainerAdvancedSettings
+     */
+    'network.gateway_api.tcp_keepalive_interval_seconds'?: number | null;
+    /**
      * Sets a timeout (in seconds) for requests proxied through the Gateway API route.
      * @type {number}
      * @memberof ContainerAdvancedSettings
@@ -12702,6 +13986,12 @@ export interface ContainerAdvancedSettings {
      * @memberof ContainerAdvancedSettings
      */
     'network.gateway_api.http_connection_idle_timeout_seconds'?: number | null;
+    /**
+     * How long, in seconds, an HTTP stream proxied through the Gateway API route may last, even while data goes through it: the gateway closes it after that (Envoy\'s `max_stream_duration`). `null` (the default) or 0: the cluster\'s `envoy.gateway_api.http_max_stream_duration_seconds`, or the gateway\'s default when the cluster has none. 
+     * @type {number}
+     * @memberof ContainerAdvancedSettings
+     */
+    'network.gateway_api.http_max_stream_duration_seconds'?: number | null;
     /**
      * Sets the number of retry attempts for requests proxied through the Gateway API route.
      * @type {number}
@@ -12768,6 +14058,24 @@ export interface ContainerAdvancedSettings {
      * @memberof ContainerAdvancedSettings
      */
     'security.read_only_root_filesystem'?: boolean;
+    /**
+     * The most CPU one instance of the service may use, in millicores (1000 is one vCPU). It must be at least the CPU the service reserves, or -1 to remove the limit: the instance may then use all the CPU of its node. `null` (the default): the CPU the service reserves. Setting it needs the cluster setting `allow_service_cpu_overcommit` to be true. 
+     * @type {number}
+     * @memberof ContainerAdvancedSettings
+     */
+    'resources.override.limit.cpu_in_milli'?: number | null;
+    /**
+     * The most memory one instance of the service may use, in MiB: above it, the instance is killed. It must be at least the memory the service reserves. `null` (the default): the memory the service reserves. Setting it needs the cluster setting `allow_service_ram_overcommit` to be true. 
+     * @type {number}
+     * @memberof ContainerAdvancedSettings
+     */
+    'resources.override.limit.ram_in_mib'?: number | null;
+    /**
+     * The DNS `ndots` option of the service\'s pods: a name with fewer dots than this is first looked up with the cluster\'s search domains appended. A value of 1 saves DNS queries for a service that mostly calls outside domains. `null` (the default): the Kubernetes default, 5. 
+     * @type {number}
+     * @memberof ContainerAdvancedSettings
+     */
+    'network.dns.ndots'?: number | null;
 }
 
 export const ContainerAdvancedSettingsDeploymentAntiaffinityPodEnum = {
@@ -19306,6 +20614,44 @@ export interface EnvironmentVariableResponseList {
     'results'?: Array<EnvironmentVariable>;
 }
 /**
+ * A CA certificate the cluster\'s Envoy Gateway validates client certificates with. It never holds a private key.
+ * @export
+ * @interface EnvoyClientValidationCaCertificate
+ */
+export interface EnvoyClientValidationCaCertificate {
+    /**
+     * Name of the certificate, used once in the list. A Kubernetes DNS-1123 label of at most 39 characters: lowercase letters, digits and `-`, starting and ending with a letter or a digit. Qovery prefixes it with `envoy-client-validation-` to name its Kubernetes Secret. 
+     * @type {string}
+     * @memberof EnvoyClientValidationCaCertificate
+     */
+    'name': string;
+    /**
+     * The CA certificate, or a bundle of them, PEM encoded. Never a private key.
+     * @type {string}
+     * @memberof EnvoyClientValidationCaCertificate
+     */
+    'ca_crt': string;
+}
+/**
+ * A TLS certificate and its private key, that the cluster\'s Envoy Gateway serves HTTPS traffic with.
+ * @export
+ * @interface EnvoyCustomCertificate
+ */
+export interface EnvoyCustomCertificate {
+    /**
+     * The certificate chain, PEM encoded.
+     * @type {string}
+     * @memberof EnvoyCustomCertificate
+     */
+    'tls_crt': string;
+    /**
+     * The certificate\'s private key, PEM encoded. A secret: never log it or show it. A 409 of the advanced settings PATCH shows it as its `sha256:` fingerprint. In the PATCH\'s `expected`, it can be the private key or that fingerprint; in its `changes`, only the private key: a fingerprint is refused. 
+     * @type {string}
+     * @memberof EnvoyCustomCertificate
+     */
+    'tls_key': string;
+}
+/**
  * The variable that blocks the creation. Its value is never returned.
  * @export
  * @interface ExistingVariableResponse
@@ -20754,6 +22100,192 @@ export interface HelmAdvancedSettings {
      */
     'network.ingress.enable_sticky_session'?: boolean;
     /**
+     * An NGINX ingress setting: the headers added to every response sent to visitors, header name to value, such as `X-Frame-Options` or `Content-Security-Policy`. Defaults to `{}`.  Don\'t put credentials in it: it is stored and returned as written to everyone who can read this service. 
+     * @type {{ [key: string]: string; }}
+     * @memberof HelmAdvancedSettings
+     */
+    'network.ingress.add_headers'?: { [key: string]: string; };
+    /**
+     * An NGINX ingress setting: the headers set on every request forwarded to the service, header name to value. Defaults to `{}`.  Don\'t put credentials in it: it is stored and returned as written to everyone who can read this service. 
+     * @type {{ [key: string]: string; }}
+     * @memberof HelmAdvancedSettings
+     */
+    'network.ingress.proxy_set_headers'?: { [key: string]: string; };
+    /**
+     * An NGINX ingress setting: the rate limit, in requests per minute. `null` (the default): no limit. 
+     * @type {number}
+     * @memberof HelmAdvancedSettings
+     */
+    'network.ingress.nginx_limit_rpm'?: number | null;
+    /**
+     * An NGINX ingress setting: the rate limit, in requests per second. `null` (the default): no limit. 
+     * @type {number}
+     * @memberof HelmAdvancedSettings
+     */
+    'network.ingress.nginx_limit_rps'?: number | null;
+    /**
+     * An NGINX ingress setting: the burst size of the rate limits, as a multiple of `network.ingress.nginx_limit_rps` or `network.ingress.nginx_limit_rpm`: how many requests over the limit a client may send in a short burst. `null` (the default): NGINX\'s default. 
+     * @type {number}
+     * @memberof HelmAdvancedSettings
+     */
+    'network.ingress.nginx_limit_burst_multiplier'?: number | null;
+    /**
+     * An NGINX ingress setting: the most connections open at once from one IP address. `null` (the default): no limit. 
+     * @type {number}
+     * @memberof HelmAdvancedSettings
+     */
+    'network.ingress.nginx_limit_connections'?: number | null;
+    /**
+     * An NGINX ingress setting: NGINX configuration added to the `server` block of the service\'s ingress, which NGINX runs as written. `null` (the default): none.  Changing it needs the admin permission on the project and on the cluster, otherwise the API answers 403.  Don\'t put credentials in it: it is stored and returned as written to everyone who can read this service. 
+     * @type {string}
+     * @memberof HelmAdvancedSettings
+     */
+    'network.ingress.nginx_controller_server_snippet'?: string | null;
+    /**
+     * An NGINX ingress setting: NGINX configuration added to the `location` block of the service\'s ingress, which NGINX runs as written. `null` (the default): none.  Changing it needs the admin permission on the project and on the cluster, otherwise the API answers 403.  Don\'t put credentials in it: it is stored and returned as written to everyone who can read this service. 
+     * @type {string}
+     * @memberof HelmAdvancedSettings
+     */
+    'network.ingress.nginx_controller_configuration_snippet'?: string | null;
+    /**
+     * An NGINX ingress setting: the HTTP status codes, from 100 to 599 and separated by commas, for which NGINX serves its own error page instead of the service\'s response. `null` (the default): none. 
+     * @type {string}
+     * @memberof HelmAdvancedSettings
+     */
+    'network.ingress.nginx_custom_http_errors'?: string | null;
+    /**
+     * Sends every request of a visitor to the same instance (session affinity) through the Gateway API route. `network.gateway_api.sticky_session_type` sets how a visitor is recognised. Defaults to false. 
+     * @type {boolean}
+     * @memberof HelmAdvancedSettings
+     */
+    'network.gateway_api.enable_sticky_session'?: boolean;
+    /**
+     * How the Gateway API route recognises a visitor when `network.gateway_api.enable_sticky_session` is true: `Cookie` (the gateway sets a cookie in the browser), `SourceIP` (visitors behind the same address share an instance), or a request header, written `{\"Header\":{\"name\":\"X-Header\"}}`. A bare header name, as older settings hold it, is read as a header too. Defaults to `Cookie`. 
+     * @type {string}
+     * @memberof HelmAdvancedSettings
+     */
+    'network.gateway_api.sticky_session_type'?: string;
+    /**
+     * Redirects every HTTP request to its HTTPS URL with a 301 through the Gateway API route. Defaults to true. 
+     * @type {boolean}
+     * @memberof HelmAdvancedSettings
+     */
+    'network.gateway_api.force_ssl_redirect'?: boolean;
+    /**
+     * Adds CORS headers to the responses of the Gateway API route, from `network.gateway_api.cors_allow_origin`, `network.gateway_api.cors_allow_methods` and `network.gateway_api.cors_allow_headers`, so that websites on other domains can call the service from a browser. Defaults to false. 
+     * @type {boolean}
+     * @memberof HelmAdvancedSettings
+     */
+    'network.gateway_api.enable_cors'?: boolean;
+    /**
+     * The origins allowed to call the service from a browser when `network.gateway_api.enable_cors` is true, separated by commas: the `Access-Control-Allow-Origin` header. Defaults to `*`, every origin. Don\'t put credentials in it. 
+     * @type {string}
+     * @memberof HelmAdvancedSettings
+     */
+    'network.gateway_api.cors_allow_origin'?: string;
+    /**
+     * The HTTP methods allowed in cross-origin requests when `network.gateway_api.enable_cors` is true, separated by commas: the `Access-Control-Allow-Methods` header. Defaults to `GET, PUT, POST, DELETE, PATCH, OPTIONS`. Don\'t put credentials in it. 
+     * @type {string}
+     * @memberof HelmAdvancedSettings
+     */
+    'network.gateway_api.cors_allow_methods'?: string;
+    /**
+     * The request headers allowed in cross-origin requests when `network.gateway_api.enable_cors` is true, separated by commas: the `Access-Control-Allow-Headers` header. Defaults to `DNT,Keep-Alive,User-Agent,X-Requested-With,If-Modified-Since,Cache-Control,Content-Type,Range,Authorization`. Don\'t put credentials in it. 
+     * @type {string}
+     * @memberof HelmAdvancedSettings
+     */
+    'network.gateway_api.cors_allow_headers'?: string;
+    /**
+     * The IPv4 or IPv6 addresses or CIDR ranges allowed to reach the service through the Gateway API route, separated by commas: every other source is refused. Defaults to `0.0.0.0/0, ::/0`, everyone. Empty: everyone. 
+     * @type {string}
+     * @memberof HelmAdvancedSettings
+     */
+    'network.gateway_api.whitelist_source_range'?: string;
+    /**
+     * The IPv4 or IPv6 addresses or CIDR ranges refused by the Gateway API route, separated by commas: every other source is allowed. Empty (the default): nobody is refused. 
+     * @type {string}
+     * @memberof HelmAdvancedSettings
+     */
+    'network.gateway_api.denylist_source_range'?: string;
+    /**
+     * The name of an environment variable of the service that holds the users of HTTP basic authentication on the Gateway API route, as plain `htpasswd` content (not base64), one `username:{SHA}...` entry per line. Visitors must then give a user name and a password. Empty (the default): no password.  It names the variable and never holds credentials: put the `htpasswd` content in a secret variable of the service. 
+     * @type {string}
+     * @memberof HelmAdvancedSettings
+     */
+    'network.gateway_api.basic_auth_env_var'?: string;
+    /**
+     * The most requests per minute the service accepts through the Gateway API route: the others get a 429. `null` (the default) or 0: no limit. 
+     * @type {number}
+     * @memberof HelmAdvancedSettings
+     */
+    'network.gateway_api.route_limit_rpm'?: number | null;
+    /**
+     * The most requests per second the service accepts through the Gateway API route: the others get a 429. `null` (the default) or 0: no limit. 
+     * @type {number}
+     * @memberof HelmAdvancedSettings
+     */
+    'network.gateway_api.route_limit_rps'?: number | null;
+    /**
+     * The IPv4 or IPv6 addresses or CIDR ranges that `network.gateway_api.route_limit_rpm` and `network.gateway_api.route_limit_rps` apply to, separated by commas: traffic from other sources isn\'t limited. Empty (the default): the limits apply to every visitor. 
+     * @type {string}
+     * @memberof HelmAdvancedSettings
+     */
+    'network.gateway_api.route_limit_source_cidrs'?: string;
+    /**
+     * The request headers, separated by commas, whose values `network.gateway_api.route_limit_rpm` and `network.gateway_api.route_limit_rps` count requests by (for example the header that carries an API key), instead of the source IP address. Empty (the default): counted by source IP address. Don\'t put credentials in it. 
+     * @type {string}
+     * @memberof HelmAdvancedSettings
+     */
+    'network.gateway_api.route_limit_headers'?: string;
+    /**
+     * The headers added to every response the Gateway API route sends to visitors, header name to value. Names use `[-a-zA-Z0-9]` only, values printable ASCII characters. Defaults to `{}`.  Don\'t put credentials in it: it is stored and returned as written to everyone who can read this service. 
+     * @type {{ [key: string]: string; }}
+     * @memberof HelmAdvancedSettings
+     */
+    'network.gateway_api.add_headers'?: { [key: string]: string; };
+    /**
+     * The headers set on every request the Gateway API route forwards to the service, header name to value: each replaces a header of the same name. Names use `[-a-zA-Z0-9]` only, values printable ASCII characters. Defaults to `{}`.  Don\'t put credentials in it: it is stored and returned as written to everyone who can read this service. 
+     * @type {{ [key: string]: string; }}
+     * @memberof HelmAdvancedSettings
+     */
+    'network.gateway_api.proxy_set_headers'?: { [key: string]: string; };
+    /**
+     * The HTTP status codes, from 100 to 599 and separated by commas, for which the Gateway API route serves its own error page instead of the service\'s response. `null` (the default): none. 
+     * @type {string}
+     * @memberof HelmAdvancedSettings
+     */
+    'network.gateway_api.custom_http_errors'?: string | null;
+    /**
+     * The most connections open at once from the Gateway API route to all the instances of the service: new ones get a 503. `null` (the default) or 0: no limit. 
+     * @type {number}
+     * @memberof HelmAdvancedSettings
+     */
+    'network.gateway_api.circuit_breaker.max_connections'?: number | null;
+    /**
+     * The most requests the Gateway API route holds while they wait for a connection to the service: new ones get a 503. `null` (the default) or 0: no limit. 
+     * @type {number}
+     * @memberof HelmAdvancedSettings
+     */
+    'network.gateway_api.circuit_breaker.max_pending_requests'?: number | null;
+    /**
+     * The most requests, active and waiting, the Gateway API route has open at once to the service: new ones get a 503. `null` (the default) or 0: no limit. 
+     * @type {number}
+     * @memberof HelmAdvancedSettings
+     */
+    'network.gateway_api.circuit_breaker.max_parallel_requests'?: number | null;
+    /**
+     * How long, in seconds, a connection from the Gateway API route to the service stays idle before the first TCP keepalive probe. `null` (the default) or 0: the gateway\'s default. 
+     * @type {number}
+     * @memberof HelmAdvancedSettings
+     */
+    'network.gateway_api.tcp_keepalive_idle_time_seconds'?: number | null;
+    /**
+     * The time, in seconds, between two TCP keepalive probes on an idle connection from the Gateway API route to the service. `null` (the default) or 0: the gateway\'s default. 
+     * @type {number}
+     * @memberof HelmAdvancedSettings
+     */
+    'network.gateway_api.tcp_keepalive_interval_seconds'?: number | null;
+    /**
      * Sets a timeout (in seconds) for requests proxied through the Gateway API route.
      * @type {number}
      * @memberof HelmAdvancedSettings
@@ -20765,6 +22297,12 @@ export interface HelmAdvancedSettings {
      * @memberof HelmAdvancedSettings
      */
     'network.gateway_api.http_connection_idle_timeout_seconds'?: number | null;
+    /**
+     * How long, in seconds, an HTTP stream proxied through the Gateway API route may last, even while data goes through it: the gateway closes it after that (Envoy\'s `max_stream_duration`). `null` (the default) or 0: the cluster\'s `envoy.gateway_api.http_max_stream_duration_seconds`, or the gateway\'s default when the cluster has none. 
+     * @type {number}
+     * @memberof HelmAdvancedSettings
+     */
+    'network.gateway_api.http_max_stream_duration_seconds'?: number | null;
     /**
      * Sets the number of retry attempts for requests proxied through the Gateway API route.
      * @type {number}
@@ -22619,6 +24157,24 @@ export interface JobAdvancedSettings {
      * @memberof JobAdvancedSettings
      */
     'security.read_only_root_filesystem'?: boolean;
+    /**
+     * The most CPU one instance of the service may use, in millicores (1000 is one vCPU). It must be at least the CPU the service reserves, or -1 to remove the limit: the instance may then use all the CPU of its node. `null` (the default): the CPU the service reserves. Setting it needs the cluster setting `allow_service_cpu_overcommit` to be true. 
+     * @type {number}
+     * @memberof JobAdvancedSettings
+     */
+    'resources.override.limit.cpu_in_milli'?: number | null;
+    /**
+     * The most memory one instance of the service may use, in MiB: above it, the instance is killed. It must be at least the memory the service reserves. `null` (the default): the memory the service reserves. Setting it needs the cluster setting `allow_service_ram_overcommit` to be true. 
+     * @type {number}
+     * @memberof JobAdvancedSettings
+     */
+    'resources.override.limit.ram_in_mib'?: number | null;
+    /**
+     * The DNS `ndots` option of the service\'s pods: a name with fewer dots than this is first looked up with the cluster\'s search domains appended. A value of 1 saves DNS queries for a service that mostly calls outside domains. `null` (the default): the Kubernetes default, 5. 
+     * @type {number}
+     * @memberof JobAdvancedSettings
+     */
+    'network.dns.ndots'?: number | null;
 }
 /**
  * 
@@ -31769,6 +33325,272 @@ export type ServiceActionStatusEnum = typeof ServiceActionStatusEnum[keyof typeo
 
 
 /**
+ * One service advanced setting, the same on every service type of `service_types`. Every field is always sent: texts are `\"\"` when empty, lists are `[]`, maps are `{}`, and the other fields are null when absent. Read a service\'s default in `default_by_type` under its type, never in `default` alone. An empty `default_by_type` means Qovery sets the value per cluster, as `when_unset` says.
+ * @export
+ * @interface ServiceAdvancedSettingDefinition
+ */
+export interface ServiceAdvancedSettingDefinition {
+    /**
+     * The setting\'s key, as in the advanced settings of the services that have it, for example `network.gateway_api.http_request_timeout_seconds`.
+     * @type {string}
+     * @memberof ServiceAdvancedSettingDefinition
+     */
+    'key': string;
+    /**
+     * Short name to show, for example \"Request timeout\".
+     * @type {string}
+     * @memberof ServiceAdvancedSettingDefinition
+     */
+    'label'?: string;
+    /**
+     * One or two sentences on what the setting does. Can be empty.
+     * @type {string}
+     * @memberof ServiceAdvancedSettingDefinition
+     */
+    'summary'?: string;
+    /**
+     * The longer explanation, in plain text, with a blank line between paragraphs. Can be empty.
+     * @type {string}
+     * @memberof ServiceAdvancedSettingDefinition
+     */
+    'details'?: string;
+    /**
+     * When to change the setting. Can be empty.
+     * @type {string}
+     * @memberof ServiceAdvancedSettingDefinition
+     */
+    'use_case'?: string;
+    /**
+     * The `id` of its category in `categories`. Today `traffic`, `reliability`, `resources_and_security`, `build` or `nginx_legacy`; more values can appear.
+     * @type {string}
+     * @memberof ServiceAdvancedSettingDefinition
+     */
+    'category'?: string;
+    /**
+     * The `id` of its topic, one of the `topics` of its category, for example `timeouts_and_retries`; more values can appear.
+     * @type {string}
+     * @memberof ServiceAdvancedSettingDefinition
+     */
+    'topic'?: string;
+    /**
+     * Its place in the order to show the settings, from 1.
+     * @type {number}
+     * @memberof ServiceAdvancedSettingDefinition
+     */
+    'position'?: number;
+    /**
+     * The field to draw, which can differ from how the value is stored (`stored_as`). Today `TOGGLE`, `CHOICE`, `MULTI_CHOICE`, `NUMBER`, `DURATION`, `PERCENT` (a fraction from 0 to 1: 0.8 is 80 %), `TEXT`, `LONG_TEXT`, `IP_LIST`, `TEXT_LIST`, `STATUS_CODES`, `KEY_VALUE`, `COMMAND`, `CERTIFICATE` or `CERTIFICATE_LIST`; more values can appear. A client that doesn\'t know a kind can draw the field from `stored_as`.
+     * @type {string}
+     * @memberof ServiceAdvancedSettingDefinition
+     */
+    'kind'?: string;
+    /**
+     * The value\'s shape on the wire, as the advanced settings routes, the CLI and Terraform send it. Today `BOOLEAN`, `BOOLEAN_TEXT` (a text holding one of the two `boolean_texts`), `NUMBER`, `TEXT`, `TEXT_LIST`, `NUMBER_LIST`, `COMMA_TEXT` (one text of comma-separated values), `MAP` (an object of texts), `OBJECT` or `OBJECT_LIST`; more values can appear.
+     * @type {string}
+     * @memberof ServiceAdvancedSettingDefinition
+     */
+    'stored_as'?: string;
+    /**
+     * The two texts a `BOOLEAN_TEXT` setting holds. Null for any other `stored_as`.
+     * @type {AdvancedSettingBooleanTexts}
+     * @memberof ServiceAdvancedSettingDefinition
+     */
+    'boolean_texts'?: AdvancedSettingBooleanTexts | null;
+    /**
+     * The unit of a number. Today `seconds`, `days`, `weeks`, `mCPU`, `MiB`, `GiB` or `percent` (a whole number: 80 is 80 %); more values can appear. Null when the value has no unit.
+     * @type {string}
+     * @memberof ServiceAdvancedSettingDefinition
+     */
+    'unit'?: string | null;
+    /**
+     * The smallest value the API accepts; on a list, for each entry. Null when the API checks no minimum. It holds on every service type of `service_types`, and one of them may check a stricter one.
+     * @type {number}
+     * @memberof ServiceAdvancedSettingDefinition
+     */
+    'min'?: number | null;
+    /**
+     * The largest value the API accepts; on a list, for each entry. Null when the API checks no maximum. It holds on every service type of `service_types`, and one of them may check a stricter one.
+     * @type {number}
+     * @memberof ServiceAdvancedSettingDefinition
+     */
+    'max'?: number | null;
+    /**
+     * The most entries a list setting accepts. Null when the API checks no limit.
+     * @type {number}
+     * @memberof ServiceAdvancedSettingDefinition
+     */
+    'max_items'?: number | null;
+    /**
+     * The Java regular expression the API matches a non-empty value against; on a list, each entry. Null when the API checks none.
+     * @type {string}
+     * @memberof ServiceAdvancedSettingDefinition
+     */
+    'pattern'?: string | null;
+    /**
+     * The default that every service type of `service_types` shares: a boolean, a number, a text, a list, an object or null. Null when the types\' defaults differ, when the shared default is null (unset), or when Qovery sets the value per cluster. Read a service\'s default in `default_by_type` instead.
+     * @type {any}
+     * @memberof ServiceAdvancedSettingDefinition
+     */
+    'default'?: any;
+    /**
+     * The default of each service type of `service_types`, by type (`APPLICATION`, `CONTAINER`, `HELM`, `CRON_JOB`, `LIFECYCLE_JOB`, `TERRAFORM`). Each value can be a boolean, a number, a text, a list, an object or null (unset by default). Empty when Qovery sets the value per cluster, as `when_unset` says.
+     * @type {{ [key: string]: any; }}
+     * @memberof ServiceAdvancedSettingDefinition
+     */
+    'default_by_type'?: { [key: string]: any; };
+    /**
+     * Whether the setting accepts null, which leaves it unset (see `when_unset`).
+     * @type {boolean}
+     * @memberof ServiceAdvancedSettingDefinition
+     */
+    'can_be_unset'?: boolean;
+    /**
+     * What happens while the setting is null, or what Qovery picks when it sets the value per cluster. Can be empty.
+     * @type {string}
+     * @memberof ServiceAdvancedSettingDefinition
+     */
+    'when_unset'?: string;
+    /**
+     * What an empty text or an empty list means. Can be empty.
+     * @type {string}
+     * @memberof ServiceAdvancedSettingDefinition
+     */
+    'when_empty'?: string;
+    /**
+     * What 0 means, for example \"No limit\". Can be empty.
+     * @type {string}
+     * @memberof ServiceAdvancedSettingDefinition
+     */
+    'when_zero'?: string;
+    /**
+     * Values with a meaning of their own, such as -1 for \"No limit\".
+     * @type {Array<AdvancedSettingSpecialValue>}
+     * @memberof ServiceAdvancedSettingDefinition
+     */
+    'special_values'?: Array<AdvancedSettingSpecialValue>;
+    /**
+     * The values to offer, in the order to show them; on a list setting, each choice is one entry. Unless `accepts_other_values` is true, the API accepts no other value. Empty when the setting has no choices.
+     * @type {Array<AdvancedSettingChoice>}
+     * @memberof ServiceAdvancedSettingDefinition
+     */
+    'choices'?: Array<AdvancedSettingChoice>;
+    /**
+     * True when `choices` are only suggestions, and other values are accepted too.
+     * @type {boolean}
+     * @memberof ServiceAdvancedSettingDefinition
+     */
+    'accepts_other_values'?: boolean;
+    /**
+     * Values people often pick, each with a short explanation, such as 60 for \"Most web apps\".
+     * @type {Array<AdvancedSettingCommonValue>}
+     * @memberof ServiceAdvancedSettingDefinition
+     */
+    'common_values'?: Array<AdvancedSettingCommonValue>;
+    /**
+     * The value most people pick, when it is known: a boolean, a number, a text, a list or an object. Null when it is not known.
+     * @type {any}
+     * @memberof ServiceAdvancedSettingDefinition
+     */
+    'most_chosen'?: any;
+    /**
+     * From 1 to 10 for the settings people change most, 1 being the most. Null for the others.
+     * @type {number}
+     * @memberof ServiceAdvancedSettingDefinition
+     */
+    'popular_rank'?: number | null;
+    /**
+     * Words and error codes people type to find the setting, such as `504` or `timeout`.
+     * @type {Array<string>}
+     * @memberof ServiceAdvancedSettingDefinition
+     */
+    'search_words'?: Array<string>;
+    /**
+     * What other settings, of the same service or of its cluster, must hold while this one holds a value (on, set, not empty). The API refuses a change that breaks it.
+     * @type {Array<AdvancedSettingRequirement>}
+     * @memberof ServiceAdvancedSettingDefinition
+     */
+    'requires'?: Array<AdvancedSettingRequirement>;
+    /**
+     * Keys of the service settings that can\'t be used at the same time as this one. The API refuses a change that uses both.
+     * @type {Array<string>}
+     * @memberof ServiceAdvancedSettingDefinition
+     */
+    'conflicts_with'?: Array<string>;
+    /**
+     * The service types that have the setting. Today `APPLICATION`, `CONTAINER`, `HELM`, `CRON_JOB`, `LIFECYCLE_JOB` or `TERRAFORM`; more values can appear. A cron job and a lifecycle job both keep their settings in the job\'s advanced settings.
+     * @type {Array<string>}
+     * @memberof ServiceAdvancedSettingDefinition
+     */
+    'service_types'?: Array<string>;
+    /**
+     * The key of the cluster advanced setting whose value a service gets while it leaves this one unset, for example `envoy.gateway_api.http_request_timeout_seconds`. Null when there is none.
+     * @type {string}
+     * @memberof ServiceAdvancedSettingDefinition
+     */
+    'inherits_from'?: string | null;
+    /**
+     * What changing the setting causes, each with the sentence to show. Empty when it causes nothing to warn about.
+     * @type {Array<AdvancedSettingImpact>}
+     * @memberof ServiceAdvancedSettingDefinition
+     */
+    'impact'?: Array<AdvancedSettingImpact>;
+    /**
+     * When the setting stops being editable, and why. Null when it can always be changed.
+     * @type {AdvancedSettingLock}
+     * @memberof ServiceAdvancedSettingDefinition
+     */
+    'locked'?: AdvancedSettingLock | null;
+    /**
+     * The fields of the value that hold a secret: a client masks them, and never shows or logs them. Empty on every service setting today.
+     * @type {Array<string>}
+     * @memberof ServiceAdvancedSettingDefinition
+     */
+    'secret_fields'?: Array<string>;
+    /**
+     * Where else the Console edits the setting. Today `BUILD_SETTINGS`, the build settings of the service; more values can appear. Null when it is edited with the other advanced settings only.
+     * @type {string}
+     * @memberof ServiceAdvancedSettingDefinition
+     */
+    'shown_elsewhere'?: string | null;
+    /**
+     * A link to the setting\'s page on a Qovery documentation site. Null when there is none.
+     * @type {string}
+     * @memberof ServiceAdvancedSettingDefinition
+     */
+    'docs_url'?: string | null;
+    /**
+     * True for a setting of the NGINX ingress, which Envoy Gateway replaces.
+     * @type {boolean}
+     * @memberof ServiceAdvancedSettingDefinition
+     */
+    'legacy'?: boolean;
+}
+/**
+ * What the API says about every advanced setting of applications, containers, Helm charts, jobs and Terraform services: the categories and topics that group them, the ready searches to offer, and one definition per setting, which lists the service types that have it.
+ * @export
+ * @interface ServiceAdvancedSettingsDefinitionsResponse
+ */
+export interface ServiceAdvancedSettingsDefinitionsResponse {
+    /**
+     * The categories that group the settings, in the order to show them, each with its topics.
+     * @type {Array<AdvancedSettingCategory>}
+     * @memberof ServiceAdvancedSettingsDefinitionsResponse
+     */
+    'categories'?: Array<AdvancedSettingCategory>;
+    /**
+     * Ready searches to offer before people type, in the order to show them.
+     * @type {Array<AdvancedSettingCommonNeed>}
+     * @memberof ServiceAdvancedSettingsDefinitionsResponse
+     */
+    'common_needs'?: Array<AdvancedSettingCommonNeed>;
+    /**
+     * One definition per service advanced setting, sorted by `position`. A key that several service types have is listed once.
+     * @type {Array<ServiceAdvancedSettingDefinition>}
+     * @memberof ServiceAdvancedSettingsDefinitionsResponse
+     */
+    'settings'?: Array<ServiceAdvancedSettingDefinition>;
+}
+/**
  * 
  * @export
  * @interface ServiceAnnotationRequest
@@ -34422,6 +36244,13 @@ export interface TerraformAdvancedSettings {
      * @deprecated
      */
     'build.ephemeral_storage_in_gib'?: number;
+    /**
+     * Disables the BuildKit registry cache during the build: each build starts from scratch instead of reusing the layers of earlier builds. Defaults to false. Set `disable_buildkit_cache` of the service\'s build settings instead. 
+     * @type {boolean}
+     * @memberof TerraformAdvancedSettings
+     * @deprecated
+     */
+    'build.disable_buildkit_cache'?: boolean;
     /**
      * skip git submodules update when cloning the repository
      * @type {boolean}
@@ -37120,6 +38949,199 @@ export const GetPublicServiceVersionServiceTypeEnum = {
     QOVERY_OPERATOR_CHART: 'QOVERY_OPERATOR_CHART'
 } as const;
 export type GetPublicServiceVersionServiceTypeEnum = typeof GetPublicServiceVersionServiceTypeEnum[keyof typeof GetPublicServiceVersionServiceTypeEnum];
+
+
+/**
+ * AdvancedSettingsApi - axios parameter creator
+ * @export
+ */
+export const AdvancedSettingsApiAxiosParamCreator = function (configuration?: Configuration) {
+    return {
+        /**
+         * Describe every cluster advanced setting, to show and explain it: its label and texts, its category and topic, the field to draw (`kind`) and the value\'s shape (`stored_as`), the limits and rules the API checks, its choices, its default and where it applies. It holds no value of any cluster: read those with `getClusterAdvancedSettings`. Any authenticated caller can call it, and every caller gets the same answer.  The answer changes only with a new version of the API. It carries an `ETag` and lets the caller keep it for 5 minutes (`Cache-Control`). After that, send the ETag back in `If-None-Match` to get a 304 with no body while the copy is still current. A 500 means this version of the API can\'t serve the definitions; the other advanced settings routes keep working.
+         * @summary List the definitions of the cluster advanced settings
+         * @param {string} [ifNoneMatch] The ETag of the caller\&#39;s cached copy of the definitions. When it matches the current ETag, the response is a 304 with no body. A weak tag (&#x60;W/&#x60; before the quotes), a comma-separated list holding the ETag, and &#x60;*&#x60; match too.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        getClusterAdvancedSettingsDefinitions: async (ifNoneMatch?: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            const localVarPath = `/v1/advancedSettings/cluster/definitions`;
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication ApiKeyAuth required
+            await setApiKeyToObject(localVarHeaderParameter, "Authorization", configuration)
+
+            // authentication bearerAuth required
+            // http bearer authentication required
+            await setBearerAuthToObject(localVarHeaderParameter, configuration)
+
+            if (ifNoneMatch != null) {
+                localVarHeaderParameter['If-None-Match'] = String(ifNoneMatch);
+            }
+
+
+    
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * Describe every advanced setting of applications, containers, Helm charts, jobs and Terraform services, to show and explain it: its label and texts, its category and topic, the field to draw (`kind`) and the value\'s shape (`stored_as`), the limits and rules the API checks, its choices, the service types that have it and their defaults, and the cluster setting it inherits from. It holds no value of any service: read those with each service\'s advanced settings route (`getAdvancedSettings` for an application, `getContainerAdvancedSettings`, `getHelmAdvancedSettings`, `getJobAdvancedSettings`, `getTerraformAdvancedSettings`). Any authenticated caller can call it, and every caller gets the same answer.  Read a service\'s default in `default_by_type`, under its type, never in `default` alone: `default` is null when the types\' defaults differ.  The answer changes only with a new version of the API. It carries an `ETag` and lets the caller keep it for 5 minutes (`Cache-Control`). After that, send the ETag back in `If-None-Match` to get a 304 with no body while the copy is still current. A 500 means this version of the API can\'t serve the definitions; the other advanced settings routes keep working.
+         * @summary List the definitions of the service advanced settings
+         * @param {string} [ifNoneMatch] The ETag of the caller\&#39;s cached copy of the definitions. When it matches the current ETag, the response is a 304 with no body. A weak tag (&#x60;W/&#x60; before the quotes), a comma-separated list holding the ETag, and &#x60;*&#x60; match too.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        getServiceAdvancedSettingsDefinitions: async (ifNoneMatch?: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            const localVarPath = `/v1/advancedSettings/service/definitions`;
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication ApiKeyAuth required
+            await setApiKeyToObject(localVarHeaderParameter, "Authorization", configuration)
+
+            // authentication bearerAuth required
+            // http bearer authentication required
+            await setBearerAuthToObject(localVarHeaderParameter, configuration)
+
+            if (ifNoneMatch != null) {
+                localVarHeaderParameter['If-None-Match'] = String(ifNoneMatch);
+            }
+
+
+    
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+    }
+};
+
+/**
+ * AdvancedSettingsApi - functional programming interface
+ * @export
+ */
+export const AdvancedSettingsApiFp = function(configuration?: Configuration) {
+    const localVarAxiosParamCreator = AdvancedSettingsApiAxiosParamCreator(configuration)
+    return {
+        /**
+         * Describe every cluster advanced setting, to show and explain it: its label and texts, its category and topic, the field to draw (`kind`) and the value\'s shape (`stored_as`), the limits and rules the API checks, its choices, its default and where it applies. It holds no value of any cluster: read those with `getClusterAdvancedSettings`. Any authenticated caller can call it, and every caller gets the same answer.  The answer changes only with a new version of the API. It carries an `ETag` and lets the caller keep it for 5 minutes (`Cache-Control`). After that, send the ETag back in `If-None-Match` to get a 304 with no body while the copy is still current. A 500 means this version of the API can\'t serve the definitions; the other advanced settings routes keep working.
+         * @summary List the definitions of the cluster advanced settings
+         * @param {string} [ifNoneMatch] The ETag of the caller\&#39;s cached copy of the definitions. When it matches the current ETag, the response is a 304 with no body. A weak tag (&#x60;W/&#x60; before the quotes), a comma-separated list holding the ETag, and &#x60;*&#x60; match too.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async getClusterAdvancedSettingsDefinitions(ifNoneMatch?: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<ClusterAdvancedSettingsDefinitionsResponse>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.getClusterAdvancedSettingsDefinitions(ifNoneMatch, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['AdvancedSettingsApi.getClusterAdvancedSettingsDefinitions']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * Describe every advanced setting of applications, containers, Helm charts, jobs and Terraform services, to show and explain it: its label and texts, its category and topic, the field to draw (`kind`) and the value\'s shape (`stored_as`), the limits and rules the API checks, its choices, the service types that have it and their defaults, and the cluster setting it inherits from. It holds no value of any service: read those with each service\'s advanced settings route (`getAdvancedSettings` for an application, `getContainerAdvancedSettings`, `getHelmAdvancedSettings`, `getJobAdvancedSettings`, `getTerraformAdvancedSettings`). Any authenticated caller can call it, and every caller gets the same answer.  Read a service\'s default in `default_by_type`, under its type, never in `default` alone: `default` is null when the types\' defaults differ.  The answer changes only with a new version of the API. It carries an `ETag` and lets the caller keep it for 5 minutes (`Cache-Control`). After that, send the ETag back in `If-None-Match` to get a 304 with no body while the copy is still current. A 500 means this version of the API can\'t serve the definitions; the other advanced settings routes keep working.
+         * @summary List the definitions of the service advanced settings
+         * @param {string} [ifNoneMatch] The ETag of the caller\&#39;s cached copy of the definitions. When it matches the current ETag, the response is a 304 with no body. A weak tag (&#x60;W/&#x60; before the quotes), a comma-separated list holding the ETag, and &#x60;*&#x60; match too.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async getServiceAdvancedSettingsDefinitions(ifNoneMatch?: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<ServiceAdvancedSettingsDefinitionsResponse>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.getServiceAdvancedSettingsDefinitions(ifNoneMatch, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['AdvancedSettingsApi.getServiceAdvancedSettingsDefinitions']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+    }
+};
+
+/**
+ * AdvancedSettingsApi - factory interface
+ * @export
+ */
+export const AdvancedSettingsApiFactory = function (configuration?: Configuration, basePath?: string, axios?: AxiosInstance) {
+    const localVarFp = AdvancedSettingsApiFp(configuration)
+    return {
+        /**
+         * Describe every cluster advanced setting, to show and explain it: its label and texts, its category and topic, the field to draw (`kind`) and the value\'s shape (`stored_as`), the limits and rules the API checks, its choices, its default and where it applies. It holds no value of any cluster: read those with `getClusterAdvancedSettings`. Any authenticated caller can call it, and every caller gets the same answer.  The answer changes only with a new version of the API. It carries an `ETag` and lets the caller keep it for 5 minutes (`Cache-Control`). After that, send the ETag back in `If-None-Match` to get a 304 with no body while the copy is still current. A 500 means this version of the API can\'t serve the definitions; the other advanced settings routes keep working.
+         * @summary List the definitions of the cluster advanced settings
+         * @param {string} [ifNoneMatch] The ETag of the caller\&#39;s cached copy of the definitions. When it matches the current ETag, the response is a 304 with no body. A weak tag (&#x60;W/&#x60; before the quotes), a comma-separated list holding the ETag, and &#x60;*&#x60; match too.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        getClusterAdvancedSettingsDefinitions(ifNoneMatch?: string, options?: RawAxiosRequestConfig): AxiosPromise<ClusterAdvancedSettingsDefinitionsResponse> {
+            return localVarFp.getClusterAdvancedSettingsDefinitions(ifNoneMatch, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * Describe every advanced setting of applications, containers, Helm charts, jobs and Terraform services, to show and explain it: its label and texts, its category and topic, the field to draw (`kind`) and the value\'s shape (`stored_as`), the limits and rules the API checks, its choices, the service types that have it and their defaults, and the cluster setting it inherits from. It holds no value of any service: read those with each service\'s advanced settings route (`getAdvancedSettings` for an application, `getContainerAdvancedSettings`, `getHelmAdvancedSettings`, `getJobAdvancedSettings`, `getTerraformAdvancedSettings`). Any authenticated caller can call it, and every caller gets the same answer.  Read a service\'s default in `default_by_type`, under its type, never in `default` alone: `default` is null when the types\' defaults differ.  The answer changes only with a new version of the API. It carries an `ETag` and lets the caller keep it for 5 minutes (`Cache-Control`). After that, send the ETag back in `If-None-Match` to get a 304 with no body while the copy is still current. A 500 means this version of the API can\'t serve the definitions; the other advanced settings routes keep working.
+         * @summary List the definitions of the service advanced settings
+         * @param {string} [ifNoneMatch] The ETag of the caller\&#39;s cached copy of the definitions. When it matches the current ETag, the response is a 304 with no body. A weak tag (&#x60;W/&#x60; before the quotes), a comma-separated list holding the ETag, and &#x60;*&#x60; match too.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        getServiceAdvancedSettingsDefinitions(ifNoneMatch?: string, options?: RawAxiosRequestConfig): AxiosPromise<ServiceAdvancedSettingsDefinitionsResponse> {
+            return localVarFp.getServiceAdvancedSettingsDefinitions(ifNoneMatch, options).then((request) => request(axios, basePath));
+        },
+    };
+};
+
+/**
+ * AdvancedSettingsApi - object-oriented interface
+ * @export
+ * @class AdvancedSettingsApi
+ * @extends {BaseAPI}
+ */
+export class AdvancedSettingsApi extends BaseAPI {
+    /**
+     * Describe every cluster advanced setting, to show and explain it: its label and texts, its category and topic, the field to draw (`kind`) and the value\'s shape (`stored_as`), the limits and rules the API checks, its choices, its default and where it applies. It holds no value of any cluster: read those with `getClusterAdvancedSettings`. Any authenticated caller can call it, and every caller gets the same answer.  The answer changes only with a new version of the API. It carries an `ETag` and lets the caller keep it for 5 minutes (`Cache-Control`). After that, send the ETag back in `If-None-Match` to get a 304 with no body while the copy is still current. A 500 means this version of the API can\'t serve the definitions; the other advanced settings routes keep working.
+     * @summary List the definitions of the cluster advanced settings
+     * @param {string} [ifNoneMatch] The ETag of the caller\&#39;s cached copy of the definitions. When it matches the current ETag, the response is a 304 with no body. A weak tag (&#x60;W/&#x60; before the quotes), a comma-separated list holding the ETag, and &#x60;*&#x60; match too.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof AdvancedSettingsApi
+     */
+    public getClusterAdvancedSettingsDefinitions(ifNoneMatch?: string, options?: RawAxiosRequestConfig) {
+        return AdvancedSettingsApiFp(this.configuration).getClusterAdvancedSettingsDefinitions(ifNoneMatch, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * Describe every advanced setting of applications, containers, Helm charts, jobs and Terraform services, to show and explain it: its label and texts, its category and topic, the field to draw (`kind`) and the value\'s shape (`stored_as`), the limits and rules the API checks, its choices, the service types that have it and their defaults, and the cluster setting it inherits from. It holds no value of any service: read those with each service\'s advanced settings route (`getAdvancedSettings` for an application, `getContainerAdvancedSettings`, `getHelmAdvancedSettings`, `getJobAdvancedSettings`, `getTerraformAdvancedSettings`). Any authenticated caller can call it, and every caller gets the same answer.  Read a service\'s default in `default_by_type`, under its type, never in `default` alone: `default` is null when the types\' defaults differ.  The answer changes only with a new version of the API. It carries an `ETag` and lets the caller keep it for 5 minutes (`Cache-Control`). After that, send the ETag back in `If-None-Match` to get a 304 with no body while the copy is still current. A 500 means this version of the API can\'t serve the definitions; the other advanced settings routes keep working.
+     * @summary List the definitions of the service advanced settings
+     * @param {string} [ifNoneMatch] The ETag of the caller\&#39;s cached copy of the definitions. When it matches the current ETag, the response is a 304 with no body. A weak tag (&#x60;W/&#x60; before the quotes), a comma-separated list holding the ETag, and &#x60;*&#x60; match too.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof AdvancedSettingsApi
+     */
+    public getServiceAdvancedSettingsDefinitions(ifNoneMatch?: string, options?: RawAxiosRequestConfig) {
+        return AdvancedSettingsApiFp(this.configuration).getServiceAdvancedSettingsDefinitions(ifNoneMatch, options).then((request) => request(this.axios, this.basePath));
+    }
+}
+
 
 
 /**
