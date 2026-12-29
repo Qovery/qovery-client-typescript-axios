@@ -2751,6 +2751,12 @@ export interface Application {
      */
     'cpu_architecture'?: CpuArchitectureEnum | null;
     /**
+     * Karpenter node pool the service runs on, in lowercase. `null` means automatic: Qovery picks the pool. It is the `karpenter.sh/nodepool` entry of the advanced setting `deployment.affinity.node.required`. A value set through that setting can be a name that `GET /organization/{organizationId}/cluster/{clusterId}/nodePools` doesn\'t list. 
+     * @type {string}
+     * @memberof Application
+     */
+    'node_pool'?: string | null;
+    /**
      * Minimum number of instances running. This resource auto-scale based on the CPU and Memory consumption. Note: 0 means that there is no application running. 
      * @type {number}
      * @memberof Application
@@ -2856,7 +2862,7 @@ export interface ApplicationAdvancedSettings {
      */
     'deployment.termination_grace_period_seconds'?: number;
     /**
-     * Set pod placement on specific Kubernetes nodes labels
+     * Set pod placement on specific Kubernetes nodes labels. Its `karpenter.sh/nodepool` entry is the service\'s `node_pool`: prefer that field. 
      * @type {{ [key: string]: string; }}
      * @memberof ApplicationAdvancedSettings
      */
@@ -3396,6 +3402,12 @@ export interface ApplicationEditRequest {
      */
     'cpu_architecture'?: CpuArchitectureEnum | null;
     /**
+     * Karpenter node pool the service runs on. `null` means automatic: Qovery picks the pool. - Leaving it out keeps the current value, and `null` sets it back to automatic. - The value must be a pool listed by `GET /organization/{organizationId}/cluster/{clusterId}/nodePools` for the service\'s cluster, written exactly as listed; another value returns 400. It is checked when the update changes `node_pool` or `gpu`. Only EKS clusters with Karpenter have pools. - The `gpu` pool is only for a service that requests a GPU (`gpu` above 0), and such a service can only use the `gpu` pool or `null`. - It is the `karpenter.sh/nodepool` entry of the advanced setting `deployment.affinity.node.required`: setting one changes the other. 
+     * @type {string}
+     * @memberof ApplicationEditRequest
+     */
+    'node_pool'?: string | null;
+    /**
      * 
      * @type {AutoscalingPolicyRequest}
      * @memberof ApplicationEditRequest
@@ -3718,6 +3730,12 @@ export interface ApplicationRequest {
      * @memberof ApplicationRequest
      */
     'cpu_architecture'?: CpuArchitectureEnum | null;
+    /**
+     * Karpenter node pool the service runs on. `null` means automatic: Qovery picks the pool. - Leaving it out means automatic. - The value must be a pool listed by `GET /organization/{organizationId}/cluster/{clusterId}/nodePools` for the service\'s cluster, written exactly as listed; another value returns 400. It is checked on create. Only EKS clusters with Karpenter have pools. - The `gpu` pool is only for a service that requests a GPU (`gpu` above 0), and such a service can only use the `gpu` pool or `null`. - It is the `karpenter.sh/nodepool` entry of the advanced setting `deployment.affinity.node.required`: setting one changes the other. 
+     * @type {string}
+     * @memberof ApplicationRequest
+     */
+    'node_pool'?: string | null;
     /**
      * 
      * @type {AutoscalingPolicyRequest}
@@ -5117,6 +5135,12 @@ export interface BaseJobResponse {
      * @memberof BaseJobResponse
      */
     'cpu_architecture'?: CpuArchitectureEnum | null;
+    /**
+     * Karpenter node pool the service runs on, in lowercase. `null` means automatic: Qovery picks the pool. It is the `karpenter.sh/nodepool` entry of the advanced setting `deployment.affinity.node.required`. A value set through that setting can be a name that `GET /organization/{organizationId}/cluster/{clusterId}/nodePools` doesn\'t list. 
+     * @type {string}
+     * @memberof BaseJobResponse
+     */
+    'node_pool'?: string | null;
     /**
      * Maximum number of restart allowed before the job is considered as failed 0 means that no restart/crash of the job is allowed 
      * @type {number}
@@ -10738,6 +10762,297 @@ export interface ClusterMetricsResponse {
     'metrics'?: string;
 }
 /**
+ * 
+ * @export
+ * @interface ClusterNodePool
+ */
+export interface ClusterNodePool {
+    /**
+     * Name of the pool, the value to send as a service\'s `node_pool`.
+     * @type {string}
+     * @memberof ClusterNodePool
+     */
+    'name': string;
+    /**
+     * True for the `gpu` pool. Only a service that requests a GPU can use it, and such a service can use no other pool.
+     * @type {boolean}
+     * @memberof ClusterNodePool
+     */
+    'is_gpu': boolean;
+}
+/**
+ * Settings of a custom Karpenter node pool, next to the cluster\'s built-in node pools (stable, default, gpu, cronjob). Available only on AWS EKS clusters with Karpenter. Early access: creating and editing custom node pools is enabled per organization. A custom pool is applied at the next cluster deployment. The cluster GET and PUT don\'t carry custom node pools. An edit replaces every setting of the pool with the request.
+ * @export
+ * @interface ClusterNodePoolEditRequest
+ */
+export interface ClusterNodePoolEditRequest {
+    /**
+     * Free text shown to the cluster\'s users. Absent means no description.
+     * @type {string}
+     * @memberof ClusterNodePoolEditRequest
+     */
+    'description'?: string;
+    /**
+     * Which instances the pool\'s nodes may use. Keys `InstanceFamily`, `InstanceSize` and `Arch` only. At least one instance type of the cluster\'s region must match, and none of the matching ones may have a GPU.
+     * @type {Array<KarpenterNodePoolRequirement>}
+     * @memberof ClusterNodePoolEditRequest
+     */
+    'requirements': Array<KarpenterNodePoolRequirement>;
+    /**
+     * Total resources the pool\'s nodes may add up to. `enabled` must be true, with `max_cpu_in_vcpu` at least 6 and `max_memory_in_gibibytes` at least 6.
+     * @type {KarpenterNodePoolLimits}
+     * @memberof ClusterNodePoolEditRequest
+     */
+    'limits': KarpenterNodePoolLimits;
+    /**
+     * Consolidation window of the pool, with the same rules as on the built-in node pools.
+     * @type {KarpenterNodePoolConsolidation}
+     * @memberof ClusterNodePoolEditRequest
+     */
+    'consolidation'?: KarpenterNodePoolConsolidation;
+    /**
+     * Time to wait before consolidating empty or underutilized nodes (e.g., 1m, 10m, 1h). Maximum: 24h, the same rule as on the built-in node pools.
+     * @type {string}
+     * @memberof ClusterNodePoolEditRequest
+     */
+    'consolidate_after'?: string;
+    /**
+     * Whether the pool runs on spot instances. Set per pool: it never follows the cluster\'s deprecated top-level `spot_enabled`.
+     * @type {boolean}
+     * @memberof ClusterNodePoolEditRequest
+     */
+    'spot_enabled': boolean;
+    /**
+     * Kubernetes labels set on every node of the pool, at most 20. A service selects the pool by its name (`karpenter.sh/nodepool`) or by one of these labels. Keys are Kubernetes qualified names (an optional DNS prefix, then `/` and a name of at most 63 characters), outside the reserved domains `kubernetes.io`, `k8s.io`, `karpenter.sh`, `karpenter.k8s.aws` and `qovery.com` (and their subdomains) and the `nodepool/` prefix. Values are Kubernetes label values: empty, or at most 63 characters, starting and ending with a letter or a digit, with only letters, digits, `-`, `_` and `.` in between.
+     * @type {{ [key: string]: string; }}
+     * @memberof ClusterNodePoolEditRequest
+     */
+    'labels'?: { [key: string]: string; };
+    /**
+     * Kubernetes taints set on every node of the pool, at most 10.
+     * @type {Array<ClusterNodePoolTaint>}
+     * @memberof ClusterNodePoolEditRequest
+     */
+    'taints'?: Array<ClusterNodePoolTaint>;
+    /**
+     * Disk size of each node of the pool, in GiB, from the cluster\'s minimum disk size up to 16384. `null` or absent means the cluster\'s disk size.
+     * @type {number}
+     * @memberof ClusterNodePoolEditRequest
+     */
+    'disk_size_in_gib'?: number | null;
+}
+/**
+ * 
+ * @export
+ * @interface ClusterNodePoolRequest
+ */
+export interface ClusterNodePoolRequest {
+    /**
+     * Free text shown to the cluster\'s users. Absent means no description.
+     * @type {string}
+     * @memberof ClusterNodePoolRequest
+     */
+    'description'?: string;
+    /**
+     * Which instances the pool\'s nodes may use. Keys `InstanceFamily`, `InstanceSize` and `Arch` only. At least one instance type of the cluster\'s region must match, and none of the matching ones may have a GPU.
+     * @type {Array<KarpenterNodePoolRequirement>}
+     * @memberof ClusterNodePoolRequest
+     */
+    'requirements': Array<KarpenterNodePoolRequirement>;
+    /**
+     * Total resources the pool\'s nodes may add up to. `enabled` must be true, with `max_cpu_in_vcpu` at least 6 and `max_memory_in_gibibytes` at least 6.
+     * @type {KarpenterNodePoolLimits}
+     * @memberof ClusterNodePoolRequest
+     */
+    'limits': KarpenterNodePoolLimits;
+    /**
+     * Consolidation window of the pool, with the same rules as on the built-in node pools.
+     * @type {KarpenterNodePoolConsolidation}
+     * @memberof ClusterNodePoolRequest
+     */
+    'consolidation'?: KarpenterNodePoolConsolidation;
+    /**
+     * Time to wait before consolidating empty or underutilized nodes (e.g., 1m, 10m, 1h). Maximum: 24h, the same rule as on the built-in node pools.
+     * @type {string}
+     * @memberof ClusterNodePoolRequest
+     */
+    'consolidate_after'?: string;
+    /**
+     * Whether the pool runs on spot instances. Set per pool: it never follows the cluster\'s deprecated top-level `spot_enabled`.
+     * @type {boolean}
+     * @memberof ClusterNodePoolRequest
+     */
+    'spot_enabled': boolean;
+    /**
+     * Kubernetes labels set on every node of the pool, at most 20. A service selects the pool by its name (`karpenter.sh/nodepool`) or by one of these labels. Keys are Kubernetes qualified names (an optional DNS prefix, then `/` and a name of at most 63 characters), outside the reserved domains `kubernetes.io`, `k8s.io`, `karpenter.sh`, `karpenter.k8s.aws` and `qovery.com` (and their subdomains) and the `nodepool/` prefix. Values are Kubernetes label values: empty, or at most 63 characters, starting and ending with a letter or a digit, with only letters, digits, `-`, `_` and `.` in between.
+     * @type {{ [key: string]: string; }}
+     * @memberof ClusterNodePoolRequest
+     */
+    'labels'?: { [key: string]: string; };
+    /**
+     * Kubernetes taints set on every node of the pool, at most 10.
+     * @type {Array<ClusterNodePoolTaint>}
+     * @memberof ClusterNodePoolRequest
+     */
+    'taints'?: Array<ClusterNodePoolTaint>;
+    /**
+     * Disk size of each node of the pool, in GiB, from the cluster\'s minimum disk size up to 16384. `null` or absent means the cluster\'s disk size.
+     * @type {number}
+     * @memberof ClusterNodePoolRequest
+     */
+    'disk_size_in_gib'?: number | null;
+    /**
+     * Name of the pool, unique on the cluster: lowercase letters, digits and `-`, starting with a letter and ending with a letter or a digit, at most 32 characters. It becomes the node pool\'s name in Kubernetes (`karpenter.sh/nodepool`) and can\'t change after creation. Reserved, and refused: `stable`, `default`, `gpu`, `cronjob`, and any name starting with `qovery-` or `karpenter`.
+     * @type {string}
+     * @memberof ClusterNodePoolRequest
+     */
+    'name': string;
+}
+/**
+ * A custom node pool of the cluster, as stored.
+ * @export
+ * @interface ClusterNodePoolResponse
+ */
+export interface ClusterNodePoolResponse {
+    /**
+     * 
+     * @type {string}
+     * @memberof ClusterNodePoolResponse
+     */
+    'id': string;
+    /**
+     * 
+     * @type {string}
+     * @memberof ClusterNodePoolResponse
+     */
+    'created_at': string;
+    /**
+     * 
+     * @type {string}
+     * @memberof ClusterNodePoolResponse
+     */
+    'updated_at'?: string;
+    /**
+     * Name of the pool, unique on the cluster: lowercase letters, digits and `-`, starting with a letter and ending with a letter or a digit, at most 32 characters. It becomes the node pool\'s name in Kubernetes (`karpenter.sh/nodepool`) and can\'t change after creation. Reserved, and refused: `stable`, `default`, `gpu`, `cronjob`, and any name starting with `qovery-` or `karpenter`.
+     * @type {string}
+     * @memberof ClusterNodePoolResponse
+     */
+    'name': string;
+    /**
+     * Free text shown to the cluster\'s users. Absent means no description.
+     * @type {string}
+     * @memberof ClusterNodePoolResponse
+     */
+    'description'?: string;
+    /**
+     * Which instances the pool\'s nodes may use. Keys `InstanceFamily`, `InstanceSize` and `Arch` only. At least one instance type of the cluster\'s region must match, and none of the matching ones may have a GPU.
+     * @type {Array<KarpenterNodePoolRequirement>}
+     * @memberof ClusterNodePoolResponse
+     */
+    'requirements': Array<KarpenterNodePoolRequirement>;
+    /**
+     * Total resources the pool\'s nodes may add up to. `enabled` must be true, with `max_cpu_in_vcpu` at least 6 and `max_memory_in_gibibytes` at least 6.
+     * @type {KarpenterNodePoolLimits}
+     * @memberof ClusterNodePoolResponse
+     */
+    'limits': KarpenterNodePoolLimits;
+    /**
+     * Consolidation window of the pool, with the same rules as on the built-in node pools.
+     * @type {KarpenterNodePoolConsolidation}
+     * @memberof ClusterNodePoolResponse
+     */
+    'consolidation'?: KarpenterNodePoolConsolidation;
+    /**
+     * Time to wait before consolidating empty or underutilized nodes (e.g., 1m, 10m, 1h). Maximum: 24h, the same rule as on the built-in node pools.
+     * @type {string}
+     * @memberof ClusterNodePoolResponse
+     */
+    'consolidate_after'?: string;
+    /**
+     * Whether the pool runs on spot instances. Set per pool: it never follows the cluster\'s deprecated top-level `spot_enabled`.
+     * @type {boolean}
+     * @memberof ClusterNodePoolResponse
+     */
+    'spot_enabled': boolean;
+    /**
+     * Kubernetes labels set on every node of the pool, at most 20. A service selects the pool by its name (`karpenter.sh/nodepool`) or by one of these labels. Keys are Kubernetes qualified names (an optional DNS prefix, then `/` and a name of at most 63 characters), outside the reserved domains `kubernetes.io`, `k8s.io`, `karpenter.sh`, `karpenter.k8s.aws` and `qovery.com` (and their subdomains) and the `nodepool/` prefix. Values are Kubernetes label values: empty, or at most 63 characters, starting and ending with a letter or a digit, with only letters, digits, `-`, `_` and `.` in between.
+     * @type {{ [key: string]: string; }}
+     * @memberof ClusterNodePoolResponse
+     */
+    'labels'?: { [key: string]: string; };
+    /**
+     * Kubernetes taints set on every node of the pool, at most 10.
+     * @type {Array<ClusterNodePoolTaint>}
+     * @memberof ClusterNodePoolResponse
+     */
+    'taints'?: Array<ClusterNodePoolTaint>;
+    /**
+     * Disk size of each node of the pool, in GiB, from the cluster\'s minimum disk size up to 16384. `null` or absent means the cluster\'s disk size.
+     * @type {number}
+     * @memberof ClusterNodePoolResponse
+     */
+    'disk_size_in_gib'?: number | null;
+}
+/**
+ * 
+ * @export
+ * @interface ClusterNodePoolResponseList
+ */
+export interface ClusterNodePoolResponseList {
+    /**
+     * 
+     * @type {Array<ClusterNodePoolResponse>}
+     * @memberof ClusterNodePoolResponseList
+     */
+    'results'?: Array<ClusterNodePoolResponse>;
+}
+/**
+ * 
+ * @export
+ * @interface ClusterNodePoolTaint
+ */
+export interface ClusterNodePoolTaint {
+    /**
+     * A Kubernetes qualified name, outside the reserved domains of the pool\'s label keys, and not `nvidia.com/gpu` or under `node.kubernetes.io/` or `node.cloudprovider.kubernetes.io/`.
+     * @type {string}
+     * @memberof ClusterNodePoolTaint
+     */
+    'key': string;
+    /**
+     * A Kubernetes label value: empty, or at most 63 characters, starting and ending with a letter or a digit, with only letters, digits, `-`, `_` and `.` in between. Absent means a taint with no value.
+     * @type {string}
+     * @memberof ClusterNodePoolTaint
+     */
+    'value'?: string;
+    /**
+     * `NoSchedule`: only pods that tolerate the taint run on the pool\'s nodes. `PreferNoSchedule`: other pods go there only when no other node fits.
+     * @type {string}
+     * @memberof ClusterNodePoolTaint
+     */
+    'effect': ClusterNodePoolTaintEffectEnum;
+}
+
+export const ClusterNodePoolTaintEffectEnum = {
+    NO_SCHEDULE: 'NoSchedule',
+    PREFER_NO_SCHEDULE: 'PreferNoSchedule'
+} as const;
+
+export type ClusterNodePoolTaintEffectEnum = typeof ClusterNodePoolTaintEffectEnum[keyof typeof ClusterNodePoolTaintEffectEnum];
+
+/**
+ * 
+ * @export
+ * @interface ClusterNodePoolsResponse
+ */
+export interface ClusterNodePoolsResponse {
+    /**
+     * 
+     * @type {Array<ClusterNodePool>}
+     * @memberof ClusterNodePoolsResponse
+     */
+    'results': Array<ClusterNodePool>;
+}
+/**
  * Sensitive bootstrap material used to install or manually upgrade the Qovery Operator on a self-managed cluster.
  * @export
  * @interface ClusterOperatorBootstrapResponse
@@ -11800,7 +12115,7 @@ export interface ContainerAdvancedSettings {
      */
     'deployment.termination_grace_period_seconds'?: number;
     /**
-     * Set pod placement on specific Kubernetes nodes labels
+     * Set pod placement on specific Kubernetes nodes labels. Its `karpenter.sh/nodepool` entry is the service\'s `node_pool`: prefer that field. 
      * @type {{ [key: string]: string; }}
      * @memberof ContainerAdvancedSettings
      */
@@ -12874,6 +13189,12 @@ export interface ContainerRequest {
      */
     'cpu_architecture'?: CpuArchitectureEnum | null;
     /**
+     * Karpenter node pool the service runs on. `null` means automatic: Qovery picks the pool. - On create, leaving it out means automatic. On update, leaving it out keeps the current value, and `null` sets it back to automatic. - The value must be a pool listed by `GET /organization/{organizationId}/cluster/{clusterId}/nodePools` for the service\'s cluster, written exactly as listed; another value returns 400. It is checked on create, and on an update that changes `node_pool` or `gpu`. Only EKS clusters with Karpenter have pools. - The `gpu` pool is only for a service that requests a GPU (`gpu` above 0), and such a service can only use the `gpu` pool or `null`. - It is the `karpenter.sh/nodepool` entry of the advanced setting `deployment.affinity.node.required`: setting one changes the other. 
+     * @type {string}
+     * @memberof ContainerRequest
+     */
+    'node_pool'?: string | null;
+    /**
      * Minimum number of instances running. This resource auto-scale based on the CPU and Memory consumption. Note: 0 means that there is no container running. 
      * @type {number}
      * @memberof ContainerRequest
@@ -13062,6 +13383,12 @@ export interface ContainerResponse {
      * @memberof ContainerResponse
      */
     'cpu_architecture'?: CpuArchitectureEnum | null;
+    /**
+     * Karpenter node pool the service runs on, in lowercase. `null` means automatic: Qovery picks the pool. It is the `karpenter.sh/nodepool` entry of the advanced setting `deployment.affinity.node.required`. A value set through that setting can be a name that `GET /organization/{organizationId}/cluster/{clusterId}/nodePools` doesn\'t list. 
+     * @type {string}
+     * @memberof ContainerResponse
+     */
+    'node_pool'?: string | null;
     /**
      * Minimum number of instances running. This resource auto-scale based on the CPU and Memory consumption. Note: 0 means that there is no container running. 
      * @type {number}
@@ -13706,6 +14033,12 @@ export interface CronJobResponse {
      * @memberof CronJobResponse
      */
     'cpu_architecture'?: CpuArchitectureEnum | null;
+    /**
+     * Karpenter node pool the service runs on, in lowercase. `null` means automatic: Qovery picks the pool. It is the `karpenter.sh/nodepool` entry of the advanced setting `deployment.affinity.node.required`. A value set through that setting can be a name that `GET /organization/{organizationId}/cluster/{clusterId}/nodePools` doesn\'t list. 
+     * @type {string}
+     * @memberof CronJobResponse
+     */
+    'node_pool'?: string | null;
     /**
      * Maximum number of restart allowed before the job is considered as failed 0 means that no restart/crash of the job is allowed 
      * @type {number}
@@ -21819,7 +22152,7 @@ export interface JobAdvancedSettings {
      */
     'deployment.termination_grace_period_seconds'?: number;
     /**
-     * Set pod placement on specific Kubernetes nodes labels
+     * Set pod placement on specific Kubernetes nodes labels. Its `karpenter.sh/nodepool` entry is the service\'s `node_pool`: prefer that field. 
      * @type {{ [key: string]: string; }}
      * @memberof JobAdvancedSettings
      */
@@ -22275,6 +22608,12 @@ export interface JobRequest {
      * @memberof JobRequest
      */
     'cpu_architecture'?: CpuArchitectureEnum | null;
+    /**
+     * Karpenter node pool the service runs on. `null` means automatic: Qovery picks the pool. - On create, leaving it out means automatic. On update, leaving it out keeps the current value, and `null` sets it back to automatic. - The value must be a pool listed by `GET /organization/{organizationId}/cluster/{clusterId}/nodePools` for the service\'s cluster, written exactly as listed; another value returns 400. It is checked on create, and on an update that changes `node_pool` or `gpu`. Only EKS clusters with Karpenter have pools. - The `gpu` pool is only for a service that requests a GPU (`gpu` above 0), and such a service can only use the `gpu` pool or `null`. - It is the `karpenter.sh/nodepool` entry of the advanced setting `deployment.affinity.node.required`: setting one changes the other. 
+     * @type {string}
+     * @memberof JobRequest
+     */
+    'node_pool'?: string | null;
     /**
      * 
      * @type {Healthcheck}
@@ -23142,6 +23481,12 @@ export interface KedaJobResponse {
      */
     'cpu_architecture'?: CpuArchitectureEnum | null;
     /**
+     * Karpenter node pool the service runs on, in lowercase. `null` means automatic: Qovery picks the pool. It is the `karpenter.sh/nodepool` entry of the advanced setting `deployment.affinity.node.required`. A value set through that setting can be a name that `GET /organization/{organizationId}/cluster/{clusterId}/nodePools` doesn\'t list. 
+     * @type {string}
+     * @memberof KedaJobResponse
+     */
+    'node_pool'?: string | null;
+    /**
      * Maximum number of restart allowed before the job is considered as failed 0 means that no restart/crash of the job is allowed 
      * @type {number}
      * @memberof KedaJobResponse
@@ -23763,6 +24108,12 @@ export interface LifecycleJobResponse {
      * @memberof LifecycleJobResponse
      */
     'cpu_architecture'?: CpuArchitectureEnum | null;
+    /**
+     * Karpenter node pool the service runs on, in lowercase. `null` means automatic: Qovery picks the pool. It is the `karpenter.sh/nodepool` entry of the advanced setting `deployment.affinity.node.required`. A value set through that setting can be a name that `GET /organization/{organizationId}/cluster/{clusterId}/nodePools` doesn\'t list. 
+     * @type {string}
+     * @memberof LifecycleJobResponse
+     */
+    'node_pool'?: string | null;
     /**
      * Maximum number of restart allowed before the job is considered as failed 0 means that no restart/crash of the job is allowed 
      * @type {number}
@@ -26707,6 +27058,7 @@ export const OrganizationEventSubTargetType = {
     BLUEPRINT_MIGRATION: 'BLUEPRINT_MIGRATION',
     CLOUD_PROVIDER_CREDENTIALS: 'CLOUD_PROVIDER_CREDENTIALS',
     CLUSTER_CREDENTIALS: 'CLUSTER_CREDENTIALS',
+    CLUSTER_NODE_POOL: 'CLUSTER_NODE_POOL',
     CLUSTER_ROUTING_TABLE: 'CLUSTER_ROUTING_TABLE',
     CONFIG: 'CONFIG',
     CREDIT_CARD: 'CREDIT_CARD',
@@ -33664,7 +34016,7 @@ export interface TerraformAdvancedSettings {
      */
     'deployment.termination_grace_period_seconds'?: number;
     /**
-     * Set pod placement on specific Kubernetes nodes labels
+     * Set pod placement on specific Kubernetes nodes labels. Its `karpenter.sh/nodepool` entry is the service\'s `node_pool`: prefer that field. 
      * @type {{ [key: string]: string; }}
      * @memberof TerraformAdvancedSettings
      */
@@ -34100,6 +34452,12 @@ export interface TerraformRequest {
      */
     'job_resources': TerraformRequestJobResources;
     /**
+     * Karpenter node pool the service runs on. `null` means automatic: Qovery picks the pool. - On create, leaving it out means automatic. On update, leaving it out keeps the current value, and `null` sets it back to automatic. - The value must be a pool listed by `GET /organization/{organizationId}/cluster/{clusterId}/nodePools` for the service\'s cluster, written exactly as listed; another value returns 400. It is checked on create, and on an update that changes `node_pool` or `job_resources.gpu`. Only EKS clusters with Karpenter have pools. - The `gpu` pool is only for a service that requests a GPU (`job_resources.gpu` above 0), and such a service can only use the `gpu` pool or `null`. - It is the `karpenter.sh/nodepool` entry of the advanced setting `deployment.affinity.node.required`: setting one changes the other. 
+     * @type {string}
+     * @memberof TerraformRequest
+     */
+    'node_pool'?: string | null;
+    /**
      * 
      * @type {boolean}
      * @memberof TerraformRequest
@@ -34416,6 +34774,12 @@ export interface TerraformResponse {
      * @memberof TerraformResponse
      */
     'job_resources': TerraformJobResourcesResponse;
+    /**
+     * Karpenter node pool the service runs on, in lowercase. `null` means automatic: Qovery picks the pool. It is the `karpenter.sh/nodepool` entry of the advanced setting `deployment.affinity.node.required`. A value set through that setting can be a name that `GET /organization/{organizationId}/cluster/{clusterId}/nodePools` doesn\'t list. 
+     * @type {string}
+     * @memberof TerraformResponse
+     */
+    'node_pool'?: string | null;
     /**
      * 
      * @type {ReferenceObject}
@@ -50208,6 +50572,57 @@ export const ClustersApiAxiosParamCreator = function (configuration?: Configurat
             };
         },
         /**
+         * Creates a custom node pool on the cluster. Early access: creating and editing custom node pools is enabled per organization. Available only on AWS EKS clusters with Karpenter, at most 10 custom node pools per cluster. A custom pool is applied at the next cluster deployment: the cluster shows as out of date until then, and no deployment starts on its own. The cluster GET and PUT don\'t carry custom node pools.
+         * @summary Create a custom node pool
+         * @param {string} organizationId Organization ID
+         * @param {string} clusterId Cluster ID
+         * @param {ClusterNodePoolRequest} clusterNodePoolRequest 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        createClusterNodePool: async (organizationId: string, clusterId: string, clusterNodePoolRequest: ClusterNodePoolRequest, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'organizationId' is not null or undefined
+            assertParamExists('createClusterNodePool', 'organizationId', organizationId)
+            // verify required parameter 'clusterId' is not null or undefined
+            assertParamExists('createClusterNodePool', 'clusterId', clusterId)
+            // verify required parameter 'clusterNodePoolRequest' is not null or undefined
+            assertParamExists('createClusterNodePool', 'clusterNodePoolRequest', clusterNodePoolRequest)
+            const localVarPath = `/organization/{organizationId}/cluster/{clusterId}/nodePool`
+                .replace(`{${"organizationId"}}`, encodeURIComponent(String(organizationId)))
+                .replace(`{${"clusterId"}}`, encodeURIComponent(String(clusterId)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'POST', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication ApiKeyAuth required
+            await setApiKeyToObject(localVarHeaderParameter, "Authorization", configuration)
+
+            // authentication bearerAuth required
+            // http bearer authentication required
+            await setBearerAuthToObject(localVarHeaderParameter, configuration)
+
+
+    
+            localVarHeaderParameter['Content-Type'] = 'application/json';
+
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+            localVarRequestOptions.data = serializeDataIfNeeded(clusterNodePoolRequest, localVarRequestOptions, configuration)
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
          * Creates a self-managed cluster on an existing cloud credential of the organization: AWS, GCP or Scaleway, or an on-premise credential for any other Kubernetes (`provider` `ON_PREMISE`, `HETZNER`, `OVH`, `CIVO`, `ORACLE` or `IBM`, in region `on-premise`). The on-premise providers are not generally available yet: they are accepted for a short list of Qovery test organizations and answer 400 for the others. The organization\'s plan, subscription or payment can refuse the creation: it then answers 402 and creates nothing. On AWS the credential only needs ECR permissions for the cluster itself, including `ecr:DescribeRepositories` in `us-east-1`, which Qovery calls to check the credential whatever the cluster region; features that call other AWS services with the credential, such as managed databases or Terraform services using the cluster credentials, need more. Without `platform.templateKey` and `platform.templateVersion`, Qovery selects its self-managed platform template release and the response returns it: `\"platform\": {}` gives that release with its default configuration. Without `clusterInputs`, the cluster has no cluster inputs. The credential, including its registry access in the cluster region, and the platform configuration are checked before anything is created. One transaction then writes the cluster, its Qovery DNS and build providers, its default registry derived from the credential (ECR on AWS, Artifact Registry on GCP, Scaleway Container Registry on Scaleway), its initial deployment status, its platform configuration and its Qovery Operator enrollment. No registry can be derived from an on-premise credential: the cluster gets the registry given in `registry`, or an empty generic registry to configure with the container registry API before the first application deployment. Install the Operator next with the cluster\'s Operator bootstrap.
          * @summary Create a self-managed cluster run by the Qovery Operator
          * @param {string} organizationId Organization ID
@@ -50297,6 +50712,55 @@ export const ClustersApiAxiosParamCreator = function (configuration?: Configurat
             if (skipReconcile !== undefined) {
                 localVarQueryParameter['skipReconcile'] = skipReconcile;
             }
+
+
+    
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * Deletes the custom node pool. Its nodes go away at the next cluster deployment. Deleting works whether or not the organization is in the early access, but is refused while saved services still select the pool.
+         * @summary Delete a custom node pool
+         * @param {string} organizationId Organization ID
+         * @param {string} clusterId Cluster ID
+         * @param {string} nodePoolName Name of a custom node pool of the cluster
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        deleteClusterNodePool: async (organizationId: string, clusterId: string, nodePoolName: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'organizationId' is not null or undefined
+            assertParamExists('deleteClusterNodePool', 'organizationId', organizationId)
+            // verify required parameter 'clusterId' is not null or undefined
+            assertParamExists('deleteClusterNodePool', 'clusterId', clusterId)
+            // verify required parameter 'nodePoolName' is not null or undefined
+            assertParamExists('deleteClusterNodePool', 'nodePoolName', nodePoolName)
+            const localVarPath = `/organization/{organizationId}/cluster/{clusterId}/nodePool/{nodePoolName}`
+                .replace(`{${"organizationId"}}`, encodeURIComponent(String(organizationId)))
+                .replace(`{${"clusterId"}}`, encodeURIComponent(String(clusterId)))
+                .replace(`{${"nodePoolName"}}`, encodeURIComponent(String(nodePoolName)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'DELETE', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication ApiKeyAuth required
+            await setApiKeyToObject(localVarHeaderParameter, "Authorization", configuration)
+
+            // authentication bearerAuth required
+            // http bearer authentication required
+            await setBearerAuthToObject(localVarHeaderParameter, configuration)
 
 
     
@@ -50547,6 +51011,61 @@ export const ClustersApiAxiosParamCreator = function (configuration?: Configurat
             let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
             localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
             localVarRequestOptions.data = serializeDataIfNeeded(body, localVarRequestOptions, configuration)
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * Replaces every setting of the custom node pool with the request; the name can\'t change. Early access: creating and editing custom node pools is enabled per organization. A custom pool is applied at the next cluster deployment: the cluster shows as out of date until then, and no deployment starts on its own. The cluster GET and PUT don\'t carry custom node pools.
+         * @summary Edit a custom node pool
+         * @param {string} organizationId Organization ID
+         * @param {string} clusterId Cluster ID
+         * @param {string} nodePoolName Name of a custom node pool of the cluster
+         * @param {ClusterNodePoolEditRequest} clusterNodePoolEditRequest 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        editClusterNodePool: async (organizationId: string, clusterId: string, nodePoolName: string, clusterNodePoolEditRequest: ClusterNodePoolEditRequest, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'organizationId' is not null or undefined
+            assertParamExists('editClusterNodePool', 'organizationId', organizationId)
+            // verify required parameter 'clusterId' is not null or undefined
+            assertParamExists('editClusterNodePool', 'clusterId', clusterId)
+            // verify required parameter 'nodePoolName' is not null or undefined
+            assertParamExists('editClusterNodePool', 'nodePoolName', nodePoolName)
+            // verify required parameter 'clusterNodePoolEditRequest' is not null or undefined
+            assertParamExists('editClusterNodePool', 'clusterNodePoolEditRequest', clusterNodePoolEditRequest)
+            const localVarPath = `/organization/{organizationId}/cluster/{clusterId}/nodePool/{nodePoolName}`
+                .replace(`{${"organizationId"}}`, encodeURIComponent(String(organizationId)))
+                .replace(`{${"clusterId"}}`, encodeURIComponent(String(clusterId)))
+                .replace(`{${"nodePoolName"}}`, encodeURIComponent(String(nodePoolName)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'PUT', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication ApiKeyAuth required
+            await setApiKeyToObject(localVarHeaderParameter, "Authorization", configuration)
+
+            // authentication bearerAuth required
+            // http bearer authentication required
+            await setBearerAuthToObject(localVarHeaderParameter, configuration)
+
+
+    
+            localVarHeaderParameter['Content-Type'] = 'application/json';
+
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+            localVarRequestOptions.data = serializeDataIfNeeded(clusterNodePoolEditRequest, localVarRequestOptions, configuration)
 
             return {
                 url: toPathString(localVarUrlObj),
@@ -51079,6 +51598,55 @@ export const ClustersApiAxiosParamCreator = function (configuration?: Configurat
             };
         },
         /**
+         * Returns one custom node pool of the cluster, as stored. Available only on AWS EKS clusters with Karpenter. Early access: creating and editing custom node pools is enabled per organization; reading always works.
+         * @summary Get a custom node pool
+         * @param {string} organizationId Organization ID
+         * @param {string} clusterId Cluster ID
+         * @param {string} nodePoolName Name of a custom node pool of the cluster
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        getClusterNodePool: async (organizationId: string, clusterId: string, nodePoolName: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'organizationId' is not null or undefined
+            assertParamExists('getClusterNodePool', 'organizationId', organizationId)
+            // verify required parameter 'clusterId' is not null or undefined
+            assertParamExists('getClusterNodePool', 'clusterId', clusterId)
+            // verify required parameter 'nodePoolName' is not null or undefined
+            assertParamExists('getClusterNodePool', 'nodePoolName', nodePoolName)
+            const localVarPath = `/organization/{organizationId}/cluster/{clusterId}/nodePool/{nodePoolName}`
+                .replace(`{${"organizationId"}}`, encodeURIComponent(String(organizationId)))
+                .replace(`{${"clusterId"}}`, encodeURIComponent(String(clusterId)))
+                .replace(`{${"nodePoolName"}}`, encodeURIComponent(String(nodePoolName)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication ApiKeyAuth required
+            await setApiKeyToObject(localVarHeaderParameter, "Authorization", configuration)
+
+            // authentication bearerAuth required
+            // http bearer authentication required
+            await setBearerAuthToObject(localVarHeaderParameter, configuration)
+
+
+    
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
          * 
          * @summary Get cluster status
          * @param {string} organizationId Organization ID
@@ -51550,6 +52118,51 @@ export const ClustersApiAxiosParamCreator = function (configuration?: Configurat
             };
         },
         /**
+         * List the node pools a service on this cluster can use, as the value of its `node_pool`: `stable` and `default`, plus `gpu` while the Karpenter feature\'s `qovery_node_pools.gpu_override` is set and `cronjob` while `qovery_node_pools.cronjob_override` is set. Qovery\'s internal pools are not listed. Only EKS clusters with Karpenter have pools: on any other cluster, `results` is empty. 
+         * @summary List the node pools of a cluster
+         * @param {string} organizationId Organization ID
+         * @param {string} clusterId Cluster ID
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        listClusterAvailableNodePools: async (organizationId: string, clusterId: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'organizationId' is not null or undefined
+            assertParamExists('listClusterAvailableNodePools', 'organizationId', organizationId)
+            // verify required parameter 'clusterId' is not null or undefined
+            assertParamExists('listClusterAvailableNodePools', 'clusterId', clusterId)
+            const localVarPath = `/organization/{organizationId}/cluster/{clusterId}/nodePools`
+                .replace(`{${"organizationId"}}`, encodeURIComponent(String(organizationId)))
+                .replace(`{${"clusterId"}}`, encodeURIComponent(String(clusterId)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication ApiKeyAuth required
+            await setApiKeyToObject(localVarHeaderParameter, "Authorization", configuration)
+
+            // authentication bearerAuth required
+            // http bearer authentication required
+            await setBearerAuthToObject(localVarHeaderParameter, configuration)
+
+
+    
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
          * List Cluster Logs. Deprecated: use listClusterDeploymentLogs instead to fetch the logs of a specific cluster deployment.
          * @summary List Cluster Logs
          * @param {string} organizationId Organization ID
@@ -51564,6 +52177,51 @@ export const ClustersApiAxiosParamCreator = function (configuration?: Configurat
             // verify required parameter 'clusterId' is not null or undefined
             assertParamExists('listClusterLogs', 'clusterId', clusterId)
             const localVarPath = `/organization/{organizationId}/cluster/{clusterId}/logs`
+                .replace(`{${"organizationId"}}`, encodeURIComponent(String(organizationId)))
+                .replace(`{${"clusterId"}}`, encodeURIComponent(String(clusterId)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication ApiKeyAuth required
+            await setApiKeyToObject(localVarHeaderParameter, "Authorization", configuration)
+
+            // authentication bearerAuth required
+            // http bearer authentication required
+            await setBearerAuthToObject(localVarHeaderParameter, configuration)
+
+
+    
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * Lists the custom node pools of the cluster, in addition to its built-in Karpenter node pools (stable, default, gpu, cronjob), which this route doesn\'t return. Available only on AWS EKS clusters with Karpenter. The cluster GET and PUT don\'t carry custom node pools: use these routes. Early access: creating and editing custom node pools is enabled per organization; listing always works.
+         * @summary List custom node pools
+         * @param {string} organizationId Organization ID
+         * @param {string} clusterId Cluster ID
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        listClusterNodePools: async (organizationId: string, clusterId: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'organizationId' is not null or undefined
+            assertParamExists('listClusterNodePools', 'organizationId', organizationId)
+            // verify required parameter 'clusterId' is not null or undefined
+            assertParamExists('listClusterNodePools', 'clusterId', clusterId)
+            const localVarPath = `/organization/{organizationId}/cluster/{clusterId}/nodePool`
                 .replace(`{${"organizationId"}}`, encodeURIComponent(String(organizationId)))
                 .replace(`{${"clusterId"}}`, encodeURIComponent(String(clusterId)));
             // use dummy base URL string because the URL constructor only accepts absolute URLs.
@@ -52074,6 +52732,21 @@ export const ClustersApiFp = function(configuration?: Configuration) {
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
+         * Creates a custom node pool on the cluster. Early access: creating and editing custom node pools is enabled per organization. Available only on AWS EKS clusters with Karpenter, at most 10 custom node pools per cluster. A custom pool is applied at the next cluster deployment: the cluster shows as out of date until then, and no deployment starts on its own. The cluster GET and PUT don\'t carry custom node pools.
+         * @summary Create a custom node pool
+         * @param {string} organizationId Organization ID
+         * @param {string} clusterId Cluster ID
+         * @param {ClusterNodePoolRequest} clusterNodePoolRequest 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async createClusterNodePool(organizationId: string, clusterId: string, clusterNodePoolRequest: ClusterNodePoolRequest, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<ClusterNodePoolResponse>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.createClusterNodePool(organizationId, clusterId, clusterNodePoolRequest, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['ClustersApi.createClusterNodePool']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
          * Creates a self-managed cluster on an existing cloud credential of the organization: AWS, GCP or Scaleway, or an on-premise credential for any other Kubernetes (`provider` `ON_PREMISE`, `HETZNER`, `OVH`, `CIVO`, `ORACLE` or `IBM`, in region `on-premise`). The on-premise providers are not generally available yet: they are accepted for a short list of Qovery test organizations and answer 400 for the others. The organization\'s plan, subscription or payment can refuse the creation: it then answers 402 and creates nothing. On AWS the credential only needs ECR permissions for the cluster itself, including `ecr:DescribeRepositories` in `us-east-1`, which Qovery calls to check the credential whatever the cluster region; features that call other AWS services with the credential, such as managed databases or Terraform services using the cluster credentials, need more. Without `platform.templateKey` and `platform.templateVersion`, Qovery selects its self-managed platform template release and the response returns it: `\"platform\": {}` gives that release with its default configuration. Without `clusterInputs`, the cluster has no cluster inputs. The credential, including its registry access in the cluster region, and the platform configuration are checked before anything is created. One transaction then writes the cluster, its Qovery DNS and build providers, its default registry derived from the credential (ECR on AWS, Artifact Registry on GCP, Scaleway Container Registry on Scaleway), its initial deployment status, its platform configuration and its Qovery Operator enrollment. No registry can be derived from an on-premise credential: the cluster gets the registry given in `registry`, or an empty generic registry to configure with the container registry API before the first application deployment. Install the Operator next with the cluster\'s Operator bootstrap.
          * @summary Create a self-managed cluster run by the Qovery Operator
          * @param {string} organizationId Organization ID
@@ -52101,6 +52774,21 @@ export const ClustersApiFp = function(configuration?: Configuration) {
             const localVarAxiosArgs = await localVarAxiosParamCreator.deleteCluster(organizationId, clusterId, deleteMode, skipReconcile, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['ClustersApi.deleteCluster']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * Deletes the custom node pool. Its nodes go away at the next cluster deployment. Deleting works whether or not the organization is in the early access, but is refused while saved services still select the pool.
+         * @summary Delete a custom node pool
+         * @param {string} organizationId Organization ID
+         * @param {string} clusterId Cluster ID
+         * @param {string} nodePoolName Name of a custom node pool of the cluster
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async deleteClusterNodePool(organizationId: string, clusterId: string, nodePoolName: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<void>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.deleteClusterNodePool(organizationId, clusterId, nodePoolName, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['ClustersApi.deleteClusterNodePool']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
@@ -52175,6 +52863,22 @@ export const ClustersApiFp = function(configuration?: Configuration) {
             const localVarAxiosArgs = await localVarAxiosParamCreator.editClusterKubeconfig(organizationId, clusterId, body, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['ClustersApi.editClusterKubeconfig']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * Replaces every setting of the custom node pool with the request; the name can\'t change. Early access: creating and editing custom node pools is enabled per organization. A custom pool is applied at the next cluster deployment: the cluster shows as out of date until then, and no deployment starts on its own. The cluster GET and PUT don\'t carry custom node pools.
+         * @summary Edit a custom node pool
+         * @param {string} organizationId Organization ID
+         * @param {string} clusterId Cluster ID
+         * @param {string} nodePoolName Name of a custom node pool of the cluster
+         * @param {ClusterNodePoolEditRequest} clusterNodePoolEditRequest 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async editClusterNodePool(organizationId: string, clusterId: string, nodePoolName: string, clusterNodePoolEditRequest: ClusterNodePoolEditRequest, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<ClusterNodePoolResponse>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.editClusterNodePool(organizationId, clusterId, nodePoolName, clusterNodePoolEditRequest, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['ClustersApi.editClusterNodePool']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
@@ -52317,6 +53021,21 @@ export const ClustersApiFp = function(configuration?: Configuration) {
             const localVarAxiosArgs = await localVarAxiosParamCreator.getClusterMetrics(clusterId, endpoint, query, start, end, step, time, timeout, dedup, partialResponse, maxSourceResolution, engine, analyze, boardShortName, metricShortName, traceId, range, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['ClustersApi.getClusterMetrics']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * Returns one custom node pool of the cluster, as stored. Available only on AWS EKS clusters with Karpenter. Early access: creating and editing custom node pools is enabled per organization; reading always works.
+         * @summary Get a custom node pool
+         * @param {string} organizationId Organization ID
+         * @param {string} clusterId Cluster ID
+         * @param {string} nodePoolName Name of a custom node pool of the cluster
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async getClusterNodePool(organizationId: string, clusterId: string, nodePoolName: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<ClusterNodePoolResponse>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.getClusterNodePool(organizationId, clusterId, nodePoolName, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['ClustersApi.getClusterNodePool']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
@@ -52468,6 +53187,20 @@ export const ClustersApiFp = function(configuration?: Configuration) {
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
+         * List the node pools a service on this cluster can use, as the value of its `node_pool`: `stable` and `default`, plus `gpu` while the Karpenter feature\'s `qovery_node_pools.gpu_override` is set and `cronjob` while `qovery_node_pools.cronjob_override` is set. Qovery\'s internal pools are not listed. Only EKS clusters with Karpenter have pools: on any other cluster, `results` is empty. 
+         * @summary List the node pools of a cluster
+         * @param {string} organizationId Organization ID
+         * @param {string} clusterId Cluster ID
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async listClusterAvailableNodePools(organizationId: string, clusterId: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<ClusterNodePoolsResponse>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.listClusterAvailableNodePools(organizationId, clusterId, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['ClustersApi.listClusterAvailableNodePools']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
          * List Cluster Logs. Deprecated: use listClusterDeploymentLogs instead to fetch the logs of a specific cluster deployment.
          * @summary List Cluster Logs
          * @param {string} organizationId Organization ID
@@ -52480,6 +53213,20 @@ export const ClustersApiFp = function(configuration?: Configuration) {
             const localVarAxiosArgs = await localVarAxiosParamCreator.listClusterLogs(organizationId, clusterId, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['ClustersApi.listClusterLogs']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * Lists the custom node pools of the cluster, in addition to its built-in Karpenter node pools (stable, default, gpu, cronjob), which this route doesn\'t return. Available only on AWS EKS clusters with Karpenter. The cluster GET and PUT don\'t carry custom node pools: use these routes. Early access: creating and editing custom node pools is enabled per organization; listing always works.
+         * @summary List custom node pools
+         * @param {string} organizationId Organization ID
+         * @param {string} clusterId Cluster ID
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async listClusterNodePools(organizationId: string, clusterId: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<ClusterNodePoolResponseList>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.listClusterNodePools(organizationId, clusterId, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['ClustersApi.listClusterNodePools']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
@@ -52644,6 +53391,18 @@ export const ClustersApiFactory = function (configuration?: Configuration, baseP
             return localVarFp.createCluster(organizationId, clusterRequest, options).then((request) => request(axios, basePath));
         },
         /**
+         * Creates a custom node pool on the cluster. Early access: creating and editing custom node pools is enabled per organization. Available only on AWS EKS clusters with Karpenter, at most 10 custom node pools per cluster. A custom pool is applied at the next cluster deployment: the cluster shows as out of date until then, and no deployment starts on its own. The cluster GET and PUT don\'t carry custom node pools.
+         * @summary Create a custom node pool
+         * @param {string} organizationId Organization ID
+         * @param {string} clusterId Cluster ID
+         * @param {ClusterNodePoolRequest} clusterNodePoolRequest 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        createClusterNodePool(organizationId: string, clusterId: string, clusterNodePoolRequest: ClusterNodePoolRequest, options?: RawAxiosRequestConfig): AxiosPromise<ClusterNodePoolResponse> {
+            return localVarFp.createClusterNodePool(organizationId, clusterId, clusterNodePoolRequest, options).then((request) => request(axios, basePath));
+        },
+        /**
          * Creates a self-managed cluster on an existing cloud credential of the organization: AWS, GCP or Scaleway, or an on-premise credential for any other Kubernetes (`provider` `ON_PREMISE`, `HETZNER`, `OVH`, `CIVO`, `ORACLE` or `IBM`, in region `on-premise`). The on-premise providers are not generally available yet: they are accepted for a short list of Qovery test organizations and answer 400 for the others. The organization\'s plan, subscription or payment can refuse the creation: it then answers 402 and creates nothing. On AWS the credential only needs ECR permissions for the cluster itself, including `ecr:DescribeRepositories` in `us-east-1`, which Qovery calls to check the credential whatever the cluster region; features that call other AWS services with the credential, such as managed databases or Terraform services using the cluster credentials, need more. Without `platform.templateKey` and `platform.templateVersion`, Qovery selects its self-managed platform template release and the response returns it: `\"platform\": {}` gives that release with its default configuration. Without `clusterInputs`, the cluster has no cluster inputs. The credential, including its registry access in the cluster region, and the platform configuration are checked before anything is created. One transaction then writes the cluster, its Qovery DNS and build providers, its default registry derived from the credential (ECR on AWS, Artifact Registry on GCP, Scaleway Container Registry on Scaleway), its initial deployment status, its platform configuration and its Qovery Operator enrollment. No registry can be derived from an on-premise credential: the cluster gets the registry given in `registry`, or an empty generic registry to configure with the container registry API before the first application deployment. Install the Operator next with the cluster\'s Operator bootstrap.
          * @summary Create a self-managed cluster run by the Qovery Operator
          * @param {string} organizationId Organization ID
@@ -52666,6 +53425,18 @@ export const ClustersApiFactory = function (configuration?: Configuration, baseP
          */
         deleteCluster(organizationId: string, clusterId: string, deleteMode?: ClusterDeleteMode, skipReconcile?: boolean, options?: RawAxiosRequestConfig): AxiosPromise<void> {
             return localVarFp.deleteCluster(organizationId, clusterId, deleteMode, skipReconcile, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * Deletes the custom node pool. Its nodes go away at the next cluster deployment. Deleting works whether or not the organization is in the early access, but is refused while saved services still select the pool.
+         * @summary Delete a custom node pool
+         * @param {string} organizationId Organization ID
+         * @param {string} clusterId Cluster ID
+         * @param {string} nodePoolName Name of a custom node pool of the cluster
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        deleteClusterNodePool(organizationId: string, clusterId: string, nodePoolName: string, options?: RawAxiosRequestConfig): AxiosPromise<void> {
+            return localVarFp.deleteClusterNodePool(organizationId, clusterId, nodePoolName, options).then((request) => request(axios, basePath));
         },
         /**
          * allows to deploy a cluster
@@ -52725,6 +53496,19 @@ export const ClustersApiFactory = function (configuration?: Configuration, baseP
          */
         editClusterKubeconfig(organizationId: string, clusterId: string, body?: string, options?: RawAxiosRequestConfig): AxiosPromise<void> {
             return localVarFp.editClusterKubeconfig(organizationId, clusterId, body, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * Replaces every setting of the custom node pool with the request; the name can\'t change. Early access: creating and editing custom node pools is enabled per organization. A custom pool is applied at the next cluster deployment: the cluster shows as out of date until then, and no deployment starts on its own. The cluster GET and PUT don\'t carry custom node pools.
+         * @summary Edit a custom node pool
+         * @param {string} organizationId Organization ID
+         * @param {string} clusterId Cluster ID
+         * @param {string} nodePoolName Name of a custom node pool of the cluster
+         * @param {ClusterNodePoolEditRequest} clusterNodePoolEditRequest 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        editClusterNodePool(organizationId: string, clusterId: string, nodePoolName: string, clusterNodePoolEditRequest: ClusterNodePoolEditRequest, options?: RawAxiosRequestConfig): AxiosPromise<ClusterNodePoolResponse> {
+            return localVarFp.editClusterNodePool(organizationId, clusterId, nodePoolName, clusterNodePoolEditRequest, options).then((request) => request(axios, basePath));
         },
         /**
          * Edit routing table by returning updated table.
@@ -52845,6 +53629,18 @@ export const ClustersApiFactory = function (configuration?: Configuration, baseP
             return localVarFp.getClusterMetrics(clusterId, endpoint, query, start, end, step, time, timeout, dedup, partialResponse, maxSourceResolution, engine, analyze, boardShortName, metricShortName, traceId, range, options).then((request) => request(axios, basePath));
         },
         /**
+         * Returns one custom node pool of the cluster, as stored. Available only on AWS EKS clusters with Karpenter. Early access: creating and editing custom node pools is enabled per organization; reading always works.
+         * @summary Get a custom node pool
+         * @param {string} organizationId Organization ID
+         * @param {string} clusterId Cluster ID
+         * @param {string} nodePoolName Name of a custom node pool of the cluster
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        getClusterNodePool(organizationId: string, clusterId: string, nodePoolName: string, options?: RawAxiosRequestConfig): AxiosPromise<ClusterNodePoolResponse> {
+            return localVarFp.getClusterNodePool(organizationId, clusterId, nodePoolName, options).then((request) => request(axios, basePath));
+        },
+        /**
          * 
          * @summary Get cluster status
          * @param {string} organizationId Organization ID
@@ -52960,6 +53756,17 @@ export const ClustersApiFactory = function (configuration?: Configuration, baseP
             return localVarFp.listClusterAnalysisLogs(clusterId, analysisId, options).then((request) => request(axios, basePath));
         },
         /**
+         * List the node pools a service on this cluster can use, as the value of its `node_pool`: `stable` and `default`, plus `gpu` while the Karpenter feature\'s `qovery_node_pools.gpu_override` is set and `cronjob` while `qovery_node_pools.cronjob_override` is set. Qovery\'s internal pools are not listed. Only EKS clusters with Karpenter have pools: on any other cluster, `results` is empty. 
+         * @summary List the node pools of a cluster
+         * @param {string} organizationId Organization ID
+         * @param {string} clusterId Cluster ID
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        listClusterAvailableNodePools(organizationId: string, clusterId: string, options?: RawAxiosRequestConfig): AxiosPromise<ClusterNodePoolsResponse> {
+            return localVarFp.listClusterAvailableNodePools(organizationId, clusterId, options).then((request) => request(axios, basePath));
+        },
+        /**
          * List Cluster Logs. Deprecated: use listClusterDeploymentLogs instead to fetch the logs of a specific cluster deployment.
          * @summary List Cluster Logs
          * @param {string} organizationId Organization ID
@@ -52970,6 +53777,17 @@ export const ClustersApiFactory = function (configuration?: Configuration, baseP
          */
         listClusterLogs(organizationId: string, clusterId: string, options?: RawAxiosRequestConfig): AxiosPromise<ClusterLogsResponseList> {
             return localVarFp.listClusterLogs(organizationId, clusterId, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * Lists the custom node pools of the cluster, in addition to its built-in Karpenter node pools (stable, default, gpu, cronjob), which this route doesn\'t return. Available only on AWS EKS clusters with Karpenter. The cluster GET and PUT don\'t carry custom node pools: use these routes. Early access: creating and editing custom node pools is enabled per organization; listing always works.
+         * @summary List custom node pools
+         * @param {string} organizationId Organization ID
+         * @param {string} clusterId Cluster ID
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        listClusterNodePools(organizationId: string, clusterId: string, options?: RawAxiosRequestConfig): AxiosPromise<ClusterNodePoolResponseList> {
+            return localVarFp.listClusterNodePools(organizationId, clusterId, options).then((request) => request(axios, basePath));
         },
         /**
          * Returns list of the last commits made on the repository linked to the EKS Anywhere cluster, filtered by the targeted YAML file when supported by provider.
@@ -53105,6 +53923,20 @@ export class ClustersApi extends BaseAPI {
     }
 
     /**
+     * Creates a custom node pool on the cluster. Early access: creating and editing custom node pools is enabled per organization. Available only on AWS EKS clusters with Karpenter, at most 10 custom node pools per cluster. A custom pool is applied at the next cluster deployment: the cluster shows as out of date until then, and no deployment starts on its own. The cluster GET and PUT don\'t carry custom node pools.
+     * @summary Create a custom node pool
+     * @param {string} organizationId Organization ID
+     * @param {string} clusterId Cluster ID
+     * @param {ClusterNodePoolRequest} clusterNodePoolRequest 
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof ClustersApi
+     */
+    public createClusterNodePool(organizationId: string, clusterId: string, clusterNodePoolRequest: ClusterNodePoolRequest, options?: RawAxiosRequestConfig) {
+        return ClustersApiFp(this.configuration).createClusterNodePool(organizationId, clusterId, clusterNodePoolRequest, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
      * Creates a self-managed cluster on an existing cloud credential of the organization: AWS, GCP or Scaleway, or an on-premise credential for any other Kubernetes (`provider` `ON_PREMISE`, `HETZNER`, `OVH`, `CIVO`, `ORACLE` or `IBM`, in region `on-premise`). The on-premise providers are not generally available yet: they are accepted for a short list of Qovery test organizations and answer 400 for the others. The organization\'s plan, subscription or payment can refuse the creation: it then answers 402 and creates nothing. On AWS the credential only needs ECR permissions for the cluster itself, including `ecr:DescribeRepositories` in `us-east-1`, which Qovery calls to check the credential whatever the cluster region; features that call other AWS services with the credential, such as managed databases or Terraform services using the cluster credentials, need more. Without `platform.templateKey` and `platform.templateVersion`, Qovery selects its self-managed platform template release and the response returns it: `\"platform\": {}` gives that release with its default configuration. Without `clusterInputs`, the cluster has no cluster inputs. The credential, including its registry access in the cluster region, and the platform configuration are checked before anything is created. One transaction then writes the cluster, its Qovery DNS and build providers, its default registry derived from the credential (ECR on AWS, Artifact Registry on GCP, Scaleway Container Registry on Scaleway), its initial deployment status, its platform configuration and its Qovery Operator enrollment. No registry can be derived from an on-premise credential: the cluster gets the registry given in `registry`, or an empty generic registry to configure with the container registry API before the first application deployment. Install the Operator next with the cluster\'s Operator bootstrap.
      * @summary Create a self-managed cluster run by the Qovery Operator
      * @param {string} organizationId Organization ID
@@ -53130,6 +53962,20 @@ export class ClustersApi extends BaseAPI {
      */
     public deleteCluster(organizationId: string, clusterId: string, deleteMode?: ClusterDeleteMode, skipReconcile?: boolean, options?: RawAxiosRequestConfig) {
         return ClustersApiFp(this.configuration).deleteCluster(organizationId, clusterId, deleteMode, skipReconcile, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * Deletes the custom node pool. Its nodes go away at the next cluster deployment. Deleting works whether or not the organization is in the early access, but is refused while saved services still select the pool.
+     * @summary Delete a custom node pool
+     * @param {string} organizationId Organization ID
+     * @param {string} clusterId Cluster ID
+     * @param {string} nodePoolName Name of a custom node pool of the cluster
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof ClustersApi
+     */
+    public deleteClusterNodePool(organizationId: string, clusterId: string, nodePoolName: string, options?: RawAxiosRequestConfig) {
+        return ClustersApiFp(this.configuration).deleteClusterNodePool(organizationId, clusterId, nodePoolName, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**
@@ -53199,6 +54045,21 @@ export class ClustersApi extends BaseAPI {
      */
     public editClusterKubeconfig(organizationId: string, clusterId: string, body?: string, options?: RawAxiosRequestConfig) {
         return ClustersApiFp(this.configuration).editClusterKubeconfig(organizationId, clusterId, body, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * Replaces every setting of the custom node pool with the request; the name can\'t change. Early access: creating and editing custom node pools is enabled per organization. A custom pool is applied at the next cluster deployment: the cluster shows as out of date until then, and no deployment starts on its own. The cluster GET and PUT don\'t carry custom node pools.
+     * @summary Edit a custom node pool
+     * @param {string} organizationId Organization ID
+     * @param {string} clusterId Cluster ID
+     * @param {string} nodePoolName Name of a custom node pool of the cluster
+     * @param {ClusterNodePoolEditRequest} clusterNodePoolEditRequest 
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof ClustersApi
+     */
+    public editClusterNodePool(organizationId: string, clusterId: string, nodePoolName: string, clusterNodePoolEditRequest: ClusterNodePoolEditRequest, options?: RawAxiosRequestConfig) {
+        return ClustersApiFp(this.configuration).editClusterNodePool(organizationId, clusterId, nodePoolName, clusterNodePoolEditRequest, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**
@@ -53333,6 +54194,20 @@ export class ClustersApi extends BaseAPI {
      */
     public getClusterMetrics(clusterId: string, endpoint: string, query: string, start?: string, end?: string, step?: string, time?: string, timeout?: string, dedup?: string, partialResponse?: string, maxSourceResolution?: string, engine?: string, analyze?: string, boardShortName?: string, metricShortName?: string, traceId?: string, range?: string, options?: RawAxiosRequestConfig) {
         return ClustersApiFp(this.configuration).getClusterMetrics(clusterId, endpoint, query, start, end, step, time, timeout, dedup, partialResponse, maxSourceResolution, engine, analyze, boardShortName, metricShortName, traceId, range, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * Returns one custom node pool of the cluster, as stored. Available only on AWS EKS clusters with Karpenter. Early access: creating and editing custom node pools is enabled per organization; reading always works.
+     * @summary Get a custom node pool
+     * @param {string} organizationId Organization ID
+     * @param {string} clusterId Cluster ID
+     * @param {string} nodePoolName Name of a custom node pool of the cluster
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof ClustersApi
+     */
+    public getClusterNodePool(organizationId: string, clusterId: string, nodePoolName: string, options?: RawAxiosRequestConfig) {
+        return ClustersApiFp(this.configuration).getClusterNodePool(organizationId, clusterId, nodePoolName, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**
@@ -53473,6 +54348,19 @@ export class ClustersApi extends BaseAPI {
     }
 
     /**
+     * List the node pools a service on this cluster can use, as the value of its `node_pool`: `stable` and `default`, plus `gpu` while the Karpenter feature\'s `qovery_node_pools.gpu_override` is set and `cronjob` while `qovery_node_pools.cronjob_override` is set. Qovery\'s internal pools are not listed. Only EKS clusters with Karpenter have pools: on any other cluster, `results` is empty. 
+     * @summary List the node pools of a cluster
+     * @param {string} organizationId Organization ID
+     * @param {string} clusterId Cluster ID
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof ClustersApi
+     */
+    public listClusterAvailableNodePools(organizationId: string, clusterId: string, options?: RawAxiosRequestConfig) {
+        return ClustersApiFp(this.configuration).listClusterAvailableNodePools(organizationId, clusterId, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
      * List Cluster Logs. Deprecated: use listClusterDeploymentLogs instead to fetch the logs of a specific cluster deployment.
      * @summary List Cluster Logs
      * @param {string} organizationId Organization ID
@@ -53484,6 +54372,19 @@ export class ClustersApi extends BaseAPI {
      */
     public listClusterLogs(organizationId: string, clusterId: string, options?: RawAxiosRequestConfig) {
         return ClustersApiFp(this.configuration).listClusterLogs(organizationId, clusterId, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * Lists the custom node pools of the cluster, in addition to its built-in Karpenter node pools (stable, default, gpu, cronjob), which this route doesn\'t return. Available only on AWS EKS clusters with Karpenter. The cluster GET and PUT don\'t carry custom node pools: use these routes. Early access: creating and editing custom node pools is enabled per organization; listing always works.
+     * @summary List custom node pools
+     * @param {string} organizationId Organization ID
+     * @param {string} clusterId Cluster ID
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof ClustersApi
+     */
+    public listClusterNodePools(organizationId: string, clusterId: string, options?: RawAxiosRequestConfig) {
+        return ClustersApiFp(this.configuration).listClusterNodePools(organizationId, clusterId, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**
