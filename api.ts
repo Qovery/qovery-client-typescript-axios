@@ -127,6 +127,247 @@ export interface AccountInfoEditRequest {
     'communication_email'?: string;
 }
 /**
+ * What the custom certificate\'s chain says about its first certificate, the leaf. Read from the certificate chain only: it never holds the private key.
+ * @export
+ * @interface AdvancedSettingCertificateSummary
+ */
+export interface AdvancedSettingCertificateSummary {
+    /**
+     * Whether the cluster has a custom certificate.
+     * @type {boolean}
+     * @memberof AdvancedSettingCertificateSummary
+     */
+    'set'?: boolean;
+    /**
+     * False when no certificate is set or its chain can\'t be read: `names` is then empty and `expires_at` null.
+     * @type {boolean}
+     * @memberof AdvancedSettingCertificateSummary
+     */
+    'readable'?: boolean;
+    /**
+     * The leaf\'s DNS names, or its common name when it has none. At most 20 names of at most 253 characters each.
+     * @type {Array<string>}
+     * @memberof AdvancedSettingCertificateSummary
+     */
+    'names'?: Array<string>;
+    /**
+     * When the leaf expires. Null when `readable` is false.
+     * @type {string}
+     * @memberof AdvancedSettingCertificateSummary
+     */
+    'expires_at'?: string | null;
+}
+/**
+ * One key\'s context. A field with nothing to say holds null, an empty list or true. A cluster fills `default`, `default_uncertain`, `locked_reason`, `supported`, `unsupported_reason`, `unsupported_choices`, `unmet_requirements` and `certificate`. An application, a container or a Helm service fills `inherited_value`, `inherited_from`, `inherited_unknown_reason` and `follows_cluster`. Both fill `editable` and `last_change`.
+ * @export
+ * @interface AdvancedSettingContext
+ */
+export interface AdvancedSettingContext {
+    /**
+     * The setting\'s key, as in the settings schema and the definitions.
+     * @type {string}
+     * @memberof AdvancedSettingContext
+     */
+    'key': string;
+    /**
+     * A cluster\'s only: this cluster\'s default where the definitions give none or another one, or where `default_uncertain` is true. It is the value the cluster got at its creation. Can be a boolean, a number, a text, a list, an object or null: null where the definitions\' `default` applies.
+     * @type {any}
+     * @memberof AdvancedSettingContext
+     */
+    'default'?: any;
+    /**
+     * A cluster\'s only, set with `default`: true when this default changed over time, so an older cluster may have got another value than `default`. Null when `default` is null.
+     * @type {boolean}
+     * @memberof AdvancedSettingContext
+     */
+    'default_uncertain'?: boolean | null;
+    /**
+     * The cluster\'s value of the key, which the service gets at its next deploy while `follows_cluster` is true. Only on the gateway timeout and retry keys an application, a container or a Helm service can leave to its cluster (the definitions\' `inherits_from`): never another value of the cluster. Can be a boolean, a number, a text, a list, an object or null: null when the cluster leaves the key to the gateway\'s own default, or when `inherited_unknown_reason` says why it can\'t be told.
+     * @type {any}
+     * @memberof AdvancedSettingContext
+     */
+    'inherited_value'?: any;
+    /**
+     * The name of the cluster `inherited_value` comes from. Null when the cluster can\'t be read.
+     * @type {string}
+     * @memberof AdvancedSettingContext
+     */
+    'inherited_from'?: string | null;
+    /**
+     * Why the cluster\'s value can\'t be told, as a sentence to show: the cluster\'s value is managed outside Qovery, or the cluster can\'t be read right now. Null when the value is known.
+     * @type {string}
+     * @memberof AdvancedSettingContext
+     */
+    'inherited_unknown_reason'?: string | null;
+    /**
+     * On the keys a service can leave to its cluster: true while the service leaves the key unset (null, 0 for an HTTP timeout, or a blank text for a list), so the cluster\'s value applies at the next deploy. Null on every other key.
+     * @type {boolean}
+     * @memberof AdvancedSettingContext
+     */
+    'follows_cluster'?: boolean | null;
+    /**
+     * Whether the value can be changed. On a service, whether the caller may change it, as PATCH checks it: MANAGER role on the project, and for the nginx snippet keys ADMIN role on the project and on the cluster. On a cluster, false while a lock of the definitions holds (after the first deployment, for example) or while the key is managed outside Qovery on this cluster, with `locked_reason`.
+     * @type {boolean}
+     * @memberof AdvancedSettingContext
+     */
+    'editable'?: boolean;
+    /**
+     * A cluster\'s only: why the key is locked, as a sentence to show. With `editable` true, the value can be replaced but not cleared.
+     * @type {string}
+     * @memberof AdvancedSettingContext
+     */
+    'locked_reason'?: string | null;
+    /**
+     * A cluster\'s only. False when the key doesn\'t apply to this cluster, as `unsupported_reason` says.
+     * @type {boolean}
+     * @memberof AdvancedSettingContext
+     */
+    'supported'?: boolean;
+    /**
+     * A cluster\'s only: why the key doesn\'t apply to this cluster, as a sentence to show (\"Only on clusters with Karpenter.\").
+     * @type {string}
+     * @memberof AdvancedSettingContext
+     */
+    'unsupported_reason'?: string | null;
+    /**
+     * A cluster\'s only. The values of the key a save refuses on this cluster, each with the reason.
+     * @type {Array<AdvancedSettingUnsupportedChoice>}
+     * @memberof AdvancedSettingContext
+     */
+    'unsupported_choices'?: Array<AdvancedSettingUnsupportedChoice>;
+    /**
+     * A cluster\'s only. Where the key applies, what must be set first for it to take effect.
+     * @type {Array<AdvancedSettingUnmetRequirement>}
+     * @memberof AdvancedSettingContext
+     */
+    'unmet_requirements'?: Array<AdvancedSettingUnmetRequirement>;
+    /**
+     * When the key\'s current value was set, and from which client. Null when the key didn\'t change within `history.window_days`, or when `history.available` is false.
+     * @type {AdvancedSettingLastChange}
+     * @memberof AdvancedSettingContext
+     */
+    'last_change'?: AdvancedSettingLastChange | null;
+    /**
+     * A cluster\'s only, on `envoy.custom_certificate`: a summary of the custom certificate. Null on every other key.
+     * @type {AdvancedSettingCertificateSummary}
+     * @memberof AdvancedSettingContext
+     */
+    'certificate'?: AdvancedSettingCertificateSummary | null;
+}
+/**
+ * The change that set a key\'s current value.
+ * @export
+ * @interface AdvancedSettingLastChange
+ */
+export interface AdvancedSettingLastChange {
+    /**
+     * When the change was made. Null, with `origin` `UNKNOWN`, when the key changed but no recorded change explains its current value: something that records no change set it since, such as a migration. It doesn\'t mean the key never changed.
+     * @type {string}
+     * @memberof AdvancedSettingLastChange
+     */
+    'changed_at'?: string | null;
+    /**
+     * The client the change came from, as that client reported it: not a verified identity, nor an audit record. Today `API`, `CLI`, `CONSOLE`, `GIT`, `QOVERY_INTERNAL` (a Qovery team member made the change; no client can claim it), `SKILL`, `TERRAFORM_PROVIDER` or `UNKNOWN` (with a null `changed_at`); more values can appear.
+     * @type {string}
+     * @memberof AdvancedSettingLastChange
+     */
+    'origin'?: string;
+}
+/**
+ * Something the key needs and doesn\'t have yet.
+ * @export
+ * @interface AdvancedSettingUnmetRequirement
+ */
+export interface AdvancedSettingUnmetRequirement {
+    /**
+     * The setting that must be set first. Null when the requirement is not a setting, such as a container registry of the organization.
+     * @type {string}
+     * @memberof AdvancedSettingUnmetRequirement
+     */
+    'key'?: string | null;
+    /**
+     * The label of the setting `key` names, or what is needed when `key` is null, as a text to show.
+     * @type {string}
+     * @memberof AdvancedSettingUnmetRequirement
+     */
+    'label'?: string;
+    /**
+     * The value `key` needs, as the settings hold it, or true when `key` is null. Can be a boolean, a number, a text, a list, an object or null.
+     * @type {any}
+     * @memberof AdvancedSettingUnmetRequirement
+     */
+    'needed_value'?: any;
+    /**
+     * Where the requirement lies. Today `CLUSTER`, `SERVICE` or `ORGANIZATION`; more values can appear.
+     * @type {string}
+     * @memberof AdvancedSettingUnmetRequirement
+     */
+    'scope'?: string;
+    /**
+     * The name of the cluster whose setting must be set. Null when the requirement is not a cluster\'s.
+     * @type {string}
+     * @memberof AdvancedSettingUnmetRequirement
+     */
+    'cluster_name'?: string | null;
+}
+/**
+ * A value of the key that a save refuses on this cluster.
+ * @export
+ * @interface AdvancedSettingUnsupportedChoice
+ */
+export interface AdvancedSettingUnsupportedChoice {
+    /**
+     * The refused value, as the settings hold it. Can be a boolean, a number, a text, a list, an object or null.
+     * @type {any}
+     * @memberof AdvancedSettingUnsupportedChoice
+     */
+    'value'?: any;
+    /**
+     * Why a save refuses it, as a sentence to show.
+     * @type {string}
+     * @memberof AdvancedSettingUnsupportedChoice
+     */
+    'unsupported_reason'?: string;
+}
+/**
+ * What an advanced settings page needs beside the stored values, for one cluster or one service. It holds no secret: the custom certificate appears only as a summary.
+ * @export
+ * @interface AdvancedSettingsContextResponse
+ */
+export interface AdvancedSettingsContextResponse {
+    /**
+     * 
+     * @type {AdvancedSettingsHistory}
+     * @memberof AdvancedSettingsContextResponse
+     */
+    'history'?: AdvancedSettingsHistory;
+    /**
+     * The keys with something to say, ordered by key. A key that isn\'t listed takes the definitions\' default, can be changed, applies, and has no known last change. Each entry answers for its own key only: a save can still be refused because of another key\'s value.
+     * @type {Array<AdvancedSettingContext>}
+     * @memberof AdvancedSettingsContextResponse
+     */
+    'settings'?: Array<AdvancedSettingContext>;
+}
+/**
+ * Whether the last changes of the settings could be read, and over how many days back.
+ * @export
+ * @interface AdvancedSettingsHistory
+ */
+export interface AdvancedSettingsHistory {
+    /**
+     * False when the last changes couldn\'t be read: every `last_change` is then null, and clients show the last change as unknown.
+     * @type {boolean}
+     * @memberof AdvancedSettingsHistory
+     */
+    'available'?: boolean;
+    /**
+     * How many days back the last changes were read: as far back as the organization keeps its events, at most 30. Null when `available` is false.
+     * @type {number}
+     * @memberof AdvancedSettingsHistory
+     */
+    'window_days'?: number | null;
+}
+/**
  * Whether Qovery carried out the action (ALLOWED) or refused it (DENIED). A refusal by policy (401) and a refusal by role permissions (403) are both DENIED.
  * @export
  * @enum {string}
@@ -39587,6 +39828,51 @@ export const ApplicationConfigurationApiAxiosParamCreator = function (configurat
             };
         },
         /**
+         * What the application\'s advanced settings page needs beside the values `getAdvancedSettings` returns: which keys the caller may change, when each key last changed, and for the gateway timeouts and retries the application leaves to its cluster, the cluster\'s value, applied at the next deploy. Only the keys with something to say are listed. Requires VIEWER role on the application\'s project and on its cluster. `organizationId` must be the application\'s organization: another one answers 403. The answer depends on the caller\'s roles and is never cached.
+         * @summary Get advanced settings context
+         * @param {string} organizationId Organization ID
+         * @param {string} applicationId Application ID
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        getApplicationAdvancedSettingsContext: async (organizationId: string, applicationId: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'organizationId' is not null or undefined
+            assertParamExists('getApplicationAdvancedSettingsContext', 'organizationId', organizationId)
+            // verify required parameter 'applicationId' is not null or undefined
+            assertParamExists('getApplicationAdvancedSettingsContext', 'applicationId', applicationId)
+            const localVarPath = `/v1/organization/{organizationId}/application/{applicationId}/advancedSettings/context`
+                .replace(`{${"organizationId"}}`, encodeURIComponent(String(organizationId)))
+                .replace(`{${"applicationId"}}`, encodeURIComponent(String(applicationId)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication ApiKeyAuth required
+            await setApiKeyToObject(localVarHeaderParameter, "Authorization", configuration)
+
+            // authentication bearerAuth required
+            // http bearer authentication required
+            await setBearerAuthToObject(localVarHeaderParameter, configuration)
+
+
+    
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
          * Get status of the application network settings.
          * @summary Get Application Network information
          * @param {string} applicationId Application ID
@@ -39679,6 +39965,20 @@ export const ApplicationConfigurationApiFp = function(configuration?: Configurat
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
+         * What the application\'s advanced settings page needs beside the values `getAdvancedSettings` returns: which keys the caller may change, when each key last changed, and for the gateway timeouts and retries the application leaves to its cluster, the cluster\'s value, applied at the next deploy. Only the keys with something to say are listed. Requires VIEWER role on the application\'s project and on its cluster. `organizationId` must be the application\'s organization: another one answers 403. The answer depends on the caller\'s roles and is never cached.
+         * @summary Get advanced settings context
+         * @param {string} organizationId Organization ID
+         * @param {string} applicationId Application ID
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async getApplicationAdvancedSettingsContext(organizationId: string, applicationId: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<AdvancedSettingsContextResponse>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.getApplicationAdvancedSettingsContext(organizationId, applicationId, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['ApplicationConfigurationApi.getApplicationAdvancedSettingsContext']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
          * Get status of the application network settings.
          * @summary Get Application Network information
          * @param {string} applicationId Application ID
@@ -39732,6 +40032,17 @@ export const ApplicationConfigurationApiFactory = function (configuration?: Conf
          */
         getAdvancedSettings(applicationId: string, options?: RawAxiosRequestConfig): AxiosPromise<ApplicationAdvancedSettings> {
             return localVarFp.getAdvancedSettings(applicationId, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * What the application\'s advanced settings page needs beside the values `getAdvancedSettings` returns: which keys the caller may change, when each key last changed, and for the gateway timeouts and retries the application leaves to its cluster, the cluster\'s value, applied at the next deploy. Only the keys with something to say are listed. Requires VIEWER role on the application\'s project and on its cluster. `organizationId` must be the application\'s organization: another one answers 403. The answer depends on the caller\'s roles and is never cached.
+         * @summary Get advanced settings context
+         * @param {string} organizationId Organization ID
+         * @param {string} applicationId Application ID
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        getApplicationAdvancedSettingsContext(organizationId: string, applicationId: string, options?: RawAxiosRequestConfig): AxiosPromise<AdvancedSettingsContextResponse> {
+            return localVarFp.getApplicationAdvancedSettingsContext(organizationId, applicationId, options).then((request) => request(axios, basePath));
         },
         /**
          * Get status of the application network settings.
@@ -39789,6 +40100,19 @@ export class ApplicationConfigurationApi extends BaseAPI {
      */
     public getAdvancedSettings(applicationId: string, options?: RawAxiosRequestConfig) {
         return ApplicationConfigurationApiFp(this.configuration).getAdvancedSettings(applicationId, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * What the application\'s advanced settings page needs beside the values `getAdvancedSettings` returns: which keys the caller may change, when each key last changed, and for the gateway timeouts and retries the application leaves to its cluster, the cluster\'s value, applied at the next deploy. Only the keys with something to say are listed. Requires VIEWER role on the application\'s project and on its cluster. `organizationId` must be the application\'s organization: another one answers 403. The answer depends on the caller\'s roles and is never cached.
+     * @summary Get advanced settings context
+     * @param {string} organizationId Organization ID
+     * @param {string} applicationId Application ID
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof ApplicationConfigurationApi
+     */
+    public getApplicationAdvancedSettingsContext(organizationId: string, applicationId: string, options?: RawAxiosRequestConfig) {
+        return ApplicationConfigurationApiFp(this.configuration).getApplicationAdvancedSettingsContext(organizationId, applicationId, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**
@@ -51167,6 +51491,51 @@ export const ClustersApiAxiosParamCreator = function (configuration?: Configurat
             };
         },
         /**
+         * What the cluster\'s advanced settings page needs beside the values `getClusterAdvancedSettings` returns: each key\'s default on this cluster, which keys are locked and why, what the cluster refuses on a key, when each key last changed, and a summary of the custom certificate. Only the keys with something to say are listed. Requires ADMIN role on the cluster. `organizationId` must be the cluster\'s organization: another one answers 403. Answers 500 when the settings definitions can\'t be read. The answer depends on the caller\'s roles and is never cached.
+         * @summary Get advanced settings context
+         * @param {string} organizationId Organization ID
+         * @param {string} clusterId Cluster ID
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        getClusterAdvancedSettingsContext: async (organizationId: string, clusterId: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'organizationId' is not null or undefined
+            assertParamExists('getClusterAdvancedSettingsContext', 'organizationId', organizationId)
+            // verify required parameter 'clusterId' is not null or undefined
+            assertParamExists('getClusterAdvancedSettingsContext', 'clusterId', clusterId)
+            const localVarPath = `/v1/organization/{organizationId}/cluster/{clusterId}/advancedSettings/context`
+                .replace(`{${"organizationId"}}`, encodeURIComponent(String(organizationId)))
+                .replace(`{${"clusterId"}}`, encodeURIComponent(String(clusterId)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication ApiKeyAuth required
+            await setApiKeyToObject(localVarHeaderParameter, "Authorization", configuration)
+
+            // authentication bearerAuth required
+            // http bearer authentication required
+            await setBearerAuthToObject(localVarHeaderParameter, configuration)
+
+
+    
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
          * Returns metadata and status for one cluster analysis execution.
          * @summary Get cluster analysis
          * @param {string} clusterId Cluster ID
@@ -52911,6 +53280,20 @@ export const ClustersApiFp = function(configuration?: Configuration) {
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
+         * What the cluster\'s advanced settings page needs beside the values `getClusterAdvancedSettings` returns: each key\'s default on this cluster, which keys are locked and why, what the cluster refuses on a key, when each key last changed, and a summary of the custom certificate. Only the keys with something to say are listed. Requires ADMIN role on the cluster. `organizationId` must be the cluster\'s organization: another one answers 403. Answers 500 when the settings definitions can\'t be read. The answer depends on the caller\'s roles and is never cached.
+         * @summary Get advanced settings context
+         * @param {string} organizationId Organization ID
+         * @param {string} clusterId Cluster ID
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async getClusterAdvancedSettingsContext(organizationId: string, clusterId: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<AdvancedSettingsContextResponse>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.getClusterAdvancedSettingsContext(organizationId, clusterId, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['ClustersApi.getClusterAdvancedSettingsContext']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
          * Returns metadata and status for one cluster analysis execution.
          * @summary Get cluster analysis
          * @param {string} clusterId Cluster ID
@@ -53534,6 +53917,17 @@ export const ClustersApiFactory = function (configuration?: Configuration, baseP
             return localVarFp.getClusterAdvancedSettings(organizationId, clusterId, options).then((request) => request(axios, basePath));
         },
         /**
+         * What the cluster\'s advanced settings page needs beside the values `getClusterAdvancedSettings` returns: each key\'s default on this cluster, which keys are locked and why, what the cluster refuses on a key, when each key last changed, and a summary of the custom certificate. Only the keys with something to say are listed. Requires ADMIN role on the cluster. `organizationId` must be the cluster\'s organization: another one answers 403. Answers 500 when the settings definitions can\'t be read. The answer depends on the caller\'s roles and is never cached.
+         * @summary Get advanced settings context
+         * @param {string} organizationId Organization ID
+         * @param {string} clusterId Cluster ID
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        getClusterAdvancedSettingsContext(organizationId: string, clusterId: string, options?: RawAxiosRequestConfig): AxiosPromise<AdvancedSettingsContextResponse> {
+            return localVarFp.getClusterAdvancedSettingsContext(organizationId, clusterId, options).then((request) => request(axios, basePath));
+        },
+        /**
          * Returns metadata and status for one cluster analysis execution.
          * @summary Get cluster analysis
          * @param {string} clusterId Cluster ID
@@ -54087,6 +54481,19 @@ export class ClustersApi extends BaseAPI {
      */
     public getClusterAdvancedSettings(organizationId: string, clusterId: string, options?: RawAxiosRequestConfig) {
         return ClustersApiFp(this.configuration).getClusterAdvancedSettings(organizationId, clusterId, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * What the cluster\'s advanced settings page needs beside the values `getClusterAdvancedSettings` returns: each key\'s default on this cluster, which keys are locked and why, what the cluster refuses on a key, when each key last changed, and a summary of the custom certificate. Only the keys with something to say are listed. Requires ADMIN role on the cluster. `organizationId` must be the cluster\'s organization: another one answers 403. Answers 500 when the settings definitions can\'t be read. The answer depends on the caller\'s roles and is never cached.
+     * @summary Get advanced settings context
+     * @param {string} organizationId Organization ID
+     * @param {string} clusterId Cluster ID
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof ClustersApi
+     */
+    public getClusterAdvancedSettingsContext(organizationId: string, clusterId: string, options?: RawAxiosRequestConfig) {
+        return ClustersApiFp(this.configuration).getClusterAdvancedSettingsContext(organizationId, clusterId, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**
@@ -55107,6 +55514,51 @@ export const ContainerConfigurationApiAxiosParamCreator = function (configuratio
             };
         },
         /**
+         * What the container\'s advanced settings page needs beside the values `getContainerAdvancedSettings` returns: which keys the caller may change, when each key last changed, and for the gateway timeouts and retries the container leaves to its cluster, the cluster\'s value, applied at the next deploy. Only the keys with something to say are listed. Requires VIEWER role on the container\'s project and on its cluster. `organizationId` must be the container\'s organization: another one answers 403. The answer depends on the caller\'s roles and is never cached.
+         * @summary Get advanced settings context
+         * @param {string} organizationId Organization ID
+         * @param {string} containerId Container ID
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        getContainerAdvancedSettingsContext: async (organizationId: string, containerId: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'organizationId' is not null or undefined
+            assertParamExists('getContainerAdvancedSettingsContext', 'organizationId', organizationId)
+            // verify required parameter 'containerId' is not null or undefined
+            assertParamExists('getContainerAdvancedSettingsContext', 'containerId', containerId)
+            const localVarPath = `/v1/organization/{organizationId}/container/{containerId}/advancedSettings/context`
+                .replace(`{${"organizationId"}}`, encodeURIComponent(String(organizationId)))
+                .replace(`{${"containerId"}}`, encodeURIComponent(String(containerId)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication ApiKeyAuth required
+            await setApiKeyToObject(localVarHeaderParameter, "Authorization", configuration)
+
+            // authentication bearerAuth required
+            // http bearer authentication required
+            await setBearerAuthToObject(localVarHeaderParameter, configuration)
+
+
+    
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
          * Get status of the container network settings.
          * @summary Get Container Network information
          * @param {string} containerId Container ID
@@ -55199,6 +55651,20 @@ export const ContainerConfigurationApiFp = function(configuration?: Configuratio
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
+         * What the container\'s advanced settings page needs beside the values `getContainerAdvancedSettings` returns: which keys the caller may change, when each key last changed, and for the gateway timeouts and retries the container leaves to its cluster, the cluster\'s value, applied at the next deploy. Only the keys with something to say are listed. Requires VIEWER role on the container\'s project and on its cluster. `organizationId` must be the container\'s organization: another one answers 403. The answer depends on the caller\'s roles and is never cached.
+         * @summary Get advanced settings context
+         * @param {string} organizationId Organization ID
+         * @param {string} containerId Container ID
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async getContainerAdvancedSettingsContext(organizationId: string, containerId: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<AdvancedSettingsContextResponse>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.getContainerAdvancedSettingsContext(organizationId, containerId, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['ContainerConfigurationApi.getContainerAdvancedSettingsContext']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
          * Get status of the container network settings.
          * @summary Get Container Network information
          * @param {string} containerId Container ID
@@ -55252,6 +55718,17 @@ export const ContainerConfigurationApiFactory = function (configuration?: Config
          */
         getContainerAdvancedSettings(containerId: string, options?: RawAxiosRequestConfig): AxiosPromise<ContainerAdvancedSettings> {
             return localVarFp.getContainerAdvancedSettings(containerId, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * What the container\'s advanced settings page needs beside the values `getContainerAdvancedSettings` returns: which keys the caller may change, when each key last changed, and for the gateway timeouts and retries the container leaves to its cluster, the cluster\'s value, applied at the next deploy. Only the keys with something to say are listed. Requires VIEWER role on the container\'s project and on its cluster. `organizationId` must be the container\'s organization: another one answers 403. The answer depends on the caller\'s roles and is never cached.
+         * @summary Get advanced settings context
+         * @param {string} organizationId Organization ID
+         * @param {string} containerId Container ID
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        getContainerAdvancedSettingsContext(organizationId: string, containerId: string, options?: RawAxiosRequestConfig): AxiosPromise<AdvancedSettingsContextResponse> {
+            return localVarFp.getContainerAdvancedSettingsContext(organizationId, containerId, options).then((request) => request(axios, basePath));
         },
         /**
          * Get status of the container network settings.
@@ -55309,6 +55786,19 @@ export class ContainerConfigurationApi extends BaseAPI {
      */
     public getContainerAdvancedSettings(containerId: string, options?: RawAxiosRequestConfig) {
         return ContainerConfigurationApiFp(this.configuration).getContainerAdvancedSettings(containerId, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * What the container\'s advanced settings page needs beside the values `getContainerAdvancedSettings` returns: which keys the caller may change, when each key last changed, and for the gateway timeouts and retries the container leaves to its cluster, the cluster\'s value, applied at the next deploy. Only the keys with something to say are listed. Requires VIEWER role on the container\'s project and on its cluster. `organizationId` must be the container\'s organization: another one answers 403. The answer depends on the caller\'s roles and is never cached.
+     * @summary Get advanced settings context
+     * @param {string} organizationId Organization ID
+     * @param {string} containerId Container ID
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof ContainerConfigurationApi
+     */
+    public getContainerAdvancedSettingsContext(organizationId: string, containerId: string, options?: RawAxiosRequestConfig) {
+        return ContainerConfigurationApiFp(this.configuration).getContainerAdvancedSettingsContext(organizationId, containerId, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**
@@ -68293,6 +68783,51 @@ export const HelmConfigurationApiAxiosParamCreator = function (configuration?: C
                 options: localVarRequestOptions,
             };
         },
+        /**
+         * What the Helm service\'s advanced settings page needs beside the values `getHelmAdvancedSettings` returns: which keys the caller may change, when each key last changed, and for the gateway timeouts and retries the Helm service leaves to its cluster, the cluster\'s value, applied at the next deploy. Only the keys with something to say are listed. Requires VIEWER role on the Helm service\'s project and on its cluster. `organizationId` must be the Helm service\'s organization: another one answers 403. The answer depends on the caller\'s roles and is never cached.
+         * @summary Get advanced settings context
+         * @param {string} organizationId Organization ID
+         * @param {string} helmId Helm ID
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        getHelmAdvancedSettingsContext: async (organizationId: string, helmId: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'organizationId' is not null or undefined
+            assertParamExists('getHelmAdvancedSettingsContext', 'organizationId', organizationId)
+            // verify required parameter 'helmId' is not null or undefined
+            assertParamExists('getHelmAdvancedSettingsContext', 'helmId', helmId)
+            const localVarPath = `/v1/organization/{organizationId}/helm/{helmId}/advancedSettings/context`
+                .replace(`{${"organizationId"}}`, encodeURIComponent(String(organizationId)))
+                .replace(`{${"helmId"}}`, encodeURIComponent(String(helmId)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication ApiKeyAuth required
+            await setApiKeyToObject(localVarHeaderParameter, "Authorization", configuration)
+
+            // authentication bearerAuth required
+            // http bearer authentication required
+            await setBearerAuthToObject(localVarHeaderParameter, configuration)
+
+
+    
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
     }
 };
 
@@ -68330,6 +68865,20 @@ export const HelmConfigurationApiFp = function(configuration?: Configuration) {
             const localVarOperationServerBasePath = operationServerMap['HelmConfigurationApi.getHelmAdvancedSettings']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
+        /**
+         * What the Helm service\'s advanced settings page needs beside the values `getHelmAdvancedSettings` returns: which keys the caller may change, when each key last changed, and for the gateway timeouts and retries the Helm service leaves to its cluster, the cluster\'s value, applied at the next deploy. Only the keys with something to say are listed. Requires VIEWER role on the Helm service\'s project and on its cluster. `organizationId` must be the Helm service\'s organization: another one answers 403. The answer depends on the caller\'s roles and is never cached.
+         * @summary Get advanced settings context
+         * @param {string} organizationId Organization ID
+         * @param {string} helmId Helm ID
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async getHelmAdvancedSettingsContext(organizationId: string, helmId: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<AdvancedSettingsContextResponse>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.getHelmAdvancedSettingsContext(organizationId, helmId, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['HelmConfigurationApi.getHelmAdvancedSettingsContext']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
     }
 };
 
@@ -68360,6 +68909,17 @@ export const HelmConfigurationApiFactory = function (configuration?: Configurati
          */
         getHelmAdvancedSettings(helmId: string, options?: RawAxiosRequestConfig): AxiosPromise<HelmAdvancedSettings> {
             return localVarFp.getHelmAdvancedSettings(helmId, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * What the Helm service\'s advanced settings page needs beside the values `getHelmAdvancedSettings` returns: which keys the caller may change, when each key last changed, and for the gateway timeouts and retries the Helm service leaves to its cluster, the cluster\'s value, applied at the next deploy. Only the keys with something to say are listed. Requires VIEWER role on the Helm service\'s project and on its cluster. `organizationId` must be the Helm service\'s organization: another one answers 403. The answer depends on the caller\'s roles and is never cached.
+         * @summary Get advanced settings context
+         * @param {string} organizationId Organization ID
+         * @param {string} helmId Helm ID
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        getHelmAdvancedSettingsContext(organizationId: string, helmId: string, options?: RawAxiosRequestConfig): AxiosPromise<AdvancedSettingsContextResponse> {
+            return localVarFp.getHelmAdvancedSettingsContext(organizationId, helmId, options).then((request) => request(axios, basePath));
         },
     };
 };
@@ -68394,6 +68954,19 @@ export class HelmConfigurationApi extends BaseAPI {
      */
     public getHelmAdvancedSettings(helmId: string, options?: RawAxiosRequestConfig) {
         return HelmConfigurationApiFp(this.configuration).getHelmAdvancedSettings(helmId, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * What the Helm service\'s advanced settings page needs beside the values `getHelmAdvancedSettings` returns: which keys the caller may change, when each key last changed, and for the gateway timeouts and retries the Helm service leaves to its cluster, the cluster\'s value, applied at the next deploy. Only the keys with something to say are listed. Requires VIEWER role on the Helm service\'s project and on its cluster. `organizationId` must be the Helm service\'s organization: another one answers 403. The answer depends on the caller\'s roles and is never cached.
+     * @summary Get advanced settings context
+     * @param {string} organizationId Organization ID
+     * @param {string} helmId Helm ID
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof HelmConfigurationApi
+     */
+    public getHelmAdvancedSettingsContext(organizationId: string, helmId: string, options?: RawAxiosRequestConfig) {
+        return HelmConfigurationApiFp(this.configuration).getHelmAdvancedSettingsContext(organizationId, helmId, options).then((request) => request(this.axios, this.basePath));
     }
 }
 
@@ -72166,6 +72739,51 @@ export const JobConfigurationApiAxiosParamCreator = function (configuration?: Co
                 options: localVarRequestOptions,
             };
         },
+        /**
+         * What the job\'s advanced settings page needs beside the values `getJobAdvancedSettings` returns: which keys the caller may change and when each key last changed. A job takes no traffic through the gateway, so it inherits no setting from its cluster. Only the keys with something to say are listed. Requires VIEWER role on the job\'s project and on its cluster. `organizationId` must be the job\'s organization: another one answers 403. The answer depends on the caller\'s roles and is never cached.
+         * @summary Get advanced settings context
+         * @param {string} organizationId Organization ID
+         * @param {string} jobId Job ID
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        getJobAdvancedSettingsContext: async (organizationId: string, jobId: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'organizationId' is not null or undefined
+            assertParamExists('getJobAdvancedSettingsContext', 'organizationId', organizationId)
+            // verify required parameter 'jobId' is not null or undefined
+            assertParamExists('getJobAdvancedSettingsContext', 'jobId', jobId)
+            const localVarPath = `/v1/organization/{organizationId}/job/{jobId}/advancedSettings/context`
+                .replace(`{${"organizationId"}}`, encodeURIComponent(String(organizationId)))
+                .replace(`{${"jobId"}}`, encodeURIComponent(String(jobId)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication ApiKeyAuth required
+            await setApiKeyToObject(localVarHeaderParameter, "Authorization", configuration)
+
+            // authentication bearerAuth required
+            // http bearer authentication required
+            await setBearerAuthToObject(localVarHeaderParameter, configuration)
+
+
+    
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
     }
 };
 
@@ -72203,6 +72821,20 @@ export const JobConfigurationApiFp = function(configuration?: Configuration) {
             const localVarOperationServerBasePath = operationServerMap['JobConfigurationApi.getJobAdvancedSettings']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
+        /**
+         * What the job\'s advanced settings page needs beside the values `getJobAdvancedSettings` returns: which keys the caller may change and when each key last changed. A job takes no traffic through the gateway, so it inherits no setting from its cluster. Only the keys with something to say are listed. Requires VIEWER role on the job\'s project and on its cluster. `organizationId` must be the job\'s organization: another one answers 403. The answer depends on the caller\'s roles and is never cached.
+         * @summary Get advanced settings context
+         * @param {string} organizationId Organization ID
+         * @param {string} jobId Job ID
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async getJobAdvancedSettingsContext(organizationId: string, jobId: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<AdvancedSettingsContextResponse>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.getJobAdvancedSettingsContext(organizationId, jobId, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['JobConfigurationApi.getJobAdvancedSettingsContext']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
     }
 };
 
@@ -72233,6 +72865,17 @@ export const JobConfigurationApiFactory = function (configuration?: Configuratio
          */
         getJobAdvancedSettings(jobId: string, options?: RawAxiosRequestConfig): AxiosPromise<JobAdvancedSettings> {
             return localVarFp.getJobAdvancedSettings(jobId, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * What the job\'s advanced settings page needs beside the values `getJobAdvancedSettings` returns: which keys the caller may change and when each key last changed. A job takes no traffic through the gateway, so it inherits no setting from its cluster. Only the keys with something to say are listed. Requires VIEWER role on the job\'s project and on its cluster. `organizationId` must be the job\'s organization: another one answers 403. The answer depends on the caller\'s roles and is never cached.
+         * @summary Get advanced settings context
+         * @param {string} organizationId Organization ID
+         * @param {string} jobId Job ID
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        getJobAdvancedSettingsContext(organizationId: string, jobId: string, options?: RawAxiosRequestConfig): AxiosPromise<AdvancedSettingsContextResponse> {
+            return localVarFp.getJobAdvancedSettingsContext(organizationId, jobId, options).then((request) => request(axios, basePath));
         },
     };
 };
@@ -72267,6 +72910,19 @@ export class JobConfigurationApi extends BaseAPI {
      */
     public getJobAdvancedSettings(jobId: string, options?: RawAxiosRequestConfig) {
         return JobConfigurationApiFp(this.configuration).getJobAdvancedSettings(jobId, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * What the job\'s advanced settings page needs beside the values `getJobAdvancedSettings` returns: which keys the caller may change and when each key last changed. A job takes no traffic through the gateway, so it inherits no setting from its cluster. Only the keys with something to say are listed. Requires VIEWER role on the job\'s project and on its cluster. `organizationId` must be the job\'s organization: another one answers 403. The answer depends on the caller\'s roles and is never cached.
+     * @summary Get advanced settings context
+     * @param {string} organizationId Organization ID
+     * @param {string} jobId Job ID
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof JobConfigurationApi
+     */
+    public getJobAdvancedSettingsContext(organizationId: string, jobId: string, options?: RawAxiosRequestConfig) {
+        return JobConfigurationApiFp(this.configuration).getJobAdvancedSettingsContext(organizationId, jobId, options).then((request) => request(this.axios, this.basePath));
     }
 }
 
@@ -89873,6 +90529,51 @@ export const TerraformConfigurationApiAxiosParamCreator = function (configuratio
                 options: localVarRequestOptions,
             };
         },
+        /**
+         * What the Terraform service\'s advanced settings page needs beside the values `getTerraformAdvancedSettings` returns: which keys the caller may change and when each key last changed. A Terraform service takes no traffic through the gateway, so it inherits no setting from its cluster. Only the keys with something to say are listed. Requires VIEWER role on the Terraform service\'s project and on its cluster. `organizationId` must be the Terraform service\'s organization: another one answers 403. The answer depends on the caller\'s roles and is never cached.
+         * @summary Get advanced settings context
+         * @param {string} organizationId Organization ID
+         * @param {string} terraformId Terraform ID
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        getTerraformAdvancedSettingsContext: async (organizationId: string, terraformId: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'organizationId' is not null or undefined
+            assertParamExists('getTerraformAdvancedSettingsContext', 'organizationId', organizationId)
+            // verify required parameter 'terraformId' is not null or undefined
+            assertParamExists('getTerraformAdvancedSettingsContext', 'terraformId', terraformId)
+            const localVarPath = `/v1/organization/{organizationId}/terraform/{terraformId}/advancedSettings/context`
+                .replace(`{${"organizationId"}}`, encodeURIComponent(String(organizationId)))
+                .replace(`{${"terraformId"}}`, encodeURIComponent(String(terraformId)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication ApiKeyAuth required
+            await setApiKeyToObject(localVarHeaderParameter, "Authorization", configuration)
+
+            // authentication bearerAuth required
+            // http bearer authentication required
+            await setBearerAuthToObject(localVarHeaderParameter, configuration)
+
+
+    
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
     }
 };
 
@@ -89910,6 +90611,20 @@ export const TerraformConfigurationApiFp = function(configuration?: Configuratio
             const localVarOperationServerBasePath = operationServerMap['TerraformConfigurationApi.getTerraformAdvancedSettings']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
+        /**
+         * What the Terraform service\'s advanced settings page needs beside the values `getTerraformAdvancedSettings` returns: which keys the caller may change and when each key last changed. A Terraform service takes no traffic through the gateway, so it inherits no setting from its cluster. Only the keys with something to say are listed. Requires VIEWER role on the Terraform service\'s project and on its cluster. `organizationId` must be the Terraform service\'s organization: another one answers 403. The answer depends on the caller\'s roles and is never cached.
+         * @summary Get advanced settings context
+         * @param {string} organizationId Organization ID
+         * @param {string} terraformId Terraform ID
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async getTerraformAdvancedSettingsContext(organizationId: string, terraformId: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<AdvancedSettingsContextResponse>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.getTerraformAdvancedSettingsContext(organizationId, terraformId, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['TerraformConfigurationApi.getTerraformAdvancedSettingsContext']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
     }
 };
 
@@ -89940,6 +90655,17 @@ export const TerraformConfigurationApiFactory = function (configuration?: Config
          */
         getTerraformAdvancedSettings(terraformId: string, options?: RawAxiosRequestConfig): AxiosPromise<TerraformAdvancedSettings> {
             return localVarFp.getTerraformAdvancedSettings(terraformId, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * What the Terraform service\'s advanced settings page needs beside the values `getTerraformAdvancedSettings` returns: which keys the caller may change and when each key last changed. A Terraform service takes no traffic through the gateway, so it inherits no setting from its cluster. Only the keys with something to say are listed. Requires VIEWER role on the Terraform service\'s project and on its cluster. `organizationId` must be the Terraform service\'s organization: another one answers 403. The answer depends on the caller\'s roles and is never cached.
+         * @summary Get advanced settings context
+         * @param {string} organizationId Organization ID
+         * @param {string} terraformId Terraform ID
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        getTerraformAdvancedSettingsContext(organizationId: string, terraformId: string, options?: RawAxiosRequestConfig): AxiosPromise<AdvancedSettingsContextResponse> {
+            return localVarFp.getTerraformAdvancedSettingsContext(organizationId, terraformId, options).then((request) => request(axios, basePath));
         },
     };
 };
@@ -89974,6 +90700,19 @@ export class TerraformConfigurationApi extends BaseAPI {
      */
     public getTerraformAdvancedSettings(terraformId: string, options?: RawAxiosRequestConfig) {
         return TerraformConfigurationApiFp(this.configuration).getTerraformAdvancedSettings(terraformId, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * What the Terraform service\'s advanced settings page needs beside the values `getTerraformAdvancedSettings` returns: which keys the caller may change and when each key last changed. A Terraform service takes no traffic through the gateway, so it inherits no setting from its cluster. Only the keys with something to say are listed. Requires VIEWER role on the Terraform service\'s project and on its cluster. `organizationId` must be the Terraform service\'s organization: another one answers 403. The answer depends on the caller\'s roles and is never cached.
+     * @summary Get advanced settings context
+     * @param {string} organizationId Organization ID
+     * @param {string} terraformId Terraform ID
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof TerraformConfigurationApi
+     */
+    public getTerraformAdvancedSettingsContext(organizationId: string, terraformId: string, options?: RawAxiosRequestConfig) {
+        return TerraformConfigurationApiFp(this.configuration).getTerraformAdvancedSettingsContext(organizationId, terraformId, options).then((request) => request(this.axios, this.basePath));
     }
 }
 
