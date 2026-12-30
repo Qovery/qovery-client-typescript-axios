@@ -10728,7 +10728,7 @@ export interface ClusterDeploymentHistory {
      */
     'trigger_action': DeploymentHistoryTriggerAction;
     /**
-     * OPERATOR_UPDATE for a Qovery Operator update, CLUSTER for any other cluster deployment, stop, or delete. Deployments recorded before this field existed read as CLUSTER.
+     * OPERATOR_UPDATE for a Qovery Operator update, KUBERNETES_UPGRADE for a run of a Kubernetes upgrade of an on-premise cluster (see `GET /cluster/{clusterId}/kubernetesUpgradeStatus`), CLUSTER for any other cluster deployment, stop, or delete. Deployments recorded before this field existed read as CLUSTER.
      * @type {string}
      * @memberof ClusterDeploymentHistory
      */
@@ -10755,7 +10755,8 @@ export interface ClusterDeploymentHistory {
 
 export const ClusterDeploymentHistoryOperationEnum = {
     CLUSTER: 'CLUSTER',
-    OPERATOR_UPDATE: 'OPERATOR_UPDATE'
+    OPERATOR_UPDATE: 'OPERATOR_UPDATE',
+    KUBERNETES_UPGRADE: 'KUBERNETES_UPGRADE'
 } as const;
 
 export type ClusterDeploymentHistoryOperationEnum = typeof ClusterDeploymentHistoryOperationEnum[keyof typeof ClusterDeploymentHistoryOperationEnum];
@@ -11017,6 +11018,51 @@ export interface ClusterEnvironmentServiceResponse {
     'type': LinkedServiceTypeEnum;
 }
 
+
+/**
+ * An etcd snapshot as RKE2 records it on the cluster. Only these fields are exposed: never the snapshot\'s location, bucket, endpoint, size or error text.
+ * @export
+ * @interface ClusterEtcdSnapshot
+ */
+export interface ClusterEtcdSnapshot {
+    /**
+     * RKE2\'s name for the snapshot. One Qovery took before an upgrade run starts with `qovery-` and a UUID Qovery draws for that run, then RKE2 appends the node name and a Unix time: `qovery-<uuid>-<node>-<unix time>`. One of RKE2\'s scheduled snapshots is named `etcd-snapshot-<node>-<unix time>` by default.
+     * @type {string}
+     * @memberof ClusterEtcdSnapshot
+     */
+    'name'?: string;
+    /**
+     * When etcd took the snapshot. Null when RKE2 recorded no time.
+     * @type {string}
+     * @memberof ClusterEtcdSnapshot
+     */
+    'taken_at'?: string | null;
+    /**
+     * Where RKE2 stored the snapshot. S3 for the S3 bucket set with etcd-s3 in the cluster\'s RKE2 configuration, LOCAL for the disk of the control plane node that took it.
+     * @type {string}
+     * @memberof ClusterEtcdSnapshot
+     */
+    'storage'?: ClusterEtcdSnapshotStorageEnum;
+    /**
+     * True when RKE2 marks the snapshot ready to restore.
+     * @type {boolean}
+     * @memberof ClusterEtcdSnapshot
+     */
+    'ready'?: boolean;
+    /**
+     * True when RKE2 recorded an error for the snapshot. The error text is not exposed.
+     * @type {boolean}
+     * @memberof ClusterEtcdSnapshot
+     */
+    'failed'?: boolean;
+}
+
+export const ClusterEtcdSnapshotStorageEnum = {
+    S3: 'S3',
+    LOCAL: 'LOCAL'
+} as const;
+
+export type ClusterEtcdSnapshotStorageEnum = typeof ClusterEtcdSnapshotStorageEnum[keyof typeof ClusterEtcdSnapshotStorageEnum];
 
 /**
  * 
@@ -11969,6 +12015,75 @@ export interface ClusterKeda {
      */
     'enabled': boolean;
 }
+/**
+ * What Qovery observes on an on-premise cluster\'s nodes, whether it can upgrade the cluster now, and the cluster\'s latest upgrade. `last_successful_s3_snapshot` is the newest etcd snapshot stored on S3, ready to use, not empty and with no error; `last_snapshot` the newest one RKE2 recorded, on S3 or on a node, whatever its outcome. Each is null when there is none. `current_upgrade` is the cluster\'s latest upgrade from Qovery, whatever its state, null when Qovery never upgraded this cluster.
+ * @export
+ * @interface ClusterKubernetesUpgradeStatusResponse
+ */
+export interface ClusterKubernetesUpgradeStatusResponse {
+    /**
+     * 
+     * @type {KubernetesDistributionEnum}
+     * @memberof ClusterKubernetesUpgradeStatusResponse
+     */
+    'distribution': KubernetesDistributionEnum;
+    /**
+     * Kubernetes version the cluster\'s nodes report, the lowest one when they differ. Null until Qovery has a report of the cluster\'s nodes, or when `distribution` is `UNSUPPORTED`.
+     * @type {string}
+     * @memberof ClusterKubernetesUpgradeStatusResponse
+     */
+    'observed_version'?: string | null;
+    /**
+     * When Qovery last received the report of the cluster\'s nodes and etcd snapshots, refreshed about every 10 minutes. Null when it never did.
+     * @type {string}
+     * @memberof ClusterKubernetesUpgradeStatusResponse
+     */
+    'reported_at'?: string | null;
+    /**
+     * 
+     * @type {ClusterEtcdSnapshot}
+     * @memberof ClusterKubernetesUpgradeStatusResponse
+     */
+    'last_successful_s3_snapshot'?: ClusterEtcdSnapshot | null;
+    /**
+     * 
+     * @type {ClusterEtcdSnapshot}
+     * @memberof ClusterKubernetesUpgradeStatusResponse
+     */
+    'last_snapshot'?: ClusterEtcdSnapshot | null;
+    /**
+     * True when `POST /cluster/{clusterId}/upgrade` starts or resumes an upgrade of this cluster now, to `next_version`.
+     * @type {boolean}
+     * @memberof ClusterKubernetesUpgradeStatusResponse
+     */
+    'available': boolean;
+    /**
+     * 
+     * @type {KubernetesUpgradeAvailabilityReasonEnum}
+     * @memberof ClusterKubernetesUpgradeStatusResponse
+     */
+    'reason': KubernetesUpgradeAvailabilityReasonEnum;
+    /**
+     * A message for people: what `reason` means for this cluster and what to do. May be null when `available` is true.
+     * @type {string}
+     * @memberof ClusterKubernetesUpgradeStatusResponse
+     */
+    'reason_message'?: string | null;
+    /**
+     * Full RKE2 version an upgrade goes to: the release Qovery offers for the next Kubernetes minor version or, when the call resumes `current_upgrade`, that upgrade\'s own `target_version`. Null when `available` is false.
+     * @type {string}
+     * @memberof ClusterKubernetesUpgradeStatusResponse
+     */
+    'next_version'?: string | null;
+    /**
+     * 
+     * @type {KubernetesUpgrade}
+     * @memberof ClusterKubernetesUpgradeStatusResponse
+     */
+    'current_upgrade'?: KubernetesUpgrade | null;
+}
+
+
 /**
  * 
  * @export
@@ -13484,7 +13599,7 @@ export interface ClusterStatus {
      */
     'is_deployed': boolean;
     /**
-     * 
+     * Next Kubernetes version `POST /cluster/{clusterId}/upgrade` upgrades the cluster to. Null when there is none. Also set for on-premise RKE2 clusters eligible for an upgrade, whose full target version is `next_version` in `GET /cluster/{clusterId}/kubernetesUpgradeStatus`.
      * @type {string}
      * @memberof ClusterStatus
      */
@@ -25865,6 +25980,21 @@ export interface Key {
     'enable_interpolation_in_file'?: boolean | null;
 }
 /**
+ * Kubernetes distribution Qovery observes on a cluster\'s nodes. * `RKE2`: every node reports an RKE2 Kubernetes version, such as `v1.36.8+rke2r1`. * `UNSUPPORTED`: at least one node runs another distribution, such as k3s or kubeadm. * `NOT_REPORTED`: Qovery has no report of the cluster\'s nodes: the cluster\'s Qovery components predate the report, or haven\'t answered yet. A cluster Qovery doesn\'t observe, such as a Qovery-managed one, reads `NOT_REPORTED` too. 
+ * @export
+ * @enum {string}
+ */
+
+export const KubernetesDistributionEnum = {
+    RKE2: 'RKE2',
+    UNSUPPORTED: 'UNSUPPORTED',
+    NOT_REPORTED: 'NOT_REPORTED'
+} as const;
+
+export type KubernetesDistributionEnum = typeof KubernetesDistributionEnum[keyof typeof KubernetesDistributionEnum];
+
+
+/**
  * 
  * @export
  * @enum {string}
@@ -25987,6 +26117,241 @@ export interface KubernetesServiceSpec {
      */
     'selectors'?: Array<KubernetesSelector>;
 }
+/**
+ * A Kubernetes upgrade of an on-premise cluster, from `source_version` to `target_version`. An upgrade can take several runs: a resume, or Qovery continuing a paused upgrade by itself, is a new run of the same upgrade. `pre_upgrade_snapshot` is the etcd snapshot Qovery took and proved on S3 before the upgrade\'s latest run upgraded a node: the restore point, which Qovery never restores. It is null until one is proved.
+ * @export
+ * @interface KubernetesUpgrade
+ */
+export interface KubernetesUpgrade {
+    /**
+     * Identifier of the upgrade, the same across all its runs.
+     * @type {string}
+     * @memberof KubernetesUpgrade
+     */
+    'id'?: string;
+    /**
+     * 
+     * @type {KubernetesUpgradeStateEnum}
+     * @memberof KubernetesUpgrade
+     */
+    'state'?: KubernetesUpgradeStateEnum;
+    /**
+     * Kubernetes version every node ran when the upgrade started.
+     * @type {string}
+     * @memberof KubernetesUpgrade
+     */
+    'source_version'?: string;
+    /**
+     * Kubernetes version the upgrade installs. A resume always goes to this version.
+     * @type {string}
+     * @memberof KubernetesUpgrade
+     */
+    'target_version'?: string;
+    /**
+     * When the upgrade\'s first run started.
+     * @type {string}
+     * @memberof KubernetesUpgrade
+     */
+    'started_at'?: string;
+    /**
+     * When the upgrade\'s last run ended. Null while a run is in progress.
+     * @type {string}
+     * @memberof KubernetesUpgrade
+     */
+    'finished_at'?: string | null;
+    /**
+     * Why the upgrade stopped, or why Qovery no longer continues it by itself. Null otherwise.
+     * @type {KubernetesUpgradeStopReasonEnum}
+     * @memberof KubernetesUpgrade
+     */
+    'stop_reason'?: KubernetesUpgradeStopReasonEnum | null;
+    /**
+     * A message for people, Qovery\'s own text: what stopped the upgrade and what to do. Never a pod or Job log, or an error text from RKE2. Null when `stop_reason` is null.
+     * @type {string}
+     * @memberof KubernetesUpgrade
+     */
+    'stop_message'?: string | null;
+    /**
+     * Name of the node the last run stopped at. It stays cordoned when the run had cordoned it; when a check refused to release it, or when the add-ons didn\'t settle after it came back, Qovery left it as it was. Null unless `state` is `STOPPED_AT_NODE`.
+     * @type {string}
+     * @memberof KubernetesUpgrade
+     */
+    'stopped_node'?: string | null;
+    /**
+     * 
+     * @type {ClusterEtcdSnapshot}
+     * @memberof KubernetesUpgrade
+     */
+    'pre_upgrade_snapshot'?: ClusterEtcdSnapshot | null;
+    /**
+     * The cluster\'s nodes, in upgrade order, control plane nodes first, then workers.
+     * @type {Array<KubernetesUpgradeNode>}
+     * @memberof KubernetesUpgrade
+     */
+    'nodes'?: Array<KubernetesUpgradeNode>;
+    /**
+     * True when the upgrade can be resumed: it is stopped or paused, or Qovery lost contact with its run. `POST /cluster/{clusterId}/upgrade` then resumes it to its own `target_version`, when `available` is true. False once the upgrade is closed: it succeeded, or it is `STOPPED_BEFORE_NODES` with every node still on `source_version` (`ENGINE_TOO_OLD` included). The same call then starts a new upgrade.
+     * @type {boolean}
+     * @memberof KubernetesUpgrade
+     */
+    'can_resume'?: boolean;
+    /**
+     * How many times Qovery resumed this upgrade by itself after a paused run, at most 10. Qovery doesn\'t continue an upgrade by itself after a stop, after it lost contact with a run, or after a paused run that made no progress (`NO_PROGRESS`).
+     * @type {number}
+     * @memberof KubernetesUpgrade
+     */
+    'auto_continues'?: number;
+}
+
+
+/**
+ * Whether `POST /cluster/{clusterId}/upgrade` can upgrade the cluster now and, if not, why. One reason, even when several apply. * `AVAILABLE`: the call upgrades the cluster to `next_version`, or resumes `current_upgrade` to its own target. * `NOT_ENABLED`: Kubernetes upgrades from Qovery aren\'t enabled for the cluster\'s organization. * `NOT_REPORTED`: Qovery hasn\'t received the cluster\'s node versions yet. Update the cluster\'s Qovery components. * `UNSUPPORTED_DISTRIBUTION`: the cluster\'s nodes don\'t all run RKE2. Qovery upgrades RKE2 clusters only. * `RANCHER_MANAGED`: Rancher manages the cluster. Upgrade Kubernetes from Rancher. * `UNSUPPORTED_CONTROL_PLANE_LAYOUT`: a node runs only etcd, or only the control plane. Qovery upgrades clusters whose control plane nodes all run etcd too. * `TOO_FEW_ETCD_MEMBERS`: the cluster has fewer than 3 etcd members. Qovery upgrades one control plane node at a time and needs at least 3 healthy members to keep etcd\'s quorum; it checks their health again when a run starts. * `MIXED_VERSIONS`: the nodes run different Kubernetes minor versions, and no upgrade Qovery can resume explains them. * `NO_S3_SNAPSHOT`: no successful etcd snapshot of the cluster is stored on S3. Set etcd-s3 in the RKE2 configuration of the control plane nodes. * `FOREIGN_UPGRADE_PLAN`: another tool is upgrading RKE2 on the cluster: a system-upgrade-controller Plan runs an RKE2 upgrade image, or is applying. * `UPGRADE_RUNNING`: an upgrade run is in progress, shown in `current_upgrade`. * `LATEST`: Qovery offers no newer Kubernetes version for the cluster yet. 
+ * @export
+ * @enum {string}
+ */
+
+export const KubernetesUpgradeAvailabilityReasonEnum = {
+    AVAILABLE: 'AVAILABLE',
+    NOT_ENABLED: 'NOT_ENABLED',
+    NOT_REPORTED: 'NOT_REPORTED',
+    UNSUPPORTED_DISTRIBUTION: 'UNSUPPORTED_DISTRIBUTION',
+    RANCHER_MANAGED: 'RANCHER_MANAGED',
+    UNSUPPORTED_CONTROL_PLANE_LAYOUT: 'UNSUPPORTED_CONTROL_PLANE_LAYOUT',
+    TOO_FEW_ETCD_MEMBERS: 'TOO_FEW_ETCD_MEMBERS',
+    MIXED_VERSIONS: 'MIXED_VERSIONS',
+    NO_S3_SNAPSHOT: 'NO_S3_SNAPSHOT',
+    FOREIGN_UPGRADE_PLAN: 'FOREIGN_UPGRADE_PLAN',
+    UPGRADE_RUNNING: 'UPGRADE_RUNNING',
+    LATEST: 'LATEST'
+} as const;
+
+export type KubernetesUpgradeAvailabilityReasonEnum = typeof KubernetesUpgradeAvailabilityReasonEnum[keyof typeof KubernetesUpgradeAvailabilityReasonEnum];
+
+
+/**
+ * One node of a Kubernetes upgrade. Only its name, role, versions, state and times are exposed: never its addresses or annotations.
+ * @export
+ * @interface KubernetesUpgradeNode
+ */
+export interface KubernetesUpgradeNode {
+    /**
+     * Kubernetes name of the node.
+     * @type {string}
+     * @memberof KubernetesUpgradeNode
+     */
+    'name'?: string;
+    /**
+     * CONTROL_PLANE for a node that runs the control plane and etcd. Control plane nodes are upgraded first, one at a time, cordoned but not drained. WORKER for a node that runs neither. Workers are upgraded next, one at a time, drained first.
+     * @type {string}
+     * @memberof KubernetesUpgradeNode
+     */
+    'role'?: KubernetesUpgradeNodeRoleEnum;
+    /**
+     * Kubernetes version the node ran before the upgrade. Null when unknown.
+     * @type {string}
+     * @memberof KubernetesUpgradeNode
+     */
+    'version_before'?: string | null;
+    /**
+     * Kubernetes version the node reported last. Null when unknown.
+     * @type {string}
+     * @memberof KubernetesUpgradeNode
+     */
+    'version_now'?: string | null;
+    /**
+     * 
+     * @type {KubernetesUpgradeNodeStateEnum}
+     * @memberof KubernetesUpgradeNode
+     */
+    'state'?: KubernetesUpgradeNodeStateEnum;
+    /**
+     * When Qovery started upgrading the node. Null while the node waits.
+     * @type {string}
+     * @memberof KubernetesUpgradeNode
+     */
+    'started_at'?: string | null;
+    /**
+     * When the node\'s upgrade ended, back or stopped. Null until then.
+     * @type {string}
+     * @memberof KubernetesUpgradeNode
+     */
+    'finished_at'?: string | null;
+    /**
+     * Last time Qovery saw the node\'s heartbeat, its Lease in `kube-node-lease`, renewed during the upgrade. Null before Qovery checked it.
+     * @type {string}
+     * @memberof KubernetesUpgradeNode
+     */
+    'last_heartbeat_at'?: string | null;
+}
+
+export const KubernetesUpgradeNodeRoleEnum = {
+    CONTROL_PLANE: 'CONTROL_PLANE',
+    WORKER: 'WORKER'
+} as const;
+
+export type KubernetesUpgradeNodeRoleEnum = typeof KubernetesUpgradeNodeRoleEnum[keyof typeof KubernetesUpgradeNodeRoleEnum];
+
+/**
+ * State of one node in a Kubernetes upgrade. * `WAITING`: the upgrade hasn\'t reached the node yet. * `UPGRADING`: the node is cordoned, drained first for a worker, and its upgrade job runs. * `CHECKING_HEARTBEAT`: the node\'s upgrade job ended. Qovery checks the node is back (fresh heartbeats, Ready and, on a control plane node, etcd and kube-apiserver restarted) before it upgrades the next node. * `UPGRADED`: the node is back on `target_version`, and schedulable again when Qovery cordoned it. * `STOPPED`: the upgrade stopped at this node. It stays cordoned when the run had cordoned it; when a check refused to release it, or when the add-ons didn\'t settle after it came back, Qovery left it as it was. 
+ * @export
+ * @enum {string}
+ */
+
+export const KubernetesUpgradeNodeStateEnum = {
+    WAITING: 'WAITING',
+    UPGRADING: 'UPGRADING',
+    CHECKING_HEARTBEAT: 'CHECKING_HEARTBEAT',
+    UPGRADED: 'UPGRADED',
+    STOPPED: 'STOPPED'
+} as const;
+
+export type KubernetesUpgradeNodeStateEnum = typeof KubernetesUpgradeNodeStateEnum[keyof typeof KubernetesUpgradeNodeStateEnum];
+
+
+/**
+ * State of a Kubernetes upgrade. * `RUNNING`: a run of the upgrade is in progress. * `PAUSED`: the last run ended before the upgrade was done, because its next step didn\'t fit in the time the run had left. No node is in flight. Qovery continues the upgrade by itself, up to 10 times (`auto_continues`), unless `stop_reason` is `NO_PROGRESS`; it can also be resumed. * `SUCCEEDED`: every node is back on `target_version`, and Qovery removed what it created on the cluster. * `STOPPED_BEFORE_NODES`: the last run stopped before it upgraded any node, for `stop_reason`. That run changed no node; nodes that earlier runs upgraded keep their version. * `STOPPED_AT_NODE`: the last run stopped at `stopped_node`, for `stop_reason`, and no node after it was upgraded. That node stays cordoned only when the run had cordoned it (see `stopped_node`). Fix what `stop_message` names, then resume. * `DRIVER_LOST`: Qovery lost contact with the run before it reported its end. Some nodes may have changed. Resume to check every node and go on. 
+ * @export
+ * @enum {string}
+ */
+
+export const KubernetesUpgradeStateEnum = {
+    RUNNING: 'RUNNING',
+    PAUSED: 'PAUSED',
+    SUCCEEDED: 'SUCCEEDED',
+    STOPPED_BEFORE_NODES: 'STOPPED_BEFORE_NODES',
+    STOPPED_AT_NODE: 'STOPPED_AT_NODE',
+    DRIVER_LOST: 'DRIVER_LOST'
+} as const;
+
+export type KubernetesUpgradeStateEnum = typeof KubernetesUpgradeStateEnum[keyof typeof KubernetesUpgradeStateEnum];
+
+
+/**
+ * Why a Kubernetes upgrade stopped. The snapshot reasons stop a run before it changes any node. * `SNAPSHOT_CRD_MISSING`: the cluster has no `ETCDSnapshotFile` resource type, where RKE2 records its etcd snapshots, so Qovery can\'t prove one. The cluster\'s RKE2 version is too old. * `SNAPSHOT_COMMAND_FAILED`: RKE2\'s snapshot command failed, or didn\'t start within 5 minutes. * `SNAPSHOT_NOT_IN_S3`: RKE2 saved the snapshot on the node only, not on S3. Set etcd-s3 in the RKE2 configuration of the control plane nodes. * `SNAPSHOT_NOT_CONFIRMED`: RKE2 didn\'t record the snapshot on S3, ready and with no error, within 10 minutes. * `SNAPSHOT_EMPTY`: RKE2 recorded the snapshot on S3 with a size of zero. * `UPGRADE_JOB_NOT_STARTED`: a node\'s upgrade job wasn\'t scheduled, or its image not pulled, within 5 minutes. * `UPGRADE_JOB_FAILED`: a node\'s upgrade job failed, or didn\'t end within 10 minutes. * `DRAIN_TIMEOUT`: a worker couldn\'t be drained within 15 minutes, usually because a pod disruption budget allows no disruption. * `NODE_NOT_BACK`: a node didn\'t come back within 10 minutes of its upgrade: its heartbeat didn\'t move, it wasn\'t Ready, or, on a control plane node, etcd and kube-apiserver didn\'t restart. * `ADDONS_NOT_SETTLED`: RKE2\'s bundled add-ons, such as the network plugin and CoreDNS, didn\'t finish rolling out within 10 minutes. * `PREFLIGHT_REFUSED`: the checks on the live cluster refused the upgrade: distribution, node layout, Rancher, another upgrade plan or node versions. Qovery runs them before any change, and again before it releases each control plane node. With `STOPPED_BEFORE_NODES` the run changed no node; with `STOPPED_AT_NODE` the nodes before `stopped_node` are already upgraded, and `stopped_node` itself wasn\'t released. * `DRIVER_LOST`: Qovery lost contact with the run before it reported its end. Some nodes may have changed. * `ENGINE_TOO_OLD`: the Qovery engine that ran doesn\'t support Kubernetes upgrades yet, and refused the upgrade. Nothing was changed on the cluster. Try again after the next engine rollout. * `NO_PROGRESS`: comes with `PAUSED`. The last run upgraded no node and passed no add-ons check, so Qovery no longer continues the upgrade by itself. It can be resumed; if it pauses again with no progress, check how long the etcd snapshot takes on the control plane nodes. 
+ * @export
+ * @enum {string}
+ */
+
+export const KubernetesUpgradeStopReasonEnum = {
+    SNAPSHOT_CRD_MISSING: 'SNAPSHOT_CRD_MISSING',
+    SNAPSHOT_COMMAND_FAILED: 'SNAPSHOT_COMMAND_FAILED',
+    SNAPSHOT_NOT_IN_S3: 'SNAPSHOT_NOT_IN_S3',
+    SNAPSHOT_NOT_CONFIRMED: 'SNAPSHOT_NOT_CONFIRMED',
+    SNAPSHOT_EMPTY: 'SNAPSHOT_EMPTY',
+    UPGRADE_JOB_NOT_STARTED: 'UPGRADE_JOB_NOT_STARTED',
+    UPGRADE_JOB_FAILED: 'UPGRADE_JOB_FAILED',
+    DRAIN_TIMEOUT: 'DRAIN_TIMEOUT',
+    NODE_NOT_BACK: 'NODE_NOT_BACK',
+    ADDONS_NOT_SETTLED: 'ADDONS_NOT_SETTLED',
+    PREFLIGHT_REFUSED: 'PREFLIGHT_REFUSED',
+    DRIVER_LOST: 'DRIVER_LOST',
+    ENGINE_TOO_OLD: 'ENGINE_TOO_OLD',
+    NO_PROGRESS: 'NO_PROGRESS'
+} as const;
+
+export type KubernetesUpgradeStopReasonEnum = typeof KubernetesUpgradeStopReasonEnum[keyof typeof KubernetesUpgradeStopReasonEnum];
+
+
 /**
  * 
  * @export
@@ -54088,6 +54453,47 @@ export const ClustersApiAxiosParamCreator = function (configuration?: Configurat
             };
         },
         /**
+         * What Qovery observes on an on-premise cluster\'s nodes: the Kubernetes distribution and version, the latest etcd snapshots RKE2 recorded, whether `POST /cluster/{clusterId}/upgrade` can upgrade the cluster now (and why not), and the cluster\'s latest upgrade, node by node. Qovery refreshes what it observes about every 10 minutes, without a deployment. Every cluster answers: on a cluster Qovery doesn\'t observe, `distribution` is `NOT_REPORTED`. The response holds no node address, annotation, S3 bucket, endpoint or credential. Requires VIEWER role. 
+         * @summary Get the Kubernetes upgrade status of a cluster
+         * @param {string} clusterId Cluster ID
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        getClusterKubernetesUpgradeStatus: async (clusterId: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'clusterId' is not null or undefined
+            assertParamExists('getClusterKubernetesUpgradeStatus', 'clusterId', clusterId)
+            const localVarPath = `/cluster/{clusterId}/kubernetesUpgradeStatus`
+                .replace(`{${"clusterId"}}`, encodeURIComponent(String(clusterId)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication ApiKeyAuth required
+            await setApiKeyToObject(localVarHeaderParameter, "Authorization", configuration)
+
+            // authentication bearerAuth required
+            // http bearer authentication required
+            await setBearerAuthToObject(localVarHeaderParameter, configuration)
+
+
+    
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
          * Fetch cluster logs
          * @summary Fetch cluster logs
          * @param {string} clusterId 
@@ -55428,7 +55834,7 @@ export const ClustersApiAxiosParamCreator = function (configuration?: Configurat
             };
         },
         /**
-         * allows to upgrade a cluster to next available kubernetes version
+         * allows to upgrade a cluster to next available kubernetes version  On an on-premise cluster attached to the Qovery Operator (`is_catalog_managed` true), in an organization where Kubernetes upgrades from Qovery are enabled, this call upgrades RKE2 clusters only, when `GET /cluster/{clusterId}/kubernetesUpgradeStatus` says `available`, to its `next_version`. Otherwise it answers 400 with that endpoint\'s `reason_message`. Every other cluster, an on-premise one with `is_catalog_managed` false included, keeps the behaviour above. On a cluster the new behaviour covers: * Before each run that upgrades a node, Qovery takes an etcd snapshot to the customer\'s own S3   bucket, the one set with etcd-s3 in the cluster\'s RKE2 configuration, and refuses to start   when it can\'t prove the snapshot is there. Qovery never holds the bucket\'s credentials. * It upgrades one node at a time, control plane nodes first, then workers, and stops when a   node doesn\'t come back, leaving that node cordoned. * A paused upgrade, whose run ran out of time, continues by itself. * The same call resumes a stopped or paused upgrade, or one whose run Qovery lost contact with,   to that upgrade\'s own target version. * Qovery never restores a snapshot or downgrades a node: a restore from the snapshot is done by   hand. * The cluster needs at least 3 etcd members, and every control plane node must also run etcd:   a node that runs only etcd, or only the control plane, makes the upgrade unavailable.  Progress shows node by node in `GET /cluster/{clusterId}/kubernetesUpgradeStatus`. Requires ADMIN role. 
          * @summary Upgrade a cluster
          * @param {string} clusterId Cluster ID
          * @param {*} [options] Override http request option.
@@ -55744,6 +56150,19 @@ export const ClustersApiFp = function(configuration?: Configuration) {
             const localVarAxiosArgs = await localVarAxiosParamCreator.getClusterKubernetesEvents(clusterId, fromDateTime, toDateTime, nodeName, podName, reportingComponent, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['ClustersApi.getClusterKubernetesEvents']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * What Qovery observes on an on-premise cluster\'s nodes: the Kubernetes distribution and version, the latest etcd snapshots RKE2 recorded, whether `POST /cluster/{clusterId}/upgrade` can upgrade the cluster now (and why not), and the cluster\'s latest upgrade, node by node. Qovery refreshes what it observes about every 10 minutes, without a deployment. Every cluster answers: on a cluster Qovery doesn\'t observe, `distribution` is `NOT_REPORTED`. The response holds no node address, annotation, S3 bucket, endpoint or credential. Requires VIEWER role. 
+         * @summary Get the Kubernetes upgrade status of a cluster
+         * @param {string} clusterId Cluster ID
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async getClusterKubernetesUpgradeStatus(clusterId: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<ClusterKubernetesUpgradeStatusResponse>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.getClusterKubernetesUpgradeStatus(clusterId, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['ClustersApi.getClusterKubernetesUpgradeStatus']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
@@ -56147,7 +56566,7 @@ export const ClustersApiFp = function(configuration?: Configuration) {
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
-         * allows to upgrade a cluster to next available kubernetes version
+         * allows to upgrade a cluster to next available kubernetes version  On an on-premise cluster attached to the Qovery Operator (`is_catalog_managed` true), in an organization where Kubernetes upgrades from Qovery are enabled, this call upgrades RKE2 clusters only, when `GET /cluster/{clusterId}/kubernetesUpgradeStatus` says `available`, to its `next_version`. Otherwise it answers 400 with that endpoint\'s `reason_message`. Every other cluster, an on-premise one with `is_catalog_managed` false included, keeps the behaviour above. On a cluster the new behaviour covers: * Before each run that upgrades a node, Qovery takes an etcd snapshot to the customer\'s own S3   bucket, the one set with etcd-s3 in the cluster\'s RKE2 configuration, and refuses to start   when it can\'t prove the snapshot is there. Qovery never holds the bucket\'s credentials. * It upgrades one node at a time, control plane nodes first, then workers, and stops when a   node doesn\'t come back, leaving that node cordoned. * A paused upgrade, whose run ran out of time, continues by itself. * The same call resumes a stopped or paused upgrade, or one whose run Qovery lost contact with,   to that upgrade\'s own target version. * Qovery never restores a snapshot or downgrades a node: a restore from the snapshot is done by   hand. * The cluster needs at least 3 etcd members, and every control plane node must also run etcd:   a node that runs only etcd, or only the control plane, makes the upgrade unavailable.  Progress shows node by node in `GET /cluster/{clusterId}/kubernetesUpgradeStatus`. Requires ADMIN role. 
          * @summary Upgrade a cluster
          * @param {string} clusterId Cluster ID
          * @param {*} [options] Override http request option.
@@ -56382,6 +56801,16 @@ export const ClustersApiFactory = function (configuration?: Configuration, baseP
          */
         getClusterKubernetesEvents(clusterId: string, fromDateTime: string, toDateTime: string, nodeName?: string, podName?: string, reportingComponent?: string, options?: RawAxiosRequestConfig): AxiosPromise<GetClusterKubernetesEvents200Response> {
             return localVarFp.getClusterKubernetesEvents(clusterId, fromDateTime, toDateTime, nodeName, podName, reportingComponent, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * What Qovery observes on an on-premise cluster\'s nodes: the Kubernetes distribution and version, the latest etcd snapshots RKE2 recorded, whether `POST /cluster/{clusterId}/upgrade` can upgrade the cluster now (and why not), and the cluster\'s latest upgrade, node by node. Qovery refreshes what it observes about every 10 minutes, without a deployment. Every cluster answers: on a cluster Qovery doesn\'t observe, `distribution` is `NOT_REPORTED`. The response holds no node address, annotation, S3 bucket, endpoint or credential. Requires VIEWER role. 
+         * @summary Get the Kubernetes upgrade status of a cluster
+         * @param {string} clusterId Cluster ID
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        getClusterKubernetesUpgradeStatus(clusterId: string, options?: RawAxiosRequestConfig): AxiosPromise<ClusterKubernetesUpgradeStatusResponse> {
+            return localVarFp.getClusterKubernetesUpgradeStatus(clusterId, options).then((request) => request(axios, basePath));
         },
         /**
          * Fetch cluster logs
@@ -56703,7 +57132,7 @@ export const ClustersApiFactory = function (configuration?: Configuration, baseP
             return localVarFp.updateKarpenterPrivateFargateSubnetIds(organizationId, clusterId, clusterKarpenterPrivateSubnetIdsPutRequest, options).then((request) => request(axios, basePath));
         },
         /**
-         * allows to upgrade a cluster to next available kubernetes version
+         * allows to upgrade a cluster to next available kubernetes version  On an on-premise cluster attached to the Qovery Operator (`is_catalog_managed` true), in an organization where Kubernetes upgrades from Qovery are enabled, this call upgrades RKE2 clusters only, when `GET /cluster/{clusterId}/kubernetesUpgradeStatus` says `available`, to its `next_version`. Otherwise it answers 400 with that endpoint\'s `reason_message`. Every other cluster, an on-premise one with `is_catalog_managed` false included, keeps the behaviour above. On a cluster the new behaviour covers: * Before each run that upgrades a node, Qovery takes an etcd snapshot to the customer\'s own S3   bucket, the one set with etcd-s3 in the cluster\'s RKE2 configuration, and refuses to start   when it can\'t prove the snapshot is there. Qovery never holds the bucket\'s credentials. * It upgrades one node at a time, control plane nodes first, then workers, and stops when a   node doesn\'t come back, leaving that node cordoned. * A paused upgrade, whose run ran out of time, continues by itself. * The same call resumes a stopped or paused upgrade, or one whose run Qovery lost contact with,   to that upgrade\'s own target version. * Qovery never restores a snapshot or downgrades a node: a restore from the snapshot is done by   hand. * The cluster needs at least 3 etcd members, and every control plane node must also run etcd:   a node that runs only etcd, or only the control plane, makes the upgrade unavailable.  Progress shows node by node in `GET /cluster/{clusterId}/kubernetesUpgradeStatus`. Requires ADMIN role. 
          * @summary Upgrade a cluster
          * @param {string} clusterId Cluster ID
          * @param {*} [options] Override http request option.
@@ -56970,6 +57399,18 @@ export class ClustersApi extends BaseAPI {
      */
     public getClusterKubernetesEvents(clusterId: string, fromDateTime: string, toDateTime: string, nodeName?: string, podName?: string, reportingComponent?: string, options?: RawAxiosRequestConfig) {
         return ClustersApiFp(this.configuration).getClusterKubernetesEvents(clusterId, fromDateTime, toDateTime, nodeName, podName, reportingComponent, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * What Qovery observes on an on-premise cluster\'s nodes: the Kubernetes distribution and version, the latest etcd snapshots RKE2 recorded, whether `POST /cluster/{clusterId}/upgrade` can upgrade the cluster now (and why not), and the cluster\'s latest upgrade, node by node. Qovery refreshes what it observes about every 10 minutes, without a deployment. Every cluster answers: on a cluster Qovery doesn\'t observe, `distribution` is `NOT_REPORTED`. The response holds no node address, annotation, S3 bucket, endpoint or credential. Requires VIEWER role. 
+     * @summary Get the Kubernetes upgrade status of a cluster
+     * @param {string} clusterId Cluster ID
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof ClustersApi
+     */
+    public getClusterKubernetesUpgradeStatus(clusterId: string, options?: RawAxiosRequestConfig) {
+        return ClustersApiFp(this.configuration).getClusterKubernetesUpgradeStatus(clusterId, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**
@@ -57346,7 +57787,7 @@ export class ClustersApi extends BaseAPI {
     }
 
     /**
-     * allows to upgrade a cluster to next available kubernetes version
+     * allows to upgrade a cluster to next available kubernetes version  On an on-premise cluster attached to the Qovery Operator (`is_catalog_managed` true), in an organization where Kubernetes upgrades from Qovery are enabled, this call upgrades RKE2 clusters only, when `GET /cluster/{clusterId}/kubernetesUpgradeStatus` says `available`, to its `next_version`. Otherwise it answers 400 with that endpoint\'s `reason_message`. Every other cluster, an on-premise one with `is_catalog_managed` false included, keeps the behaviour above. On a cluster the new behaviour covers: * Before each run that upgrades a node, Qovery takes an etcd snapshot to the customer\'s own S3   bucket, the one set with etcd-s3 in the cluster\'s RKE2 configuration, and refuses to start   when it can\'t prove the snapshot is there. Qovery never holds the bucket\'s credentials. * It upgrades one node at a time, control plane nodes first, then workers, and stops when a   node doesn\'t come back, leaving that node cordoned. * A paused upgrade, whose run ran out of time, continues by itself. * The same call resumes a stopped or paused upgrade, or one whose run Qovery lost contact with,   to that upgrade\'s own target version. * Qovery never restores a snapshot or downgrades a node: a restore from the snapshot is done by   hand. * The cluster needs at least 3 etcd members, and every control plane node must also run etcd:   a node that runs only etcd, or only the control plane, makes the upgrade unavailable.  Progress shows node by node in `GET /cluster/{clusterId}/kubernetesUpgradeStatus`. Requires ADMIN role. 
      * @summary Upgrade a cluster
      * @param {string} clusterId Cluster ID
      * @param {*} [options] Override http request option.
