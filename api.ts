@@ -8492,6 +8492,23 @@ export interface BuildResponse {
 
 
 /**
+ * Result of the detection of one build setting. * `DETECTED`: the file was read and `value` holds the setting. * `FILE_NOT_FOUND`: the Git provider answered that the file doesn\'t exist. * `FILE_UNREADABLE`: the file is too large or can\'t be parsed. * `NOT_RECOGNIZED`: the file was read, and nothing was identified in it. * `READ_FAILED`: the Git provider answered with an error or rate-limited the read. 
+ * @export
+ * @enum {string}
+ */
+
+export const BuildSettingDetectionStatusEnum = {
+    DETECTED: 'DETECTED',
+    FILE_NOT_FOUND: 'FILE_NOT_FOUND',
+    FILE_UNREADABLE: 'FILE_UNREADABLE',
+    NOT_RECOGNIZED: 'NOT_RECOGNIZED',
+    READ_FAILED: 'READ_FAILED'
+} as const;
+
+export type BuildSettingDetectionStatusEnum = typeof BuildSettingDetectionStatusEnum[keyof typeof BuildSettingDetectionStatusEnum];
+
+
+/**
  * Build configuration settings for the service. When sent, it replaces all six values entirely — omitted properties fall back to their defaults, not to the service\'s current values. 
  * @export
  * @interface BuildSettings
@@ -21055,6 +21072,27 @@ export interface ForbiddenErrorResponse {
     'request_id'?: string;
 }
 /**
+ * Frontend framework of an application. A framework outside this list is reported with the status `NOT_RECOGNIZED` and no value.
+ * @export
+ * @enum {string}
+ */
+
+export const FrontendFrameworkEnum = {
+    VITE: 'VITE',
+    CREATE_REACT_APP: 'CREATE_REACT_APP',
+    NEXTJS: 'NEXTJS',
+    ASTRO: 'ASTRO',
+    ANGULAR: 'ANGULAR',
+    VUE: 'VUE',
+    NUXT: 'NUXT',
+    SVELTEKIT: 'SVELTEKIT',
+    GATSBY: 'GATSBY'
+} as const;
+
+export type FrontendFrameworkEnum = typeof FrontendFrameworkEnum[keyof typeof FrontendFrameworkEnum];
+
+
+/**
  * 
  * @export
  * @interface GatewayConditionEntryResponse
@@ -21768,6 +21806,147 @@ export interface GitRepositoryBranchResponseList {
      */
     'results'?: Array<GitRepositoryBranch>;
 }
+/**
+ * Whether the repository could be analyzed. * `ANALYZED`: the repository was reached. The `status` of each setting says whether it was detected. * `ACCESS_DENIED`: the Git connection can\'t read the repository. * `PROVIDER_UNAVAILABLE`: the Git provider errored or rate-limited the request on the repository or the branch\'s commit. 
+ * @export
+ * @enum {string}
+ */
+
+export const GitRepositoryBuildSettingsOutcomeEnum = {
+    ANALYZED: 'ANALYZED',
+    ACCESS_DENIED: 'ACCESS_DENIED',
+    PROVIDER_UNAVAILABLE: 'PROVIDER_UNAVAILABLE'
+} as const;
+
+export type GitRepositoryBuildSettingsOutcomeEnum = typeof GitRepositoryBuildSettingsOutcomeEnum[keyof typeof GitRepositoryBuildSettingsOutcomeEnum];
+
+
+/**
+ * 
+ * @export
+ * @interface GitRepositoryBuildSettingsRequest
+ */
+export interface GitRepositoryBuildSettingsRequest {
+    /**
+     * 
+     * @type {GitProviderEnum}
+     * @memberof GitRepositoryBuildSettingsRequest
+     */
+    'provider': GitProviderEnum;
+    /**
+     * The repository\'s https URL.
+     * @type {string}
+     * @memberof GitRepositoryBuildSettingsRequest
+     */
+    'url': string;
+    /**
+     * Id of the organization\'s Git token that reads the repository. Null or omitted: the repository is read with the caller\'s own Git account, or as a public repository on github.com, gitlab.com or bitbucket.org.
+     * @type {string}
+     * @memberof GitRepositoryBuildSettingsRequest
+     */
+    'git_token_id'?: string | null;
+    /**
+     * Name of the branch to read.
+     * @type {string}
+     * @memberof GitRepositoryBuildSettingsRequest
+     */
+    'branch': string;
+    /**
+     * The application\'s folder in the repository. The default is the root of the repository.
+     * @type {string}
+     * @memberof GitRepositoryBuildSettingsRequest
+     */
+    'root_path'?: string;
+    /**
+     * Path of the Dockerfile, relative to `root_path`.
+     * @type {string}
+     * @memberof GitRepositoryBuildSettingsRequest
+     */
+    'dockerfile_path'?: string;
+}
+
+
+/**
+ * 
+ * @export
+ * @interface GitRepositoryBuildSettingsResponse
+ */
+export interface GitRepositoryBuildSettingsResponse {
+    /**
+     * 
+     * @type {GitRepositoryBuildSettingsOutcomeEnum}
+     * @memberof GitRepositoryBuildSettingsResponse
+     */
+    'outcome': GitRepositoryBuildSettingsOutcomeEnum;
+    /**
+     * The frontend framework. Present only when `outcome` is `ANALYZED`.
+     * @type {GitRepositoryFrameworkDetection}
+     * @memberof GitRepositoryBuildSettingsResponse
+     */
+    'framework'?: GitRepositoryFrameworkDetection;
+    /**
+     * The folder of the static files. Present only when `outcome` is `ANALYZED`.
+     * @type {GitRepositoryOutputDirectoryDetection}
+     * @memberof GitRepositoryBuildSettingsResponse
+     */
+    'output_directory'?: GitRepositoryOutputDirectoryDetection;
+}
+
+
+/**
+ * 
+ * @export
+ * @interface GitRepositoryFrameworkDetection
+ */
+export interface GitRepositoryFrameworkDetection {
+    /**
+     * 
+     * @type {BuildSettingDetectionStatusEnum}
+     * @memberof GitRepositoryFrameworkDetection
+     */
+    'status': BuildSettingDetectionStatusEnum;
+    /**
+     * The framework detected. Set only when `status` is `DETECTED`.
+     * @type {FrontendFrameworkEnum}
+     * @memberof GitRepositoryFrameworkDetection
+     */
+    'value'?: FrontendFrameworkEnum;
+    /**
+     * Path of the file that `status` is about, relative to the root of the repository, with no leading slash. Absent when no file was read, except for `FILE_NOT_FOUND`: it is then the last path looked up, the `package.json` in `root_path` after the fallback.
+     * @type {string}
+     * @memberof GitRepositoryFrameworkDetection
+     */
+    'source_path'?: string;
+}
+
+
+/**
+ * 
+ * @export
+ * @interface GitRepositoryOutputDirectoryDetection
+ */
+export interface GitRepositoryOutputDirectoryDetection {
+    /**
+     * 
+     * @type {BuildSettingDetectionStatusEnum}
+     * @memberof GitRepositoryOutputDirectoryDetection
+     */
+    'status': BuildSettingDetectionStatusEnum;
+    /**
+     * Absolute path in the final image that holds the static files, taken from the Dockerfile. Set only when `status` is `DETECTED`.
+     * @type {string}
+     * @memberof GitRepositoryOutputDirectoryDetection
+     */
+    'value'?: string;
+    /**
+     * Path of the file that `status` is about, relative to the root of the repository, with no leading slash. Absent when no file was read, except for `FILE_NOT_FOUND`: it is then the last path looked up for the Dockerfile.
+     * @type {string}
+     * @memberof GitRepositoryOutputDirectoryDetection
+     */
+    'source_path'?: string;
+}
+
+
 /**
  * 
  * @export
@@ -70956,6 +71135,53 @@ export class EnvironmentsApi extends BaseAPI {
 export const GitRepositoriesApiAxiosParamCreator = function (configuration?: Configuration) {
     return {
         /**
+         * Read the repository\'s `package.json` and Dockerfile with the organization\'s Git connection and return the settings derived from them: the frontend framework, and the folder of the final image that holds the static files. A setting that isn\'t detected has a `status` that says why. `package.json` is read next to the Dockerfile, else in `root_path`. The response holds only derived settings, never file contents. Nothing is saved.  A 400 means that the input is invalid, or that the host of `url` isn\'t the Git connection\'s. A 404 means that the organization or the Git token doesn\'t exist. 
+         * @summary Detect build settings from a Git repository
+         * @param {string} organizationId Organization ID
+         * @param {GitRepositoryBuildSettingsRequest} gitRepositoryBuildSettingsRequest 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        detectBuildSettingsFromGitRepository: async (organizationId: string, gitRepositoryBuildSettingsRequest: GitRepositoryBuildSettingsRequest, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'organizationId' is not null or undefined
+            assertParamExists('detectBuildSettingsFromGitRepository', 'organizationId', organizationId)
+            // verify required parameter 'gitRepositoryBuildSettingsRequest' is not null or undefined
+            assertParamExists('detectBuildSettingsFromGitRepository', 'gitRepositoryBuildSettingsRequest', gitRepositoryBuildSettingsRequest)
+            const localVarPath = `/organization/{organizationId}/detectBuildSettingsFromGitRepository`
+                .replace(`{${"organizationId"}}`, encodeURIComponent(String(organizationId)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'POST', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication ApiKeyAuth required
+            await setApiKeyToObject(localVarHeaderParameter, "Authorization", configuration)
+
+            // authentication bearerAuth required
+            // http bearer authentication required
+            await setBearerAuthToObject(localVarHeaderParameter, configuration)
+
+
+    
+            localVarHeaderParameter['Content-Type'] = 'application/json';
+
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+            localVarRequestOptions.data = serializeDataIfNeeded(gitRepositoryBuildSettingsRequest, localVarRequestOptions, configuration)
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
          * List immediate subdirectories at a specified path in a git repository. This endpoint is used when creating Terraform services to help users browse and select the appropriate root path. 
          * @summary List directories from a git repository
          * @param {string} organizationId Organization ID
@@ -71011,6 +71237,20 @@ export const GitRepositoriesApiFp = function(configuration?: Configuration) {
     const localVarAxiosParamCreator = GitRepositoriesApiAxiosParamCreator(configuration)
     return {
         /**
+         * Read the repository\'s `package.json` and Dockerfile with the organization\'s Git connection and return the settings derived from them: the frontend framework, and the folder of the final image that holds the static files. A setting that isn\'t detected has a `status` that says why. `package.json` is read next to the Dockerfile, else in `root_path`. The response holds only derived settings, never file contents. Nothing is saved.  A 400 means that the input is invalid, or that the host of `url` isn\'t the Git connection\'s. A 404 means that the organization or the Git token doesn\'t exist. 
+         * @summary Detect build settings from a Git repository
+         * @param {string} organizationId Organization ID
+         * @param {GitRepositoryBuildSettingsRequest} gitRepositoryBuildSettingsRequest 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async detectBuildSettingsFromGitRepository(organizationId: string, gitRepositoryBuildSettingsRequest: GitRepositoryBuildSettingsRequest, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<GitRepositoryBuildSettingsResponse>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.detectBuildSettingsFromGitRepository(organizationId, gitRepositoryBuildSettingsRequest, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['GitRepositoriesApi.detectBuildSettingsFromGitRepository']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
          * List immediate subdirectories at a specified path in a git repository. This endpoint is used when creating Terraform services to help users browse and select the appropriate root path. 
          * @summary List directories from a git repository
          * @param {string} organizationId Organization ID
@@ -71035,6 +71275,17 @@ export const GitRepositoriesApiFactory = function (configuration?: Configuration
     const localVarFp = GitRepositoriesApiFp(configuration)
     return {
         /**
+         * Read the repository\'s `package.json` and Dockerfile with the organization\'s Git connection and return the settings derived from them: the frontend framework, and the folder of the final image that holds the static files. A setting that isn\'t detected has a `status` that says why. `package.json` is read next to the Dockerfile, else in `root_path`. The response holds only derived settings, never file contents. Nothing is saved.  A 400 means that the input is invalid, or that the host of `url` isn\'t the Git connection\'s. A 404 means that the organization or the Git token doesn\'t exist. 
+         * @summary Detect build settings from a Git repository
+         * @param {string} organizationId Organization ID
+         * @param {GitRepositoryBuildSettingsRequest} gitRepositoryBuildSettingsRequest 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        detectBuildSettingsFromGitRepository(organizationId: string, gitRepositoryBuildSettingsRequest: GitRepositoryBuildSettingsRequest, options?: RawAxiosRequestConfig): AxiosPromise<GitRepositoryBuildSettingsResponse> {
+            return localVarFp.detectBuildSettingsFromGitRepository(organizationId, gitRepositoryBuildSettingsRequest, options).then((request) => request(axios, basePath));
+        },
+        /**
          * List immediate subdirectories at a specified path in a git repository. This endpoint is used when creating Terraform services to help users browse and select the appropriate root path. 
          * @summary List directories from a git repository
          * @param {string} organizationId Organization ID
@@ -71055,6 +71306,19 @@ export const GitRepositoriesApiFactory = function (configuration?: Configuration
  * @extends {BaseAPI}
  */
 export class GitRepositoriesApi extends BaseAPI {
+    /**
+     * Read the repository\'s `package.json` and Dockerfile with the organization\'s Git connection and return the settings derived from them: the frontend framework, and the folder of the final image that holds the static files. A setting that isn\'t detected has a `status` that says why. `package.json` is read next to the Dockerfile, else in `root_path`. The response holds only derived settings, never file contents. Nothing is saved.  A 400 means that the input is invalid, or that the host of `url` isn\'t the Git connection\'s. A 404 means that the organization or the Git token doesn\'t exist. 
+     * @summary Detect build settings from a Git repository
+     * @param {string} organizationId Organization ID
+     * @param {GitRepositoryBuildSettingsRequest} gitRepositoryBuildSettingsRequest 
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof GitRepositoriesApi
+     */
+    public detectBuildSettingsFromGitRepository(organizationId: string, gitRepositoryBuildSettingsRequest: GitRepositoryBuildSettingsRequest, options?: RawAxiosRequestConfig) {
+        return GitRepositoriesApiFp(this.configuration).detectBuildSettingsFromGitRepository(organizationId, gitRepositoryBuildSettingsRequest, options).then((request) => request(this.axios, this.basePath));
+    }
+
     /**
      * List immediate subdirectories at a specified path in a git repository. This endpoint is used when creating Terraform services to help users browse and select the appropriate root path. 
      * @summary List directories from a git repository
