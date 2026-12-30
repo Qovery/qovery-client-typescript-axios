@@ -21072,12 +21072,12 @@ export interface ForbiddenErrorResponse {
     'request_id'?: string;
 }
 /**
- * Frontend framework of an application. A framework outside this list is reported with the status `NOT_RECOGNIZED` and no value.
+ * Build preset of a frontend application: the build tool or meta-framework that builds it. `ANGULAR` and `VUE` stand for the standard build of an Angular or a Vue project, not for its UI framework, which `FrontendFrameworkEnum` reports. A build preset outside this list is reported with the status `NOT_RECOGNIZED` and no value.
  * @export
  * @enum {string}
  */
 
-export const FrontendFrameworkEnum = {
+export const FrontendBuildPresetEnum = {
     VITE: 'VITE',
     CREATE_REACT_APP: 'CREATE_REACT_APP',
     NEXTJS: 'NEXTJS',
@@ -21087,6 +21087,24 @@ export const FrontendFrameworkEnum = {
     NUXT: 'NUXT',
     SVELTEKIT: 'SVELTEKIT',
     GATSBY: 'GATSBY'
+} as const;
+
+export type FrontendBuildPresetEnum = typeof FrontendBuildPresetEnum[keyof typeof FrontendBuildPresetEnum];
+
+
+/**
+ * UI framework a frontend application is written with, found among the keys of `dependencies` and `devDependencies` in `package.json`. When several are found, the first in this order wins: `@angular/core` (`ANGULAR`), `vue` (`VUE`), `svelte` (`SVELTE`), `solid-js` (`SOLID`), `preact` (`PREACT`), `react` (`REACT`). A build tool alone, such as Vite, gives no framework: the status is then `NOT_RECOGNIZED` with no value, as for a framework outside this list.
+ * @export
+ * @enum {string}
+ */
+
+export const FrontendFrameworkEnum = {
+    REACT: 'REACT',
+    VUE: 'VUE',
+    SVELTE: 'SVELTE',
+    ANGULAR: 'ANGULAR',
+    SOLID: 'SOLID',
+    PREACT: 'PREACT'
 } as const;
 
 export type FrontendFrameworkEnum = typeof FrontendFrameworkEnum[keyof typeof FrontendFrameworkEnum];
@@ -21807,6 +21825,33 @@ export interface GitRepositoryBranchResponseList {
     'results'?: Array<GitRepositoryBranch>;
 }
 /**
+ * 
+ * @export
+ * @interface GitRepositoryBuildPresetDetection
+ */
+export interface GitRepositoryBuildPresetDetection {
+    /**
+     * 
+     * @type {BuildSettingDetectionStatusEnum}
+     * @memberof GitRepositoryBuildPresetDetection
+     */
+    'status': BuildSettingDetectionStatusEnum;
+    /**
+     * The build preset detected. Set only when `status` is `DETECTED`.
+     * @type {FrontendBuildPresetEnum}
+     * @memberof GitRepositoryBuildPresetDetection
+     */
+    'value'?: FrontendBuildPresetEnum;
+    /**
+     * Path of the file that `status` is about, relative to the root of the repository, with no leading slash. Absent when no file was read, except for `FILE_NOT_FOUND`: it is then the last path looked up, the `package.json` in `root_path` after the fallback.
+     * @type {string}
+     * @memberof GitRepositoryBuildPresetDetection
+     */
+    'source_path'?: string;
+}
+
+
+/**
  * Whether the repository could be analyzed. * `ANALYZED`: the repository was reached. The `status` of each setting says whether it was detected. * `ACCESS_DENIED`: the Git connection can\'t read the repository. * `PROVIDER_UNAVAILABLE`: the Git provider errored or rate-limited the request on the repository or the branch\'s commit. 
  * @export
  * @enum {string}
@@ -21879,7 +21924,13 @@ export interface GitRepositoryBuildSettingsResponse {
      */
     'outcome': GitRepositoryBuildSettingsOutcomeEnum;
     /**
-     * The frontend framework. Present only when `outcome` is `ANALYZED`.
+     * The build tool or meta-framework that builds the application, such as Vite or Next.js. Present only when `outcome` is `ANALYZED`.
+     * @type {GitRepositoryBuildPresetDetection}
+     * @memberof GitRepositoryBuildSettingsResponse
+     */
+    'build_preset'?: GitRepositoryBuildPresetDetection;
+    /**
+     * The UI framework the application is written with, such as React or Vue. It is read from the same `package.json` as `build_preset`: both have the same `source_path`, and the same `status` unless one is `DETECTED` and the other `NOT_RECOGNIZED`. Present only when `outcome` is `ANALYZED`.
      * @type {GitRepositoryFrameworkDetection}
      * @memberof GitRepositoryBuildSettingsResponse
      */
@@ -21906,7 +21957,7 @@ export interface GitRepositoryFrameworkDetection {
      */
     'status': BuildSettingDetectionStatusEnum;
     /**
-     * The framework detected. Set only when `status` is `DETECTED`.
+     * The UI framework detected. Set only when `status` is `DETECTED`.
      * @type {FrontendFrameworkEnum}
      * @memberof GitRepositoryFrameworkDetection
      */
@@ -71135,7 +71186,7 @@ export class EnvironmentsApi extends BaseAPI {
 export const GitRepositoriesApiAxiosParamCreator = function (configuration?: Configuration) {
     return {
         /**
-         * Read the repository\'s `package.json` and Dockerfile with the organization\'s Git connection and return the settings derived from them: the frontend framework, and the folder of the final image that holds the static files. A setting that isn\'t detected has a `status` that says why. `package.json` is read next to the Dockerfile, else in `root_path`. The response holds only derived settings, never file contents. Nothing is saved.  A 400 means that the input is invalid, or that the host of `url` isn\'t the Git connection\'s. A 404 means that the organization or the Git token doesn\'t exist. 
+         * Read the repository\'s `package.json` and Dockerfile with the organization\'s Git connection and return the settings derived from them: the build preset that builds the application, the UI framework it is written with, and the folder of the final image that holds the static files. A setting that isn\'t detected has a `status` that says why. `package.json` is read next to the Dockerfile, else in `root_path`. The build preset and the framework both come from that one `package.json`. The response holds only derived settings, never file contents. Nothing is saved.  A 400 means that the input is invalid, or that the host of `url` isn\'t the Git connection\'s. A 404 means that the organization or the Git token doesn\'t exist. 
          * @summary Detect build settings from a Git repository
          * @param {string} organizationId Organization ID
          * @param {GitRepositoryBuildSettingsRequest} gitRepositoryBuildSettingsRequest 
@@ -71237,7 +71288,7 @@ export const GitRepositoriesApiFp = function(configuration?: Configuration) {
     const localVarAxiosParamCreator = GitRepositoriesApiAxiosParamCreator(configuration)
     return {
         /**
-         * Read the repository\'s `package.json` and Dockerfile with the organization\'s Git connection and return the settings derived from them: the frontend framework, and the folder of the final image that holds the static files. A setting that isn\'t detected has a `status` that says why. `package.json` is read next to the Dockerfile, else in `root_path`. The response holds only derived settings, never file contents. Nothing is saved.  A 400 means that the input is invalid, or that the host of `url` isn\'t the Git connection\'s. A 404 means that the organization or the Git token doesn\'t exist. 
+         * Read the repository\'s `package.json` and Dockerfile with the organization\'s Git connection and return the settings derived from them: the build preset that builds the application, the UI framework it is written with, and the folder of the final image that holds the static files. A setting that isn\'t detected has a `status` that says why. `package.json` is read next to the Dockerfile, else in `root_path`. The build preset and the framework both come from that one `package.json`. The response holds only derived settings, never file contents. Nothing is saved.  A 400 means that the input is invalid, or that the host of `url` isn\'t the Git connection\'s. A 404 means that the organization or the Git token doesn\'t exist. 
          * @summary Detect build settings from a Git repository
          * @param {string} organizationId Organization ID
          * @param {GitRepositoryBuildSettingsRequest} gitRepositoryBuildSettingsRequest 
@@ -71275,7 +71326,7 @@ export const GitRepositoriesApiFactory = function (configuration?: Configuration
     const localVarFp = GitRepositoriesApiFp(configuration)
     return {
         /**
-         * Read the repository\'s `package.json` and Dockerfile with the organization\'s Git connection and return the settings derived from them: the frontend framework, and the folder of the final image that holds the static files. A setting that isn\'t detected has a `status` that says why. `package.json` is read next to the Dockerfile, else in `root_path`. The response holds only derived settings, never file contents. Nothing is saved.  A 400 means that the input is invalid, or that the host of `url` isn\'t the Git connection\'s. A 404 means that the organization or the Git token doesn\'t exist. 
+         * Read the repository\'s `package.json` and Dockerfile with the organization\'s Git connection and return the settings derived from them: the build preset that builds the application, the UI framework it is written with, and the folder of the final image that holds the static files. A setting that isn\'t detected has a `status` that says why. `package.json` is read next to the Dockerfile, else in `root_path`. The build preset and the framework both come from that one `package.json`. The response holds only derived settings, never file contents. Nothing is saved.  A 400 means that the input is invalid, or that the host of `url` isn\'t the Git connection\'s. A 404 means that the organization or the Git token doesn\'t exist. 
          * @summary Detect build settings from a Git repository
          * @param {string} organizationId Organization ID
          * @param {GitRepositoryBuildSettingsRequest} gitRepositoryBuildSettingsRequest 
@@ -71307,7 +71358,7 @@ export const GitRepositoriesApiFactory = function (configuration?: Configuration
  */
 export class GitRepositoriesApi extends BaseAPI {
     /**
-     * Read the repository\'s `package.json` and Dockerfile with the organization\'s Git connection and return the settings derived from them: the frontend framework, and the folder of the final image that holds the static files. A setting that isn\'t detected has a `status` that says why. `package.json` is read next to the Dockerfile, else in `root_path`. The response holds only derived settings, never file contents. Nothing is saved.  A 400 means that the input is invalid, or that the host of `url` isn\'t the Git connection\'s. A 404 means that the organization or the Git token doesn\'t exist. 
+     * Read the repository\'s `package.json` and Dockerfile with the organization\'s Git connection and return the settings derived from them: the build preset that builds the application, the UI framework it is written with, and the folder of the final image that holds the static files. A setting that isn\'t detected has a `status` that says why. `package.json` is read next to the Dockerfile, else in `root_path`. The build preset and the framework both come from that one `package.json`. The response holds only derived settings, never file contents. Nothing is saved.  A 400 means that the input is invalid, or that the host of `url` isn\'t the Git connection\'s. A 404 means that the organization or the Git token doesn\'t exist. 
      * @summary Detect build settings from a Git repository
      * @param {string} organizationId Organization ID
      * @param {GitRepositoryBuildSettingsRequest} gitRepositoryBuildSettingsRequest 
