@@ -779,6 +779,25 @@ export interface AdvancedSettingsProblemResponse {
     'errors'?: Array<AdvancedSettingsErrorResponse>;
 }
 /**
+ * A key of an advanced settings PUT body that the save ignored, and why.
+ * @export
+ * @interface AdvancedSettingsWarning
+ */
+export interface AdvancedSettingsWarning {
+    /**
+     * The key as the body sent it. It names no setting of the resource: the save ignored its value.
+     * @type {string}
+     * @memberof AdvancedSettingsWarning
+     */
+    'key': string;
+    /**
+     * What happened to the key, in English, to show to the user who sent the request.
+     * @type {string}
+     * @memberof AdvancedSettingsWarning
+     */
+    'message'?: string;
+}
+/**
  * Whether Qovery carried out the action (ALLOWED) or refused it (DENIED). A refusal by policy (401) and a refusal by role permissions (403) are both DENIED.
  * @export
  * @enum {string}
@@ -3501,6 +3520,12 @@ export interface Application {
  * @interface ApplicationAdvancedSettings
  */
 export interface ApplicationAdvancedSettings {
+    /**
+     * The keys of a PUT body that name no setting, which the save ignored. Sent only in the 200 of a PUT that ignored keys: absent everywhere else. The API ignores it in a request body, so an answer can be sent back as it is.
+     * @type {Array<AdvancedSettingsWarning>}
+     * @memberof ApplicationAdvancedSettings
+     */
+    'warnings'?: Array<AdvancedSettingsWarning>;
     /**
      * disable custom domain check when deploying an application
      * @type {boolean}
@@ -9385,6 +9410,12 @@ export interface ClusterAdvancedSettingDefinition {
  */
 export interface ClusterAdvancedSettings {
     /**
+     * The keys of a PUT body that name no setting, which the save ignored. Sent only in the 200 of a PUT that ignored keys: absent everywhere else. The API ignores it in a request body, so an answer can be sent back as it is.
+     * @type {Array<AdvancedSettingsWarning>}
+     * @memberof ClusterAdvancedSettings
+     */
+    'warnings'?: Array<AdvancedSettingsWarning>;
+    /**
      * Set the number of retention days for EKS Cloudwatch logs
      * @type {number}
      * @memberof ClusterAdvancedSettings
@@ -13608,6 +13639,12 @@ export type CompanySizeEnum = typeof CompanySizeEnum[keyof typeof CompanySizeEnu
  * @interface ContainerAdvancedSettings
  */
 export interface ContainerAdvancedSettings {
+    /**
+     * The keys of a PUT body that name no setting, which the save ignored. Sent only in the 200 of a PUT that ignored keys: absent everywhere else. The API ignores it in a request body, so an answer can be sent back as it is.
+     * @type {Array<AdvancedSettingsWarning>}
+     * @memberof ContainerAdvancedSettings
+     */
+    'warnings'?: Array<AdvancedSettingsWarning>;
     /**
      * disable custom domain check when deploying an application
      * @type {boolean}
@@ -21962,6 +21999,12 @@ export interface Healthcheck {
  */
 export interface HelmAdvancedSettings {
     /**
+     * The keys of a PUT body that name no setting, which the save ignored. Sent only in the 200 of a PUT that ignored keys: absent everywhere else. The API ignores it in a request body, so an answer can be sent back as it is.
+     * @type {Array<AdvancedSettingsWarning>}
+     * @memberof HelmAdvancedSettings
+     */
+    'warnings'?: Array<AdvancedSettingsWarning>;
+    /**
      * disable custom domain check when deploying a helm
      * @type {boolean}
      * @memberof HelmAdvancedSettings
@@ -24061,6 +24104,12 @@ export type InvoiceStatusEnum = typeof InvoiceStatusEnum[keyof typeof InvoiceSta
  * @interface JobAdvancedSettings
  */
 export interface JobAdvancedSettings {
+    /**
+     * The keys of a PUT body that name no setting, which the save ignored. Sent only in the 200 of a PUT that ignored keys: absent everywhere else. The API ignores it in a request body, so an answer can be sent back as it is.
+     * @type {Array<AdvancedSettingsWarning>}
+     * @memberof JobAdvancedSettings
+     */
+    'warnings'?: Array<AdvancedSettingsWarning>;
     /**
      * define the max timeout for the build
      * @type {number}
@@ -36217,6 +36266,12 @@ export type StorageTypeEnum = typeof StorageTypeEnum[keyof typeof StorageTypeEnu
  */
 export interface TerraformAdvancedSettings {
     /**
+     * The keys of a PUT body that name no setting, which the save ignored. Sent only in the 200 of a PUT that ignored keys: absent everywhere else. The API ignores it in a request body, so an answer can be sent back as it is.
+     * @type {Array<AdvancedSettingsWarning>}
+     * @memberof TerraformAdvancedSettings
+     */
+    'warnings'?: Array<AdvancedSettingsWarning>;
+    /**
      * define the max timeout for the build
      * @type {number}
      * @memberof TerraformAdvancedSettings
@@ -41898,7 +41953,7 @@ export class ApplicationBuildAnalysisApi extends BaseAPI {
 export const ApplicationConfigurationApiAxiosParamCreator = function (configuration?: Configuration) {
     return {
         /**
-         * Edit advanced settings by returning table of advanced settings.
+         * Edit advanced settings by returning table of advanced settings.  A key of the body that names no application setting is ignored, and the 200 lists it in `warnings`. The `warnings` of an answer sent back as a body is ignored.  A 400 saves nothing. Its `detail` is the first problem the checks found, worded as before `errors` existed. The codes in its `errors`: * `INVALID_TYPE`: the value doesn\'t read as the key\'s type, such as a text for an object or a   negative number for a key of 0 or more, or is `null` for a key that can\'t be null. A number   or boolean key reads `null` as 0 or false, refused only when that changes the stored value. * `INVALID_VALUE`: a check of the settings, those of the `build.*` keys included, refused   the value. When saving the build settings fails after the checks, `key` is `\"\"`.  A body that isn\'t a JSON object, or a refusal outside the settings checks, gets a 400 without `errors`. 
          * @summary Edit advanced settings
          * @param {string} applicationId Application ID
          * @param {ApplicationAdvancedSettings} [applicationAdvancedSettings] 
@@ -42172,7 +42227,7 @@ export const ApplicationConfigurationApiFp = function(configuration?: Configurat
     const localVarAxiosParamCreator = ApplicationConfigurationApiAxiosParamCreator(configuration)
     return {
         /**
-         * Edit advanced settings by returning table of advanced settings.
+         * Edit advanced settings by returning table of advanced settings.  A key of the body that names no application setting is ignored, and the 200 lists it in `warnings`. The `warnings` of an answer sent back as a body is ignored.  A 400 saves nothing. Its `detail` is the first problem the checks found, worded as before `errors` existed. The codes in its `errors`: * `INVALID_TYPE`: the value doesn\'t read as the key\'s type, such as a text for an object or a   negative number for a key of 0 or more, or is `null` for a key that can\'t be null. A number   or boolean key reads `null` as 0 or false, refused only when that changes the stored value. * `INVALID_VALUE`: a check of the settings, those of the `build.*` keys included, refused   the value. When saving the build settings fails after the checks, `key` is `\"\"`.  A body that isn\'t a JSON object, or a refusal outside the settings checks, gets a 400 without `errors`. 
          * @summary Edit advanced settings
          * @param {string} applicationId Application ID
          * @param {ApplicationAdvancedSettings} [applicationAdvancedSettings] 
@@ -42264,7 +42319,7 @@ export const ApplicationConfigurationApiFactory = function (configuration?: Conf
     const localVarFp = ApplicationConfigurationApiFp(configuration)
     return {
         /**
-         * Edit advanced settings by returning table of advanced settings.
+         * Edit advanced settings by returning table of advanced settings.  A key of the body that names no application setting is ignored, and the 200 lists it in `warnings`. The `warnings` of an answer sent back as a body is ignored.  A 400 saves nothing. Its `detail` is the first problem the checks found, worded as before `errors` existed. The codes in its `errors`: * `INVALID_TYPE`: the value doesn\'t read as the key\'s type, such as a text for an object or a   negative number for a key of 0 or more, or is `null` for a key that can\'t be null. A number   or boolean key reads `null` as 0 or false, refused only when that changes the stored value. * `INVALID_VALUE`: a check of the settings, those of the `build.*` keys included, refused   the value. When saving the build settings fails after the checks, `key` is `\"\"`.  A body that isn\'t a JSON object, or a refusal outside the settings checks, gets a 400 without `errors`. 
          * @summary Edit advanced settings
          * @param {string} applicationId Application ID
          * @param {ApplicationAdvancedSettings} [applicationAdvancedSettings] 
@@ -42338,7 +42393,7 @@ export const ApplicationConfigurationApiFactory = function (configuration?: Conf
  */
 export class ApplicationConfigurationApi extends BaseAPI {
     /**
-     * Edit advanced settings by returning table of advanced settings.
+     * Edit advanced settings by returning table of advanced settings.  A key of the body that names no application setting is ignored, and the 200 lists it in `warnings`. The `warnings` of an answer sent back as a body is ignored.  A 400 saves nothing. Its `detail` is the first problem the checks found, worded as before `errors` existed. The codes in its `errors`: * `INVALID_TYPE`: the value doesn\'t read as the key\'s type, such as a text for an object or a   negative number for a key of 0 or more, or is `null` for a key that can\'t be null. A number   or boolean key reads `null` as 0 or false, refused only when that changes the stored value. * `INVALID_VALUE`: a check of the settings, those of the `build.*` keys included, refused   the value. When saving the build settings fails after the checks, `key` is `\"\"`.  A body that isn\'t a JSON object, or a refusal outside the settings checks, gets a 400 without `errors`. 
      * @summary Edit advanced settings
      * @param {string} applicationId Application ID
      * @param {ApplicationAdvancedSettings} [applicationAdvancedSettings] 
@@ -53483,7 +53538,7 @@ export const ClustersApiAxiosParamCreator = function (configuration?: Configurat
             };
         },
         /**
-         * Edit advanced settings by returning table of advanced settings.
+         * Edit advanced settings by returning table of advanced settings.  A key of the body that names no cluster setting is ignored, and the 200 lists it in `warnings`. An old name of a setting is read into that setting, with no warning. The `warnings` of an answer sent back as a body is ignored.  A 400 saves nothing. Its `detail` is the first problem the checks found, worded as before `errors` existed. The codes in its `errors`: * `INVALID_TYPE`: the value doesn\'t read as the key\'s type, such as a text for an object or a   negative number for a key of 0 or more, or is `null` for a key that can\'t be null. A number   or boolean key reads `null` as 0 or false, refused only when that changes the stored value.   `key` is the setting\'s name, also when the body used an old one. * `INVALID_VALUE`: a check of the settings refused the value.  On a cluster the platform catalog manages (`is_catalog_managed`), only the few keys left to edit are saved: the others keep their stored value, with no warning. An error about a setting outside the few left to edit has `key` set to `\"\"` and a message that doesn\'t name it, and `related_keys` lists only settings left to edit.  A body that isn\'t a JSON object, or a refusal outside the settings checks, gets a 400 without `errors`. 
          * @summary Edit advanced settings
          * @param {string} organizationId Organization ID
          * @param {string} clusterId Cluster ID
@@ -55528,7 +55583,7 @@ export const ClustersApiFp = function(configuration?: Configuration) {
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
-         * Edit advanced settings by returning table of advanced settings.
+         * Edit advanced settings by returning table of advanced settings.  A key of the body that names no cluster setting is ignored, and the 200 lists it in `warnings`. An old name of a setting is read into that setting, with no warning. The `warnings` of an answer sent back as a body is ignored.  A 400 saves nothing. Its `detail` is the first problem the checks found, worded as before `errors` existed. The codes in its `errors`: * `INVALID_TYPE`: the value doesn\'t read as the key\'s type, such as a text for an object or a   negative number for a key of 0 or more, or is `null` for a key that can\'t be null. A number   or boolean key reads `null` as 0 or false, refused only when that changes the stored value.   `key` is the setting\'s name, also when the body used an old one. * `INVALID_VALUE`: a check of the settings refused the value.  On a cluster the platform catalog manages (`is_catalog_managed`), only the few keys left to edit are saved: the others keep their stored value, with no warning. An error about a setting outside the few left to edit has `key` set to `\"\"` and a message that doesn\'t name it, and `related_keys` lists only settings left to edit.  A body that isn\'t a JSON object, or a refusal outside the settings checks, gets a 400 without `errors`. 
          * @summary Edit advanced settings
          * @param {string} organizationId Organization ID
          * @param {string} clusterId Cluster ID
@@ -56198,7 +56253,7 @@ export const ClustersApiFactory = function (configuration?: Configuration, baseP
             return localVarFp.editCluster(organizationId, clusterId, clusterRequest, options).then((request) => request(axios, basePath));
         },
         /**
-         * Edit advanced settings by returning table of advanced settings.
+         * Edit advanced settings by returning table of advanced settings.  A key of the body that names no cluster setting is ignored, and the 200 lists it in `warnings`. An old name of a setting is read into that setting, with no warning. The `warnings` of an answer sent back as a body is ignored.  A 400 saves nothing. Its `detail` is the first problem the checks found, worded as before `errors` existed. The codes in its `errors`: * `INVALID_TYPE`: the value doesn\'t read as the key\'s type, such as a text for an object or a   negative number for a key of 0 or more, or is `null` for a key that can\'t be null. A number   or boolean key reads `null` as 0 or false, refused only when that changes the stored value.   `key` is the setting\'s name, also when the body used an old one. * `INVALID_VALUE`: a check of the settings refused the value.  On a cluster the platform catalog manages (`is_catalog_managed`), only the few keys left to edit are saved: the others keep their stored value, with no warning. An error about a setting outside the few left to edit has `key` set to `\"\"` and a message that doesn\'t name it, and `related_keys` lists only settings left to edit.  A body that isn\'t a JSON object, or a refusal outside the settings checks, gets a 400 without `errors`. 
          * @summary Edit advanced settings
          * @param {string} organizationId Organization ID
          * @param {string} clusterId Cluster ID
@@ -56765,7 +56820,7 @@ export class ClustersApi extends BaseAPI {
     }
 
     /**
-     * Edit advanced settings by returning table of advanced settings.
+     * Edit advanced settings by returning table of advanced settings.  A key of the body that names no cluster setting is ignored, and the 200 lists it in `warnings`. An old name of a setting is read into that setting, with no warning. The `warnings` of an answer sent back as a body is ignored.  A 400 saves nothing. Its `detail` is the first problem the checks found, worded as before `errors` existed. The codes in its `errors`: * `INVALID_TYPE`: the value doesn\'t read as the key\'s type, such as a text for an object or a   negative number for a key of 0 or more, or is `null` for a key that can\'t be null. A number   or boolean key reads `null` as 0 or false, refused only when that changes the stored value.   `key` is the setting\'s name, also when the body used an old one. * `INVALID_VALUE`: a check of the settings refused the value.  On a cluster the platform catalog manages (`is_catalog_managed`), only the few keys left to edit are saved: the others keep their stored value, with no warning. An error about a setting outside the few left to edit has `key` set to `\"\"` and a message that doesn\'t name it, and `related_keys` lists only settings left to edit.  A body that isn\'t a JSON object, or a refusal outside the settings checks, gets a 400 without `errors`. 
      * @summary Edit advanced settings
      * @param {string} organizationId Organization ID
      * @param {string} clusterId Cluster ID
@@ -57761,7 +57816,7 @@ export class ContainerActionsApi extends BaseAPI {
 export const ContainerConfigurationApiAxiosParamCreator = function (configuration?: Configuration) {
     return {
         /**
-         * Edit advanced settings by returning table of advanced settings.
+         * Edit advanced settings by returning table of advanced settings.  A key of the body that names no container setting is ignored, and the 200 lists it in `warnings`. The `warnings` of an answer sent back as a body is ignored.  A 400 saves nothing. Its `detail` is the first problem the checks found, worded as before `errors` existed. The codes in its `errors`: * `INVALID_TYPE`: the value doesn\'t read as the key\'s type, such as a text for an object or a   negative number for a key of 0 or more, or is `null` for a key that can\'t be null. A number   or boolean key reads `null` as 0 or false, refused only when that changes the stored value. * `INVALID_VALUE`: a check of the settings refused the value.  A body that isn\'t a JSON object, or a refusal outside the settings checks, gets a 400 without `errors`. 
          * @summary Edit advanced settings
          * @param {string} containerId Container ID
          * @param {ContainerAdvancedSettings} [containerAdvancedSettings] 
@@ -58035,7 +58090,7 @@ export const ContainerConfigurationApiFp = function(configuration?: Configuratio
     const localVarAxiosParamCreator = ContainerConfigurationApiAxiosParamCreator(configuration)
     return {
         /**
-         * Edit advanced settings by returning table of advanced settings.
+         * Edit advanced settings by returning table of advanced settings.  A key of the body that names no container setting is ignored, and the 200 lists it in `warnings`. The `warnings` of an answer sent back as a body is ignored.  A 400 saves nothing. Its `detail` is the first problem the checks found, worded as before `errors` existed. The codes in its `errors`: * `INVALID_TYPE`: the value doesn\'t read as the key\'s type, such as a text for an object or a   negative number for a key of 0 or more, or is `null` for a key that can\'t be null. A number   or boolean key reads `null` as 0 or false, refused only when that changes the stored value. * `INVALID_VALUE`: a check of the settings refused the value.  A body that isn\'t a JSON object, or a refusal outside the settings checks, gets a 400 without `errors`. 
          * @summary Edit advanced settings
          * @param {string} containerId Container ID
          * @param {ContainerAdvancedSettings} [containerAdvancedSettings] 
@@ -58127,7 +58182,7 @@ export const ContainerConfigurationApiFactory = function (configuration?: Config
     const localVarFp = ContainerConfigurationApiFp(configuration)
     return {
         /**
-         * Edit advanced settings by returning table of advanced settings.
+         * Edit advanced settings by returning table of advanced settings.  A key of the body that names no container setting is ignored, and the 200 lists it in `warnings`. The `warnings` of an answer sent back as a body is ignored.  A 400 saves nothing. Its `detail` is the first problem the checks found, worded as before `errors` existed. The codes in its `errors`: * `INVALID_TYPE`: the value doesn\'t read as the key\'s type, such as a text for an object or a   negative number for a key of 0 or more, or is `null` for a key that can\'t be null. A number   or boolean key reads `null` as 0 or false, refused only when that changes the stored value. * `INVALID_VALUE`: a check of the settings refused the value.  A body that isn\'t a JSON object, or a refusal outside the settings checks, gets a 400 without `errors`. 
          * @summary Edit advanced settings
          * @param {string} containerId Container ID
          * @param {ContainerAdvancedSettings} [containerAdvancedSettings] 
@@ -58201,7 +58256,7 @@ export const ContainerConfigurationApiFactory = function (configuration?: Config
  */
 export class ContainerConfigurationApi extends BaseAPI {
     /**
-     * Edit advanced settings by returning table of advanced settings.
+     * Edit advanced settings by returning table of advanced settings.  A key of the body that names no container setting is ignored, and the 200 lists it in `warnings`. The `warnings` of an answer sent back as a body is ignored.  A 400 saves nothing. Its `detail` is the first problem the checks found, worded as before `errors` existed. The codes in its `errors`: * `INVALID_TYPE`: the value doesn\'t read as the key\'s type, such as a text for an object or a   negative number for a key of 0 or more, or is `null` for a key that can\'t be null. A number   or boolean key reads `null` as 0 or false, refused only when that changes the stored value. * `INVALID_VALUE`: a check of the settings refused the value.  A body that isn\'t a JSON object, or a refusal outside the settings checks, gets a 400 without `errors`. 
      * @summary Edit advanced settings
      * @param {string} containerId Container ID
      * @param {ContainerAdvancedSettings} [containerAdvancedSettings] 
@@ -71161,7 +71216,7 @@ export class HelmActionsApi extends BaseAPI {
 export const HelmConfigurationApiAxiosParamCreator = function (configuration?: Configuration) {
     return {
         /**
-         * Edit advanced settings by returning table of advanced settings.
+         * Edit advanced settings by returning table of advanced settings.  A key of the body that names no Helm service setting is ignored, and the 200 lists it in `warnings`. The `warnings` of an answer sent back as a body is ignored.  A 400 saves nothing. Its `detail` is the first problem the checks found, worded as before `errors` existed. The codes in its `errors`: * `INVALID_TYPE`: the value doesn\'t read as the key\'s type, such as a text for an object or a   negative number for a key of 0 or more, or is `null` for a key that can\'t be null. A number   or boolean key reads `null` as 0 or false, refused only when that changes the stored value. * `INVALID_VALUE`: a check of the settings refused the value.  A body that isn\'t a JSON object, or a refusal outside the settings checks, gets a 400 without `errors`. 
          * @summary Edit advanced settings
          * @param {string} helmId Helm ID
          * @param {HelmAdvancedSettings} [helmAdvancedSettings] 
@@ -71349,7 +71404,7 @@ export const HelmConfigurationApiFp = function(configuration?: Configuration) {
     const localVarAxiosParamCreator = HelmConfigurationApiAxiosParamCreator(configuration)
     return {
         /**
-         * Edit advanced settings by returning table of advanced settings.
+         * Edit advanced settings by returning table of advanced settings.  A key of the body that names no Helm service setting is ignored, and the 200 lists it in `warnings`. The `warnings` of an answer sent back as a body is ignored.  A 400 saves nothing. Its `detail` is the first problem the checks found, worded as before `errors` existed. The codes in its `errors`: * `INVALID_TYPE`: the value doesn\'t read as the key\'s type, such as a text for an object or a   negative number for a key of 0 or more, or is `null` for a key that can\'t be null. A number   or boolean key reads `null` as 0 or false, refused only when that changes the stored value. * `INVALID_VALUE`: a check of the settings refused the value.  A body that isn\'t a JSON object, or a refusal outside the settings checks, gets a 400 without `errors`. 
          * @summary Edit advanced settings
          * @param {string} helmId Helm ID
          * @param {HelmAdvancedSettings} [helmAdvancedSettings] 
@@ -71414,7 +71469,7 @@ export const HelmConfigurationApiFactory = function (configuration?: Configurati
     const localVarFp = HelmConfigurationApiFp(configuration)
     return {
         /**
-         * Edit advanced settings by returning table of advanced settings.
+         * Edit advanced settings by returning table of advanced settings.  A key of the body that names no Helm service setting is ignored, and the 200 lists it in `warnings`. The `warnings` of an answer sent back as a body is ignored.  A 400 saves nothing. Its `detail` is the first problem the checks found, worded as before `errors` existed. The codes in its `errors`: * `INVALID_TYPE`: the value doesn\'t read as the key\'s type, such as a text for an object or a   negative number for a key of 0 or more, or is `null` for a key that can\'t be null. A number   or boolean key reads `null` as 0 or false, refused only when that changes the stored value. * `INVALID_VALUE`: a check of the settings refused the value.  A body that isn\'t a JSON object, or a refusal outside the settings checks, gets a 400 without `errors`. 
          * @summary Edit advanced settings
          * @param {string} helmId Helm ID
          * @param {HelmAdvancedSettings} [helmAdvancedSettings] 
@@ -71467,7 +71522,7 @@ export const HelmConfigurationApiFactory = function (configuration?: Configurati
  */
 export class HelmConfigurationApi extends BaseAPI {
     /**
-     * Edit advanced settings by returning table of advanced settings.
+     * Edit advanced settings by returning table of advanced settings.  A key of the body that names no Helm service setting is ignored, and the 200 lists it in `warnings`. The `warnings` of an answer sent back as a body is ignored.  A 400 saves nothing. Its `detail` is the first problem the checks found, worded as before `errors` existed. The codes in its `errors`: * `INVALID_TYPE`: the value doesn\'t read as the key\'s type, such as a text for an object or a   negative number for a key of 0 or more, or is `null` for a key that can\'t be null. A number   or boolean key reads `null` as 0 or false, refused only when that changes the stored value. * `INVALID_VALUE`: a check of the settings refused the value.  A body that isn\'t a JSON object, or a refusal outside the settings checks, gets a 400 without `errors`. 
      * @summary Edit advanced settings
      * @param {string} helmId Helm ID
      * @param {HelmAdvancedSettings} [helmAdvancedSettings] 
@@ -75202,7 +75257,7 @@ export class JobBuildAnalysisApi extends BaseAPI {
 export const JobConfigurationApiAxiosParamCreator = function (configuration?: Configuration) {
     return {
         /**
-         * Edit advanced settings by returning table of advanced settings.
+         * Edit advanced settings by returning table of advanced settings.  A key of the body that names no job setting is ignored, and the 200 lists it in `warnings`. The `warnings` of an answer sent back as a body is ignored.  A 400 saves nothing. Its `detail` is the first problem the checks found, worded as before `errors` existed. The codes in its `errors`: * `INVALID_TYPE`: the value doesn\'t read as the key\'s type, such as a text for an object or a   negative number for a key of 0 or more, or is `null` for a key that can\'t be null. A number   or boolean key reads `null` as 0 or false, refused only when that changes the stored value. * `INVALID_VALUE`: a check of the settings, those of the `build.*` keys included, refused   the value. When saving the build settings fails after the checks, `key` is `\"\"`.  A body that isn\'t a JSON object, or a refusal outside the settings checks, gets a 400 without `errors`. 
          * @summary Edit advanced settings
          * @param {string} jobId Job ID
          * @param {JobAdvancedSettings} [jobAdvancedSettings] 
@@ -75390,7 +75445,7 @@ export const JobConfigurationApiFp = function(configuration?: Configuration) {
     const localVarAxiosParamCreator = JobConfigurationApiAxiosParamCreator(configuration)
     return {
         /**
-         * Edit advanced settings by returning table of advanced settings.
+         * Edit advanced settings by returning table of advanced settings.  A key of the body that names no job setting is ignored, and the 200 lists it in `warnings`. The `warnings` of an answer sent back as a body is ignored.  A 400 saves nothing. Its `detail` is the first problem the checks found, worded as before `errors` existed. The codes in its `errors`: * `INVALID_TYPE`: the value doesn\'t read as the key\'s type, such as a text for an object or a   negative number for a key of 0 or more, or is `null` for a key that can\'t be null. A number   or boolean key reads `null` as 0 or false, refused only when that changes the stored value. * `INVALID_VALUE`: a check of the settings, those of the `build.*` keys included, refused   the value. When saving the build settings fails after the checks, `key` is `\"\"`.  A body that isn\'t a JSON object, or a refusal outside the settings checks, gets a 400 without `errors`. 
          * @summary Edit advanced settings
          * @param {string} jobId Job ID
          * @param {JobAdvancedSettings} [jobAdvancedSettings] 
@@ -75455,7 +75510,7 @@ export const JobConfigurationApiFactory = function (configuration?: Configuratio
     const localVarFp = JobConfigurationApiFp(configuration)
     return {
         /**
-         * Edit advanced settings by returning table of advanced settings.
+         * Edit advanced settings by returning table of advanced settings.  A key of the body that names no job setting is ignored, and the 200 lists it in `warnings`. The `warnings` of an answer sent back as a body is ignored.  A 400 saves nothing. Its `detail` is the first problem the checks found, worded as before `errors` existed. The codes in its `errors`: * `INVALID_TYPE`: the value doesn\'t read as the key\'s type, such as a text for an object or a   negative number for a key of 0 or more, or is `null` for a key that can\'t be null. A number   or boolean key reads `null` as 0 or false, refused only when that changes the stored value. * `INVALID_VALUE`: a check of the settings, those of the `build.*` keys included, refused   the value. When saving the build settings fails after the checks, `key` is `\"\"`.  A body that isn\'t a JSON object, or a refusal outside the settings checks, gets a 400 without `errors`. 
          * @summary Edit advanced settings
          * @param {string} jobId Job ID
          * @param {JobAdvancedSettings} [jobAdvancedSettings] 
@@ -75508,7 +75563,7 @@ export const JobConfigurationApiFactory = function (configuration?: Configuratio
  */
 export class JobConfigurationApi extends BaseAPI {
     /**
-     * Edit advanced settings by returning table of advanced settings.
+     * Edit advanced settings by returning table of advanced settings.  A key of the body that names no job setting is ignored, and the 200 lists it in `warnings`. The `warnings` of an answer sent back as a body is ignored.  A 400 saves nothing. Its `detail` is the first problem the checks found, worded as before `errors` existed. The codes in its `errors`: * `INVALID_TYPE`: the value doesn\'t read as the key\'s type, such as a text for an object or a   negative number for a key of 0 or more, or is `null` for a key that can\'t be null. A number   or boolean key reads `null` as 0 or false, refused only when that changes the stored value. * `INVALID_VALUE`: a check of the settings, those of the `build.*` keys included, refused   the value. When saving the build settings fails after the checks, `key` is `\"\"`.  A body that isn\'t a JSON object, or a refusal outside the settings checks, gets a 400 without `errors`. 
      * @summary Edit advanced settings
      * @param {string} jobId Job ID
      * @param {JobAdvancedSettings} [jobAdvancedSettings] 
@@ -93077,7 +93132,7 @@ export class TerraformActionsApi extends BaseAPI {
 export const TerraformConfigurationApiAxiosParamCreator = function (configuration?: Configuration) {
     return {
         /**
-         * 
+         * A key of the body that names no Terraform service setting is ignored, and the 200 lists it in `warnings`. The `warnings` of an answer sent back as a body is ignored.  A 400 saves nothing. Its `detail` is the first problem the checks found, worded as before `errors` existed. The codes in its `errors`: * `INVALID_TYPE`: the value doesn\'t read as the key\'s type, such as a text for an object or a   negative number for a key of 0 or more, or is `null` for a key that can\'t be null. A number   or boolean key reads `null` as 0 or false, refused only when that changes the stored value. * `INVALID_VALUE`: a check of the settings, those of the `build.*` keys included, refused   the value. When saving the build settings fails after the checks, `key` is `\"\"`.  A body that isn\'t a JSON object, or a refusal outside the settings checks, gets a 400 without `errors`. 
          * @summary Edit Advanced settings
          * @param {string} terraformId 
          * @param {TerraformAdvancedSettings} [terraformAdvancedSettings] 
@@ -93265,7 +93320,7 @@ export const TerraformConfigurationApiFp = function(configuration?: Configuratio
     const localVarAxiosParamCreator = TerraformConfigurationApiAxiosParamCreator(configuration)
     return {
         /**
-         * 
+         * A key of the body that names no Terraform service setting is ignored, and the 200 lists it in `warnings`. The `warnings` of an answer sent back as a body is ignored.  A 400 saves nothing. Its `detail` is the first problem the checks found, worded as before `errors` existed. The codes in its `errors`: * `INVALID_TYPE`: the value doesn\'t read as the key\'s type, such as a text for an object or a   negative number for a key of 0 or more, or is `null` for a key that can\'t be null. A number   or boolean key reads `null` as 0 or false, refused only when that changes the stored value. * `INVALID_VALUE`: a check of the settings, those of the `build.*` keys included, refused   the value. When saving the build settings fails after the checks, `key` is `\"\"`.  A body that isn\'t a JSON object, or a refusal outside the settings checks, gets a 400 without `errors`. 
          * @summary Edit Advanced settings
          * @param {string} terraformId 
          * @param {TerraformAdvancedSettings} [terraformAdvancedSettings] 
@@ -93330,7 +93385,7 @@ export const TerraformConfigurationApiFactory = function (configuration?: Config
     const localVarFp = TerraformConfigurationApiFp(configuration)
     return {
         /**
-         * 
+         * A key of the body that names no Terraform service setting is ignored, and the 200 lists it in `warnings`. The `warnings` of an answer sent back as a body is ignored.  A 400 saves nothing. Its `detail` is the first problem the checks found, worded as before `errors` existed. The codes in its `errors`: * `INVALID_TYPE`: the value doesn\'t read as the key\'s type, such as a text for an object or a   negative number for a key of 0 or more, or is `null` for a key that can\'t be null. A number   or boolean key reads `null` as 0 or false, refused only when that changes the stored value. * `INVALID_VALUE`: a check of the settings, those of the `build.*` keys included, refused   the value. When saving the build settings fails after the checks, `key` is `\"\"`.  A body that isn\'t a JSON object, or a refusal outside the settings checks, gets a 400 without `errors`. 
          * @summary Edit Advanced settings
          * @param {string} terraformId 
          * @param {TerraformAdvancedSettings} [terraformAdvancedSettings] 
@@ -93383,7 +93438,7 @@ export const TerraformConfigurationApiFactory = function (configuration?: Config
  */
 export class TerraformConfigurationApi extends BaseAPI {
     /**
-     * 
+     * A key of the body that names no Terraform service setting is ignored, and the 200 lists it in `warnings`. The `warnings` of an answer sent back as a body is ignored.  A 400 saves nothing. Its `detail` is the first problem the checks found, worded as before `errors` existed. The codes in its `errors`: * `INVALID_TYPE`: the value doesn\'t read as the key\'s type, such as a text for an object or a   negative number for a key of 0 or more, or is `null` for a key that can\'t be null. A number   or boolean key reads `null` as 0 or false, refused only when that changes the stored value. * `INVALID_VALUE`: a check of the settings, those of the `build.*` keys included, refused   the value. When saving the build settings fails after the checks, `key` is `\"\"`.  A body that isn\'t a JSON object, or a refusal outside the settings checks, gets a 400 without `errors`. 
      * @summary Edit Advanced settings
      * @param {string} terraformId 
      * @param {TerraformAdvancedSettings} [terraformAdvancedSettings] 
