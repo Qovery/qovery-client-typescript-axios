@@ -28513,6 +28513,294 @@ export type OrganizationAnnotationsGroupScopeEnum = typeof OrganizationAnnotatio
 
 
 /**
+ * The kind of token an anomaly is about.  - `API_TOKEN`: an API token of the organization, managed with the `apiToken` routes. - `POLICY_API_TOKEN`: a policy API token of the organization, managed with the `policyApiToken` routes. 
+ * @export
+ * @enum {string}
+ */
+
+export const OrganizationAnomalyCredentialKind = {
+    API_TOKEN: 'API_TOKEN',
+    POLICY_API_TOKEN: 'POLICY_API_TOKEN'
+} as const;
+
+export type OrganizationAnomalyCredentialKind = typeof OrganizationAnomalyCredentialKind[keyof typeof OrganizationAnomalyCredentialKind];
+
+
+/**
+ * What an anomaly reports.  - `REFUSED_REQUESTS`: an API or policy token of the organization had requests refused. - `TOKEN_REUSED_AFTER_INACTIVITY`: a token was used again after a period without use. - `OUTSIDE_ALLOWED_RANGES`: a token was used from an address outside its `allowed_cidrs` while the check runs in report-only mode, so the requests were let through. - `STAFF_ACCESS`: Qovery staff access to the organization was recorded, as `INVESTIGATION` events. - `NEW_NETWORK`: a token was used from a network it had not been used from before. 
+ * @export
+ * @enum {string}
+ */
+
+export const OrganizationAnomalyKind = {
+    REFUSED_REQUESTS: 'REFUSED_REQUESTS',
+    TOKEN_REUSED_AFTER_INACTIVITY: 'TOKEN_REUSED_AFTER_INACTIVITY',
+    OUTSIDE_ALLOWED_RANGES: 'OUTSIDE_ALLOWED_RANGES',
+    STAFF_ACCESS: 'STAFF_ACCESS',
+    NEW_NETWORK: 'NEW_NETWORK'
+} as const;
+
+export type OrganizationAnomalyKind = typeof OrganizationAnomalyKind[keyof typeof OrganizationAnomalyKind];
+
+
+/**
+ * 
+ * @export
+ * @interface OrganizationAnomalyPaginatedResponseList
+ */
+export interface OrganizationAnomalyPaginatedResponseList {
+    /**
+     * 
+     * @type {number}
+     * @memberof OrganizationAnomalyPaginatedResponseList
+     */
+    'page': number;
+    /**
+     * 
+     * @type {number}
+     * @memberof OrganizationAnomalyPaginatedResponseList
+     */
+    'page_size': number;
+    /**
+     * The anomalies of the page, newest first.
+     * @type {Array<OrganizationAnomalyResponse>}
+     * @memberof OrganizationAnomalyPaginatedResponseList
+     */
+    'results': Array<OrganizationAnomalyResponse>;
+}
+/**
+ * A pattern in the organization\'s audit activity that Qovery recorded, with what was observed and the events query that shows the activity behind it.
+ * @export
+ * @interface OrganizationAnomalyResponse
+ */
+export interface OrganizationAnomalyResponse {
+    /**
+     * Id of the anomaly.
+     * @type {string}
+     * @memberof OrganizationAnomalyResponse
+     */
+    'id': string;
+    /**
+     * 
+     * @type {OrganizationAnomalyKind}
+     * @memberof OrganizationAnomalyResponse
+     */
+    'kind': OrganizationAnomalyKind;
+    /**
+     * 
+     * @type {OrganizationAnomalyTone}
+     * @memberof OrganizationAnomalyResponse
+     */
+    'tone': OrganizationAnomalyTone;
+    /**
+     * When Qovery recorded the anomaly. The `fromTimestamp` and `toTimestamp` filters of `listOrganizationAnomalies` apply to it.
+     * @type {string}
+     * @memberof OrganizationAnomalyResponse
+     */
+    'created_at': string;
+    /**
+     * One sentence in English that says what was observed, written by Qovery from the observed values. Display it as plain text; it holds no markup.
+     * @type {string}
+     * @memberof OrganizationAnomalyResponse
+     */
+    'summary': string;
+    /**
+     * 
+     * @type {OrganizationAnomalyResponseCredential}
+     * @memberof OrganizationAnomalyResponse
+     */
+    'credential'?: OrganizationAnomalyResponseCredential | null;
+    /**
+     * 
+     * @type {OrganizationAnomalyResponseWindow}
+     * @memberof OrganizationAnomalyResponse
+     */
+    'window': OrganizationAnomalyResponseWindow;
+    /**
+     * 
+     * @type {OrganizationAnomalyResponseFacts}
+     * @memberof OrganizationAnomalyResponse
+     */
+    'facts'?: OrganizationAnomalyResponseFacts;
+    /**
+     * The resources the anomaly names, by type and id only; read their names with their own routes. Can be empty.
+     * @type {Array<OrganizationAnomalyResponseTargetsInner>}
+     * @memberof OrganizationAnomalyResponse
+     */
+    'targets': Array<OrganizationAnomalyResponseTargetsInner>;
+    /**
+     * 
+     * @type {OrganizationAnomalyResponseReviewFilter}
+     * @memberof OrganizationAnomalyResponse
+     */
+    'review_filter': OrganizationAnomalyResponseReviewFilter;
+    /**
+     * `true` when part of the activity in `window` may not have been recorded, so the counts can be lower than what happened.
+     * @type {boolean}
+     * @memberof OrganizationAnomalyResponse
+     */
+    'partial_coverage': boolean;
+}
+
+
+/**
+ * The API or policy token the anomaly is about. `null` when no token is involved, as for `STAFF_ACCESS`.
+ * @export
+ * @interface OrganizationAnomalyResponseCredential
+ */
+export interface OrganizationAnomalyResponseCredential {
+    /**
+     * 
+     * @type {OrganizationAnomalyCredentialKind}
+     * @memberof OrganizationAnomalyResponseCredential
+     */
+    'kind': OrganizationAnomalyCredentialKind;
+    /**
+     * Id of the token. The `credentialId` filter of `listOrganizationAnomalies` matches it.
+     * @type {string}
+     * @memberof OrganizationAnomalyResponseCredential
+     */
+    'id': string;
+    /**
+     * The token\'s name when the anomaly was recorded. It is kept after the token is deleted.
+     * @type {string}
+     * @memberof OrganizationAnomalyResponseCredential
+     */
+    'name': string;
+    /**
+     * `true` only when the token still exists and the organization can revoke it with `deleteOrganizationApiToken` or `deleteOrganizationPolicyApiToken`. `false` once the token is deleted.
+     * @type {boolean}
+     * @memberof OrganizationAnomalyResponseCredential
+     */
+    'revocable': boolean;
+}
+
+
+/**
+ * The values observed. Each field is present only for the kinds that observe it. An anomaly whose kind observes none of them has no `facts`, never an empty object.
+ * @export
+ * @interface OrganizationAnomalyResponseFacts
+ */
+export interface OrganizationAnomalyResponseFacts {
+    /**
+     * The number of requests observed in `window`.
+     * @type {number}
+     * @memberof OrganizationAnomalyResponseFacts
+     */
+    'request_count'?: number;
+    /**
+     * The network the requests came from, as a CIDR block. Never a single address.
+     * @type {string}
+     * @memberof OrganizationAnomalyResponseFacts
+     */
+    'network'?: string;
+    /**
+     * When the token was used before this use. Absent when no earlier use was recorded.
+     * @type {string}
+     * @memberof OrganizationAnomalyResponseFacts
+     */
+    'previous_use_at'?: string;
+}
+/**
+ * The query of `getOrganizationEvents` that shows the activity behind the anomaly. Each property has the name and the format of that route\'s query parameter of the same name; an absent property is not part of the query. 
+ * @export
+ * @interface OrganizationAnomalyResponseReviewFilter
+ */
+export interface OrganizationAnomalyResponseReviewFilter {
+    /**
+     * Start of the activity, in Unix time in nanoseconds, as a decimal string.
+     * @type {string}
+     * @memberof OrganizationAnomalyResponseReviewFilter
+     */
+    'fromTimestamp'?: string;
+    /**
+     * End of the activity, in Unix time in nanoseconds, as a decimal string.
+     * @type {string}
+     * @memberof OrganizationAnomalyResponseReviewFilter
+     */
+    'toTimestamp'?: string;
+    /**
+     * 
+     * @type {OrganizationEventType}
+     * @memberof OrganizationAnomalyResponseReviewFilter
+     */
+    'eventType'?: OrganizationEventType;
+    /**
+     * 
+     * @type {OrganizationEventTargetType}
+     * @memberof OrganizationAnomalyResponseReviewFilter
+     */
+    'targetType'?: OrganizationEventTargetType;
+    /**
+     * Id of the resource the activity is about. Set with `targetType`.
+     * @type {string}
+     * @memberof OrganizationAnomalyResponseReviewFilter
+     */
+    'targetId'?: string;
+    /**
+     * Who triggered the activity, as the events show it (user name or API token).
+     * @type {string}
+     * @memberof OrganizationAnomalyResponseReviewFilter
+     */
+    'triggeredBy'?: string;
+}
+
+
+/**
+ * One resource the anomaly names.
+ * @export
+ * @interface OrganizationAnomalyResponseTargetsInner
+ */
+export interface OrganizationAnomalyResponseTargetsInner {
+    /**
+     * 
+     * @type {OrganizationEventTargetType}
+     * @memberof OrganizationAnomalyResponseTargetsInner
+     */
+    'type': OrganizationEventTargetType;
+    /**
+     * Id of the resource. The `targetId` filter of `listOrganizationAnomalies` matches it.
+     * @type {string}
+     * @memberof OrganizationAnomalyResponseTargetsInner
+     */
+    'id': string;
+}
+
+
+/**
+ * The period the observed activity falls in.
+ * @export
+ * @interface OrganizationAnomalyResponseWindow
+ */
+export interface OrganizationAnomalyResponseWindow {
+    /**
+     * Start of the period.
+     * @type {string}
+     * @memberof OrganizationAnomalyResponseWindow
+     */
+    'start': string;
+    /**
+     * End of the period.
+     * @type {string}
+     * @memberof OrganizationAnomalyResponseWindow
+     */
+    'end': string;
+}
+/**
+ * How an anomaly should be read.  - `ATTENTION`: worth a look by someone who manages the organization\'s tokens. - `INFORMATION`: kept for the record; nothing is expected to be wrong. 
+ * @export
+ * @enum {string}
+ */
+
+export const OrganizationAnomalyTone = {
+    ATTENTION: 'ATTENTION',
+    INFORMATION: 'INFORMATION'
+} as const;
+
+export type OrganizationAnomalyTone = typeof OrganizationAnomalyTone[keyof typeof OrganizationAnomalyTone];
+
+
+/**
  * 
  * @export
  * @interface OrganizationApiToken
@@ -82546,6 +82834,264 @@ export class OrganizationAnnotationsGroupApi extends BaseAPI {
      */
     public listOrganizationAnnotationsGroup(organizationId: string, options?: RawAxiosRequestConfig) {
         return OrganizationAnnotationsGroupApiFp(this.configuration).listOrganizationAnnotationsGroup(organizationId, options).then((request) => request(this.axios, this.basePath));
+    }
+}
+
+
+
+/**
+ * OrganizationAnomalyApi - axios parameter creator
+ * @export
+ */
+export const OrganizationAnomalyApiAxiosParamCreator = function (configuration?: Configuration) {
+    return {
+        /**
+         * Get one anomaly of the organization. Requires the MANAGE_OTHER_ORGANIZATION_SETUP permission, as `listOrganizationAnomalies` does. Returns 404 when the organization has no anomaly with this id, or when the anomaly is not published for the organization. 
+         * @summary Get an organization anomaly
+         * @param {string} organizationId Organization ID
+         * @param {string} anomalyId Id of the anomaly.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        getOrganizationAnomaly: async (organizationId: string, anomalyId: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'organizationId' is not null or undefined
+            assertParamExists('getOrganizationAnomaly', 'organizationId', organizationId)
+            // verify required parameter 'anomalyId' is not null or undefined
+            assertParamExists('getOrganizationAnomaly', 'anomalyId', anomalyId)
+            const localVarPath = `/organization/{organizationId}/anomaly/{anomalyId}`
+                .replace(`{${"organizationId"}}`, encodeURIComponent(String(organizationId)))
+                .replace(`{${"anomalyId"}}`, encodeURIComponent(String(anomalyId)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication ApiKeyAuth required
+            await setApiKeyToObject(localVarHeaderParameter, "Authorization", configuration)
+
+            // authentication bearerAuth required
+            // http bearer authentication required
+            await setBearerAuthToObject(localVarHeaderParameter, configuration)
+
+
+    
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * List the anomalies of the organization, newest first. An anomaly is a pattern in the organization\'s audit activity that Qovery recorded, with a sentence that says what was observed and the `getOrganizationEvents` query that shows the activity behind it. Requires the MANAGE_OTHER_ORGANIZATION_SETUP permission, which also manages API tokens (organization owner, admin, DevOps, or a custom role that has it). Any other caller gets 403. An anomaly is listed only once it is published for the organization; until then it is not in the list. 
+         * @summary List organization anomalies
+         * @param {string} organizationId Organization ID
+         * @param {OrganizationAnomalyKind} [kind] Only list the anomalies of this kind. An unknown kind returns 400.
+         * @param {string} [targetId] Only list the anomalies that name this resource in their &#x60;targets&#x60;.
+         * @param {string} [credentialId] Only list the anomalies about this API or policy token, the &#x60;credential.id&#x60; of the anomaly.
+         * @param {string} [fromTimestamp] Only list the anomalies whose &#x60;created_at&#x60; is at or after this time.
+         * @param {string} [toTimestamp] Only list the anomalies whose &#x60;created_at&#x60; is before this time.
+         * @param {number} [page] The page to return, starting at 1. A page after the last one has no results.
+         * @param {number} [pageSize] The number of anomalies per page.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        listOrganizationAnomalies: async (organizationId: string, kind?: OrganizationAnomalyKind, targetId?: string, credentialId?: string, fromTimestamp?: string, toTimestamp?: string, page?: number, pageSize?: number, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'organizationId' is not null or undefined
+            assertParamExists('listOrganizationAnomalies', 'organizationId', organizationId)
+            const localVarPath = `/organization/{organizationId}/anomaly`
+                .replace(`{${"organizationId"}}`, encodeURIComponent(String(organizationId)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication ApiKeyAuth required
+            await setApiKeyToObject(localVarHeaderParameter, "Authorization", configuration)
+
+            // authentication bearerAuth required
+            // http bearer authentication required
+            await setBearerAuthToObject(localVarHeaderParameter, configuration)
+
+            if (kind !== undefined) {
+                localVarQueryParameter['kind'] = kind;
+            }
+
+            if (targetId !== undefined) {
+                localVarQueryParameter['targetId'] = targetId;
+            }
+
+            if (credentialId !== undefined) {
+                localVarQueryParameter['credentialId'] = credentialId;
+            }
+
+            if (fromTimestamp !== undefined) {
+                localVarQueryParameter['fromTimestamp'] = (fromTimestamp as any instanceof Date) ?
+                    (fromTimestamp as any).toISOString() :
+                    fromTimestamp;
+            }
+
+            if (toTimestamp !== undefined) {
+                localVarQueryParameter['toTimestamp'] = (toTimestamp as any instanceof Date) ?
+                    (toTimestamp as any).toISOString() :
+                    toTimestamp;
+            }
+
+            if (page !== undefined) {
+                localVarQueryParameter['page'] = page;
+            }
+
+            if (pageSize !== undefined) {
+                localVarQueryParameter['pageSize'] = pageSize;
+            }
+
+
+    
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+    }
+};
+
+/**
+ * OrganizationAnomalyApi - functional programming interface
+ * @export
+ */
+export const OrganizationAnomalyApiFp = function(configuration?: Configuration) {
+    const localVarAxiosParamCreator = OrganizationAnomalyApiAxiosParamCreator(configuration)
+    return {
+        /**
+         * Get one anomaly of the organization. Requires the MANAGE_OTHER_ORGANIZATION_SETUP permission, as `listOrganizationAnomalies` does. Returns 404 when the organization has no anomaly with this id, or when the anomaly is not published for the organization. 
+         * @summary Get an organization anomaly
+         * @param {string} organizationId Organization ID
+         * @param {string} anomalyId Id of the anomaly.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async getOrganizationAnomaly(organizationId: string, anomalyId: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<OrganizationAnomalyResponse>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.getOrganizationAnomaly(organizationId, anomalyId, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['OrganizationAnomalyApi.getOrganizationAnomaly']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * List the anomalies of the organization, newest first. An anomaly is a pattern in the organization\'s audit activity that Qovery recorded, with a sentence that says what was observed and the `getOrganizationEvents` query that shows the activity behind it. Requires the MANAGE_OTHER_ORGANIZATION_SETUP permission, which also manages API tokens (organization owner, admin, DevOps, or a custom role that has it). Any other caller gets 403. An anomaly is listed only once it is published for the organization; until then it is not in the list. 
+         * @summary List organization anomalies
+         * @param {string} organizationId Organization ID
+         * @param {OrganizationAnomalyKind} [kind] Only list the anomalies of this kind. An unknown kind returns 400.
+         * @param {string} [targetId] Only list the anomalies that name this resource in their &#x60;targets&#x60;.
+         * @param {string} [credentialId] Only list the anomalies about this API or policy token, the &#x60;credential.id&#x60; of the anomaly.
+         * @param {string} [fromTimestamp] Only list the anomalies whose &#x60;created_at&#x60; is at or after this time.
+         * @param {string} [toTimestamp] Only list the anomalies whose &#x60;created_at&#x60; is before this time.
+         * @param {number} [page] The page to return, starting at 1. A page after the last one has no results.
+         * @param {number} [pageSize] The number of anomalies per page.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async listOrganizationAnomalies(organizationId: string, kind?: OrganizationAnomalyKind, targetId?: string, credentialId?: string, fromTimestamp?: string, toTimestamp?: string, page?: number, pageSize?: number, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<OrganizationAnomalyPaginatedResponseList>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.listOrganizationAnomalies(organizationId, kind, targetId, credentialId, fromTimestamp, toTimestamp, page, pageSize, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['OrganizationAnomalyApi.listOrganizationAnomalies']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+    }
+};
+
+/**
+ * OrganizationAnomalyApi - factory interface
+ * @export
+ */
+export const OrganizationAnomalyApiFactory = function (configuration?: Configuration, basePath?: string, axios?: AxiosInstance) {
+    const localVarFp = OrganizationAnomalyApiFp(configuration)
+    return {
+        /**
+         * Get one anomaly of the organization. Requires the MANAGE_OTHER_ORGANIZATION_SETUP permission, as `listOrganizationAnomalies` does. Returns 404 when the organization has no anomaly with this id, or when the anomaly is not published for the organization. 
+         * @summary Get an organization anomaly
+         * @param {string} organizationId Organization ID
+         * @param {string} anomalyId Id of the anomaly.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        getOrganizationAnomaly(organizationId: string, anomalyId: string, options?: RawAxiosRequestConfig): AxiosPromise<OrganizationAnomalyResponse> {
+            return localVarFp.getOrganizationAnomaly(organizationId, anomalyId, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * List the anomalies of the organization, newest first. An anomaly is a pattern in the organization\'s audit activity that Qovery recorded, with a sentence that says what was observed and the `getOrganizationEvents` query that shows the activity behind it. Requires the MANAGE_OTHER_ORGANIZATION_SETUP permission, which also manages API tokens (organization owner, admin, DevOps, or a custom role that has it). Any other caller gets 403. An anomaly is listed only once it is published for the organization; until then it is not in the list. 
+         * @summary List organization anomalies
+         * @param {string} organizationId Organization ID
+         * @param {OrganizationAnomalyKind} [kind] Only list the anomalies of this kind. An unknown kind returns 400.
+         * @param {string} [targetId] Only list the anomalies that name this resource in their &#x60;targets&#x60;.
+         * @param {string} [credentialId] Only list the anomalies about this API or policy token, the &#x60;credential.id&#x60; of the anomaly.
+         * @param {string} [fromTimestamp] Only list the anomalies whose &#x60;created_at&#x60; is at or after this time.
+         * @param {string} [toTimestamp] Only list the anomalies whose &#x60;created_at&#x60; is before this time.
+         * @param {number} [page] The page to return, starting at 1. A page after the last one has no results.
+         * @param {number} [pageSize] The number of anomalies per page.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        listOrganizationAnomalies(organizationId: string, kind?: OrganizationAnomalyKind, targetId?: string, credentialId?: string, fromTimestamp?: string, toTimestamp?: string, page?: number, pageSize?: number, options?: RawAxiosRequestConfig): AxiosPromise<OrganizationAnomalyPaginatedResponseList> {
+            return localVarFp.listOrganizationAnomalies(organizationId, kind, targetId, credentialId, fromTimestamp, toTimestamp, page, pageSize, options).then((request) => request(axios, basePath));
+        },
+    };
+};
+
+/**
+ * OrganizationAnomalyApi - object-oriented interface
+ * @export
+ * @class OrganizationAnomalyApi
+ * @extends {BaseAPI}
+ */
+export class OrganizationAnomalyApi extends BaseAPI {
+    /**
+     * Get one anomaly of the organization. Requires the MANAGE_OTHER_ORGANIZATION_SETUP permission, as `listOrganizationAnomalies` does. Returns 404 when the organization has no anomaly with this id, or when the anomaly is not published for the organization. 
+     * @summary Get an organization anomaly
+     * @param {string} organizationId Organization ID
+     * @param {string} anomalyId Id of the anomaly.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof OrganizationAnomalyApi
+     */
+    public getOrganizationAnomaly(organizationId: string, anomalyId: string, options?: RawAxiosRequestConfig) {
+        return OrganizationAnomalyApiFp(this.configuration).getOrganizationAnomaly(organizationId, anomalyId, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * List the anomalies of the organization, newest first. An anomaly is a pattern in the organization\'s audit activity that Qovery recorded, with a sentence that says what was observed and the `getOrganizationEvents` query that shows the activity behind it. Requires the MANAGE_OTHER_ORGANIZATION_SETUP permission, which also manages API tokens (organization owner, admin, DevOps, or a custom role that has it). Any other caller gets 403. An anomaly is listed only once it is published for the organization; until then it is not in the list. 
+     * @summary List organization anomalies
+     * @param {string} organizationId Organization ID
+     * @param {OrganizationAnomalyKind} [kind] Only list the anomalies of this kind. An unknown kind returns 400.
+     * @param {string} [targetId] Only list the anomalies that name this resource in their &#x60;targets&#x60;.
+     * @param {string} [credentialId] Only list the anomalies about this API or policy token, the &#x60;credential.id&#x60; of the anomaly.
+     * @param {string} [fromTimestamp] Only list the anomalies whose &#x60;created_at&#x60; is at or after this time.
+     * @param {string} [toTimestamp] Only list the anomalies whose &#x60;created_at&#x60; is before this time.
+     * @param {number} [page] The page to return, starting at 1. A page after the last one has no results.
+     * @param {number} [pageSize] The number of anomalies per page.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof OrganizationAnomalyApi
+     */
+    public listOrganizationAnomalies(organizationId: string, kind?: OrganizationAnomalyKind, targetId?: string, credentialId?: string, fromTimestamp?: string, toTimestamp?: string, page?: number, pageSize?: number, options?: RawAxiosRequestConfig) {
+        return OrganizationAnomalyApiFp(this.configuration).listOrganizationAnomalies(organizationId, kind, targetId, credentialId, fromTimestamp, toTimestamp, page, pageSize, options).then((request) => request(this.axios, this.basePath));
     }
 }
 
