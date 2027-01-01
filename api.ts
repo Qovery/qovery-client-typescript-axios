@@ -24,7 +24,7 @@ import type { RequestArgs } from './base';
 import { BASE_PATH, COLLECTION_FORMATS, BaseAPI, RequiredError, operationServerMap } from './base';
 
 /**
- * Where a variable is attached.  `BUILD`: the variables of a Build, with the Build\'s id as `variable_parent_id`. They are build arguments only: they go to the Build\'s image build, are never inherited by another service, and are never listed with another scope. A Build\'s build arguments are its own variables plus its project\'s and its organization\'s, never an environment\'s, and `GET /variable` with scope `BUILD` lists exactly those.  A Build variable is a plain value or a secret: a file (`mount_path`) or an external secret (`secret_manager_access_id`) returns 400. Creating, editing or deleting one requires DEPLOYER role on every environment type of the project.  A build argument that a `RUN` instruction uses stays in the image history: anyone who can pull the image can read it, a secret value included. Read a secret with `RUN --mount=type=secret,id=<NAME>` instead, where `<NAME>` is the variable\'s key: the image does not keep it. 
+ * Where a variable is attached.  `BUILD`: the variables of a Build, with the Build\'s id as `variable_parent_id`. They are build arguments only: they go to the Build\'s image build, are never inherited by another service, and are never listed with another scope. A Build\'s build arguments are its own variables plus its project\'s and its organization\'s, never an environment\'s, and `GET /variable` with scope `BUILD` lists exactly those.  A Build variable is a plain value or a secret: a file (`mount_path`) or an external secret (`secret_manager_access_id`) returns 400. Creating, editing or deleting one requires DEPLOYER role on every environment type of the project.  A build argument that a `RUN` instruction uses stays in the image history: anyone who can pull the image can read it, a secret value included. Read a secret with `RUN --mount=type=secret,id=<NAME>` instead, where `<NAME>` is the variable\'s key: the image does not keep it.  `ORGANIZATION`: a variable of the organization. Its projects, environments, services and Builds inherit it, and their variable listings return it with this scope. `GET /variable`, `POST /variable` and the alias and override routes answer 403 for this scope. 
  * @export
  * @enum {string}
  */
@@ -39,7 +39,8 @@ export const APIVariableScopeEnum = {
     HELM: 'HELM',
     TERRAFORM: 'TERRAFORM',
     AGENTIC_WORKFLOW: 'AGENTIC_WORKFLOW',
-    BUILD: 'BUILD'
+    BUILD: 'BUILD',
+    ORGANIZATION: 'ORGANIZATION'
 } as const;
 
 export type APIVariableScopeEnum = typeof APIVariableScopeEnum[keyof typeof APIVariableScopeEnum];
@@ -30155,6 +30156,262 @@ export type OrganizationEventOrigin = typeof OrganizationEventOrigin[keyof typeo
 
 
 /**
+ * The `change` of an event of type `READ`, JSON-encoded in that field. The row records the first read of the data in its window, never how many reads followed.
+ * @export
+ * @interface OrganizationEventReadChange
+ */
+export interface OrganizationEventReadChange {
+    /**
+     * 
+     * @type {OrganizationEventReadKind}
+     * @memberof OrganizationEventReadChange
+     */
+    'kind': OrganizationEventReadKind;
+    /**
+     * 
+     * @type {OrganizationEventReadCredential}
+     * @memberof OrganizationEventReadChange
+     */
+    'credential': OrganizationEventReadCredential;
+    /**
+     * When the credential first read this data in the window. Later reads of the same data in the window are not recorded.
+     * @type {string}
+     * @memberof OrganizationEventReadChange
+     */
+    'first_read_at': string;
+    /**
+     * Start of the window, on a clock boundary.
+     * @type {string}
+     * @memberof OrganizationEventReadChange
+     */
+    'window_start': string;
+    /**
+     * Length of the window, in seconds. 900 (15 minutes) by default.
+     * @type {number}
+     * @memberof OrganizationEventReadChange
+     */
+    'window_seconds': number;
+    /**
+     * The variables the read returned. Present when `kind` is `VARIABLES`.
+     * @type {Array<OrganizationEventReadVariable>}
+     * @memberof OrganizationEventReadChange
+     */
+    'variables'?: Array<OrganizationEventReadVariable>;
+    /**
+     * The credentials or tokens the read returned. Present when `kind` is `CREDENTIALS` or `TOKENS`.
+     * @type {Array<OrganizationEventReadItem>}
+     * @memberof OrganizationEventReadChange
+     */
+    'items'?: Array<OrganizationEventReadItem>;
+    /**
+     * The number of entries the read returned, including those left out of a truncated list. Present with `variables` or `items`.
+     * @type {number}
+     * @memberof OrganizationEventReadChange
+     */
+    'count'?: number;
+    /**
+     * True when `variables` or `items` holds only the first 1,000 entries; `count` gives the full number. Present with `variables` or `items`.
+     * @type {boolean}
+     * @memberof OrganizationEventReadChange
+     */
+    'truncated'?: boolean;
+    /**
+     * 
+     * @type {OrganizationEventReadSummary}
+     * @memberof OrganizationEventReadChange
+     */
+    'summary'?: OrganizationEventReadSummary;
+}
+
+
+/**
+ * Who read, from the identity Qovery authenticated, never from a header. Never a token value or a client IP.
+ * @export
+ * @interface OrganizationEventReadCredential
+ */
+export interface OrganizationEventReadCredential {
+    /**
+     * 
+     * @type {OrganizationEventReadCredentialKind}
+     * @memberof OrganizationEventReadCredential
+     */
+    'kind'?: OrganizationEventReadCredentialKind;
+    /**
+     * The token\'s id for a token, the person\'s sign-in subject for a person. Null when Qovery holds no id for the credential.
+     * @type {string}
+     * @memberof OrganizationEventReadCredential
+     */
+    'id'?: string | null;
+    /**
+     * The token\'s or the person\'s name when the row was written. A later rename does not change it.
+     * @type {string}
+     * @memberof OrganizationEventReadCredential
+     */
+    'name'?: string;
+}
+
+
+/**
+ * Kind of credential that read. - `API_TOKEN`: an organization API token. - `POLICY_API_TOKEN`: a policy API token. - `USER`: a person signed in to Qovery. - `QOVERY_STAFF`: a member of the Qovery staff. - `UNIDENTIFIED_TOKEN`: an authenticated token of none of the kinds above.
+ * @export
+ * @enum {string}
+ */
+
+export const OrganizationEventReadCredentialKind = {
+    API_TOKEN: 'API_TOKEN',
+    POLICY_API_TOKEN: 'POLICY_API_TOKEN',
+    USER: 'USER',
+    QOVERY_STAFF: 'QOVERY_STAFF',
+    UNIDENTIFIED_TOKEN: 'UNIDENTIFIED_TOKEN'
+} as const;
+
+export type OrganizationEventReadCredentialKind = typeof OrganizationEventReadCredentialKind[keyof typeof OrganizationEventReadCredentialKind];
+
+
+/**
+ * A credential or token the read returned. Never a credential\'s secret part, a registry\'s configuration or URL, a token\'s IP ranges or its creator.
+ * @export
+ * @interface OrganizationEventReadItem
+ */
+export interface OrganizationEventReadItem {
+    /**
+     * 
+     * @type {OrganizationEventReadItemKind}
+     * @memberof OrganizationEventReadItem
+     */
+    'kind'?: OrganizationEventReadItemKind;
+    /**
+     * The item\'s id. Null for an external secret, which Qovery holds no id for.
+     * @type {string}
+     * @memberof OrganizationEventReadItem
+     */
+    'id'?: string | null;
+    /**
+     * The item\'s name when the row was written.
+     * @type {string}
+     * @memberof OrganizationEventReadItem
+     */
+    'name'?: string;
+}
+
+
+/**
+ * Kind of credential or token the read returned.
+ * @export
+ * @enum {string}
+ */
+
+export const OrganizationEventReadItemKind = {
+    CLOUD_PROVIDER_CREDENTIALS: 'CLOUD_PROVIDER_CREDENTIALS',
+    GIT_TOKEN: 'GIT_TOKEN',
+    CONTAINER_REGISTRY: 'CONTAINER_REGISTRY',
+    HELM_REPOSITORY: 'HELM_REPOSITORY',
+    API_TOKEN: 'API_TOKEN',
+    POLICY_API_TOKEN: 'POLICY_API_TOKEN',
+    DATABASE_MASTER_CREDENTIALS: 'DATABASE_MASTER_CREDENTIALS',
+    BLUEPRINT_DATABASE_MASTER_CREDENTIALS: 'BLUEPRINT_DATABASE_MASTER_CREDENTIALS',
+    EXTERNAL_SECRET: 'EXTERNAL_SECRET'
+} as const;
+
+export type OrganizationEventReadItemKind = typeof OrganizationEventReadItemKind[keyof typeof OrganizationEventReadItemKind];
+
+
+/**
+ * What the read returned. - `VARIABLES`: variables, listed in `variables`. - `CREDENTIALS`: credentials, listed in `items`. - `TOKENS`: tokens, listed in `items`. - `WINDOW_SUMMARY`: the targets a credential read past its cap in the window, in `summary`.
+ * @export
+ * @enum {string}
+ */
+
+export const OrganizationEventReadKind = {
+    VARIABLES: 'VARIABLES',
+    CREDENTIALS: 'CREDENTIALS',
+    TOKENS: 'TOKENS',
+    WINDOW_SUMMARY: 'WINDOW_SUMMARY'
+} as const;
+
+export type OrganizationEventReadKind = typeof OrganizationEventReadKind[keyof typeof OrganizationEventReadKind];
+
+
+/**
+ * The targets a credential read past its cap in the window, by type. Present when `kind` is `WINDOW_SUMMARY`. Written once the window closed, so `total` is final.
+ * @export
+ * @interface OrganizationEventReadSummary
+ */
+export interface OrganizationEventReadSummary {
+    /**
+     * 
+     * @type {Array<OrganizationEventReadSummaryTargetsInner>}
+     * @memberof OrganizationEventReadSummary
+     */
+    'targets'?: Array<OrganizationEventReadSummaryTargetsInner>;
+}
+/**
+ * 
+ * @export
+ * @interface OrganizationEventReadSummaryTargetsInner
+ */
+export interface OrganizationEventReadSummaryTargetsInner {
+    /**
+     * 
+     * @type {OrganizationEventTargetType}
+     * @memberof OrganizationEventReadSummaryTargetsInner
+     */
+    'target_type'?: OrganizationEventTargetType;
+    /**
+     * Ids of the targets of this type read past the cap.
+     * @type {Array<string>}
+     * @memberof OrganizationEventReadSummaryTargetsInner
+     */
+    'target_ids'?: Array<string>;
+    /**
+     * True when `target_ids` lists only part of the targets; `total` gives the full number.
+     * @type {boolean}
+     * @memberof OrganizationEventReadSummaryTargetsInner
+     */
+    'truncated'?: boolean;
+    /**
+     * The number of targets of this type read past the cap in the window.
+     * @type {number}
+     * @memberof OrganizationEventReadSummaryTargetsInner
+     */
+    'total'?: number;
+}
+
+
+/**
+ * A variable the read returned. Never the value.
+ * @export
+ * @interface OrganizationEventReadVariable
+ */
+export interface OrganizationEventReadVariable {
+    /**
+     * The variable\'s id. Null for a blueprint input, which has no id.
+     * @type {string}
+     * @memberof OrganizationEventReadVariable
+     */
+    'id'?: string | null;
+    /**
+     * The variable\'s key.
+     * @type {string}
+     * @memberof OrganizationEventReadVariable
+     */
+    'key'?: string;
+    /**
+     * True when the variable is a secret.
+     * @type {boolean}
+     * @memberof OrganizationEventReadVariable
+     */
+    'is_secret'?: boolean;
+    /**
+     * 
+     * @type {APIVariableScopeEnum}
+     * @memberof OrganizationEventReadVariable
+     */
+    'scope'?: APIVariableScopeEnum;
+}
+
+
+/**
  * 
  * @export
  * @interface OrganizationEventResponse
@@ -30203,7 +30460,7 @@ export interface OrganizationEventResponse {
      */
     'sub_target_type'?: OrganizationEventSubTargetType | null;
     /**
-     * 
+     * JSON-encoded. For `event_type` `READ`, an `OrganizationEventReadChange`.
      * @type {string}
      * @memberof OrganizationEventResponse
      */
@@ -30323,6 +30580,7 @@ export const OrganizationEventSubTargetType = {
     BLUEPRINT_MIGRATION: 'BLUEPRINT_MIGRATION',
     CLOUD_PROVIDER_CREDENTIALS: 'CLOUD_PROVIDER_CREDENTIALS',
     CLUSTER_CREDENTIALS: 'CLUSTER_CREDENTIALS',
+    CLUSTER_LOGS: 'CLUSTER_LOGS',
     CLUSTER_NODE_POOL: 'CLUSTER_NODE_POOL',
     CLUSTER_ROUTING_TABLE: 'CLUSTER_ROUTING_TABLE',
     CONFIG: 'CONFIG',
@@ -30330,9 +30588,12 @@ export const OrganizationEventSubTargetType = {
     CREDIT_CODE: 'CREDIT_CODE',
     CUSTOM_DOMAIN: 'CUSTOM_DOMAIN',
     CUSTOM_ROLE: 'CUSTOM_ROLE',
+    DATABASE_CREDENTIALS: 'DATABASE_CREDENTIALS',
+    DEPLOYMENT_LOGS: 'DEPLOYMENT_LOGS',
     DEPLOYMENT_RULE: 'DEPLOYMENT_RULE',
     DEPLOYMENT_STAGE: 'DEPLOYMENT_STAGE',
     DNS_PROVIDER: 'DNS_PROVIDER',
+    EXTERNAL_SECRETS: 'EXTERNAL_SECRETS',
     GITHUB_APP: 'GITHUB_APP',
     GIT_REPOSITORY: 'GIT_REPOSITORY',
     GIT_TOKEN: 'GIT_TOKEN',
@@ -30347,6 +30608,7 @@ export const OrganizationEventSubTargetType = {
     POLICY_API_TOKEN: 'POLICY_API_TOKEN',
     REMOTE_ACCESS: 'REMOTE_ACCESS',
     SECRET: 'SECRET',
+    SERVICE_LOGS: 'SERVICE_LOGS',
     SKILL_PRESET: 'SKILL_PRESET',
     SSO: 'SSO',
     TERRAFORM: 'TERRAFORM',
@@ -30407,14 +30669,15 @@ export const OrganizationEventTargetType = {
     ORGANIZATION: 'ORGANIZATION',
     PROJECT: 'PROJECT',
     WEBHOOK: 'WEBHOOK',
-    TERRAFORM: 'TERRAFORM'
+    TERRAFORM: 'TERRAFORM',
+    BUILD: 'BUILD'
 } as const;
 
 export type OrganizationEventTargetType = typeof OrganizationEventTargetType[keyof typeof OrganizationEventTargetType];
 
 
 /**
- * Type of the organization event. - `IP_ALLOWLIST_REFUSED`: requests refused because their API or policy token was used from an address outside its `allowed_cidrs`. - `IP_ALLOWLIST_WOULD_REFUSE`: requests from outside the token\'s `allowed_cidrs` that Qovery let through, while it runs the check in report-only mode.  Both are recorded at most once an hour for the same token, client address and type, with the number of requests.  - `INVESTIGATION`: Qovery staff accessed the organization. Written at most once an hour per staff member, organization and endpoint for any staff request into an organization the staff member is not a member of, reads included, and once per staff kubeconfig download. The target is the organization (or the cluster for a kubeconfig download). Its `change` is a JSON object with `action` (`Viewed` or `Changed`), `resource` (what kind of data, in plain words), `method`, `route` (the route template, never a raw path), `hour` (start of the hour, UTC) and `via` (`staff session` or `staff-minted token`).
+ * Type of the organization event. - `IP_ALLOWLIST_REFUSED`: requests refused because their API or policy token was used from an address outside its `allowed_cidrs`. - `IP_ALLOWLIST_WOULD_REFUSE`: requests from outside the token\'s `allowed_cidrs` that Qovery let through, while it runs the check in report-only mode.  Both are recorded at most once an hour for the same token, client address and type, with the number of requests.  - `INVESTIGATION`: Qovery staff accessed the organization. Written at most once an hour per staff member, organization and endpoint for any staff request into an organization the staff member is not a member of, reads included, and once per staff kubeconfig download. The target is the organization (or the cluster for a kubeconfig download). Its `change` is a JSON object with `action` (`Viewed` or `Changed`), `resource` (what kind of data, in plain words), `method`, `route` (the route template, never a raw path), `hour` (start of the hour, UTC) and `via` (`staff session` or `staff-minted token`). - `EXPORT`: a download a person asked for (kubeconfig, Terraform export, billing export), one row per call. - `READ`: data returned by a list or a get. One row per credential, target, kind of data and set of returned keys in each window (15 minutes by default, on clock boundaries); repeated reads inside the window add no row. Past a credential\'s cap, the window\'s further reads are listed in one summary row written after the window closes. The row never holds a value. Returned only when asked (`includeAccessEvents`, or `eventType=READ`). - `SESSION_ENDED`: the end of a shell, port-forward or remote debug session, with its duration and bytes. Not written yet; same opt-in as `READ`.
  * @export
  * @enum {string}
  */
@@ -30485,7 +30748,9 @@ export const OrganizationEventType = {
     SKILL_VIEW: 'SKILL_VIEW',
     IP_ALLOWLIST_REFUSED: 'IP_ALLOWLIST_REFUSED',
     IP_ALLOWLIST_WOULD_REFUSE: 'IP_ALLOWLIST_WOULD_REFUSE',
-    INVESTIGATION: 'INVESTIGATION'
+    INVESTIGATION: 'INVESTIGATION',
+    READ: 'READ',
+    SESSION_ENDED: 'SESSION_ENDED'
 } as const;
 
 export type OrganizationEventType = typeof OrganizationEventType[keyof typeof OrganizationEventType];
@@ -85743,7 +86008,7 @@ export const OrganizationEventApiAxiosParamCreator = function (configuration?: C
             };
         },
         /**
-         * Get all events inside the organization
+         * Get all events inside the organization.  Events of type `READ` and `SESSION_ENDED` are returned only when `includeAccessEvents` is true, or when `eventType` names one of them. 
          * @summary Get all events inside the organization
          * @param {string} organizationId Organization ID
          * @param {number | null} [pageSize] The number of events to display in the current page
@@ -85759,10 +86024,11 @@ export const OrganizationEventApiAxiosParamCreator = function (configuration?: C
          * @param {OrganizationEventOrigin} [origin] 
          * @param {string} [serviceProjectId] The project chosen when filtering on a service type
          * @param {string} [serviceEnvironmentId] The environment chosen when filtering on a service type
+         * @param {boolean} [includeAccessEvents] When false or absent, rows of type &#x60;READ&#x60; and &#x60;SESSION_ENDED&#x60; are left out, unless &#x60;eventType&#x60; names one of them. When true, they are returned with the other rows. Read rows may have gaps while the audit store is unavailable. 
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        getOrganizationEvents: async (organizationId: string, pageSize?: number | null, fromTimestamp?: string | null, toTimestamp?: string | null, continueToken?: string, stepBackToken?: string, eventType?: OrganizationEventType, targetType?: OrganizationEventTargetType, targetId?: string | null, subTargetType?: OrganizationEventSubTargetType, triggeredBy?: string, origin?: OrganizationEventOrigin, serviceProjectId?: string, serviceEnvironmentId?: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+        getOrganizationEvents: async (organizationId: string, pageSize?: number | null, fromTimestamp?: string | null, toTimestamp?: string | null, continueToken?: string, stepBackToken?: string, eventType?: OrganizationEventType, targetType?: OrganizationEventTargetType, targetId?: string | null, subTargetType?: OrganizationEventSubTargetType, triggeredBy?: string, origin?: OrganizationEventOrigin, serviceProjectId?: string, serviceEnvironmentId?: string, includeAccessEvents?: boolean, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
             // verify required parameter 'organizationId' is not null or undefined
             assertParamExists('getOrganizationEvents', 'organizationId', organizationId)
             const localVarPath = `/organization/{organizationId}/events`
@@ -85837,6 +86103,10 @@ export const OrganizationEventApiAxiosParamCreator = function (configuration?: C
                 localVarQueryParameter['serviceEnvironmentId'] = serviceEnvironmentId;
             }
 
+            if (includeAccessEvents !== undefined) {
+                localVarQueryParameter['includeAccessEvents'] = includeAccessEvents;
+            }
+
 
     
             setSearchParams(localVarUrlObj, localVarQueryParameter);
@@ -85881,7 +86151,7 @@ export const OrganizationEventApiFp = function(configuration?: Configuration) {
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
-         * Get all events inside the organization
+         * Get all events inside the organization.  Events of type `READ` and `SESSION_ENDED` are returned only when `includeAccessEvents` is true, or when `eventType` names one of them. 
          * @summary Get all events inside the organization
          * @param {string} organizationId Organization ID
          * @param {number | null} [pageSize] The number of events to display in the current page
@@ -85897,11 +86167,12 @@ export const OrganizationEventApiFp = function(configuration?: Configuration) {
          * @param {OrganizationEventOrigin} [origin] 
          * @param {string} [serviceProjectId] The project chosen when filtering on a service type
          * @param {string} [serviceEnvironmentId] The environment chosen when filtering on a service type
+         * @param {boolean} [includeAccessEvents] When false or absent, rows of type &#x60;READ&#x60; and &#x60;SESSION_ENDED&#x60; are left out, unless &#x60;eventType&#x60; names one of them. When true, they are returned with the other rows. Read rows may have gaps while the audit store is unavailable. 
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        async getOrganizationEvents(organizationId: string, pageSize?: number | null, fromTimestamp?: string | null, toTimestamp?: string | null, continueToken?: string, stepBackToken?: string, eventType?: OrganizationEventType, targetType?: OrganizationEventTargetType, targetId?: string | null, subTargetType?: OrganizationEventSubTargetType, triggeredBy?: string, origin?: OrganizationEventOrigin, serviceProjectId?: string, serviceEnvironmentId?: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<OrganizationEventResponseList>> {
-            const localVarAxiosArgs = await localVarAxiosParamCreator.getOrganizationEvents(organizationId, pageSize, fromTimestamp, toTimestamp, continueToken, stepBackToken, eventType, targetType, targetId, subTargetType, triggeredBy, origin, serviceProjectId, serviceEnvironmentId, options);
+        async getOrganizationEvents(organizationId: string, pageSize?: number | null, fromTimestamp?: string | null, toTimestamp?: string | null, continueToken?: string, stepBackToken?: string, eventType?: OrganizationEventType, targetType?: OrganizationEventTargetType, targetId?: string | null, subTargetType?: OrganizationEventSubTargetType, triggeredBy?: string, origin?: OrganizationEventOrigin, serviceProjectId?: string, serviceEnvironmentId?: string, includeAccessEvents?: boolean, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<OrganizationEventResponseList>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.getOrganizationEvents(organizationId, pageSize, fromTimestamp, toTimestamp, continueToken, stepBackToken, eventType, targetType, targetId, subTargetType, triggeredBy, origin, serviceProjectId, serviceEnvironmentId, includeAccessEvents, options);
             const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
             const localVarOperationServerBasePath = operationServerMap['OrganizationEventApi.getOrganizationEvents']?.[localVarOperationServerIndex]?.url;
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
@@ -85936,7 +86207,7 @@ export const OrganizationEventApiFactory = function (configuration?: Configurati
             return localVarFp.getOrganizationEventTargets(organizationId, fromTimestamp, toTimestamp, eventType, targetType, triggeredBy, origin, projectId, environmentId, targetLevelToFetch, options).then((request) => request(axios, basePath));
         },
         /**
-         * Get all events inside the organization
+         * Get all events inside the organization.  Events of type `READ` and `SESSION_ENDED` are returned only when `includeAccessEvents` is true, or when `eventType` names one of them. 
          * @summary Get all events inside the organization
          * @param {string} organizationId Organization ID
          * @param {number | null} [pageSize] The number of events to display in the current page
@@ -85952,11 +86223,12 @@ export const OrganizationEventApiFactory = function (configuration?: Configurati
          * @param {OrganizationEventOrigin} [origin] 
          * @param {string} [serviceProjectId] The project chosen when filtering on a service type
          * @param {string} [serviceEnvironmentId] The environment chosen when filtering on a service type
+         * @param {boolean} [includeAccessEvents] When false or absent, rows of type &#x60;READ&#x60; and &#x60;SESSION_ENDED&#x60; are left out, unless &#x60;eventType&#x60; names one of them. When true, they are returned with the other rows. Read rows may have gaps while the audit store is unavailable. 
          * @param {*} [options] Override http request option.
          * @throws {RequiredError}
          */
-        getOrganizationEvents(organizationId: string, pageSize?: number | null, fromTimestamp?: string | null, toTimestamp?: string | null, continueToken?: string, stepBackToken?: string, eventType?: OrganizationEventType, targetType?: OrganizationEventTargetType, targetId?: string | null, subTargetType?: OrganizationEventSubTargetType, triggeredBy?: string, origin?: OrganizationEventOrigin, serviceProjectId?: string, serviceEnvironmentId?: string, options?: RawAxiosRequestConfig): AxiosPromise<OrganizationEventResponseList> {
-            return localVarFp.getOrganizationEvents(organizationId, pageSize, fromTimestamp, toTimestamp, continueToken, stepBackToken, eventType, targetType, targetId, subTargetType, triggeredBy, origin, serviceProjectId, serviceEnvironmentId, options).then((request) => request(axios, basePath));
+        getOrganizationEvents(organizationId: string, pageSize?: number | null, fromTimestamp?: string | null, toTimestamp?: string | null, continueToken?: string, stepBackToken?: string, eventType?: OrganizationEventType, targetType?: OrganizationEventTargetType, targetId?: string | null, subTargetType?: OrganizationEventSubTargetType, triggeredBy?: string, origin?: OrganizationEventOrigin, serviceProjectId?: string, serviceEnvironmentId?: string, includeAccessEvents?: boolean, options?: RawAxiosRequestConfig): AxiosPromise<OrganizationEventResponseList> {
+            return localVarFp.getOrganizationEvents(organizationId, pageSize, fromTimestamp, toTimestamp, continueToken, stepBackToken, eventType, targetType, targetId, subTargetType, triggeredBy, origin, serviceProjectId, serviceEnvironmentId, includeAccessEvents, options).then((request) => request(axios, basePath));
         },
     };
 };
@@ -85990,7 +86262,7 @@ export class OrganizationEventApi extends BaseAPI {
     }
 
     /**
-     * Get all events inside the organization
+     * Get all events inside the organization.  Events of type `READ` and `SESSION_ENDED` are returned only when `includeAccessEvents` is true, or when `eventType` names one of them. 
      * @summary Get all events inside the organization
      * @param {string} organizationId Organization ID
      * @param {number | null} [pageSize] The number of events to display in the current page
@@ -86006,12 +86278,13 @@ export class OrganizationEventApi extends BaseAPI {
      * @param {OrganizationEventOrigin} [origin] 
      * @param {string} [serviceProjectId] The project chosen when filtering on a service type
      * @param {string} [serviceEnvironmentId] The environment chosen when filtering on a service type
+     * @param {boolean} [includeAccessEvents] When false or absent, rows of type &#x60;READ&#x60; and &#x60;SESSION_ENDED&#x60; are left out, unless &#x60;eventType&#x60; names one of them. When true, they are returned with the other rows. Read rows may have gaps while the audit store is unavailable. 
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      * @memberof OrganizationEventApi
      */
-    public getOrganizationEvents(organizationId: string, pageSize?: number | null, fromTimestamp?: string | null, toTimestamp?: string | null, continueToken?: string, stepBackToken?: string, eventType?: OrganizationEventType, targetType?: OrganizationEventTargetType, targetId?: string | null, subTargetType?: OrganizationEventSubTargetType, triggeredBy?: string, origin?: OrganizationEventOrigin, serviceProjectId?: string, serviceEnvironmentId?: string, options?: RawAxiosRequestConfig) {
-        return OrganizationEventApiFp(this.configuration).getOrganizationEvents(organizationId, pageSize, fromTimestamp, toTimestamp, continueToken, stepBackToken, eventType, targetType, targetId, subTargetType, triggeredBy, origin, serviceProjectId, serviceEnvironmentId, options).then((request) => request(this.axios, this.basePath));
+    public getOrganizationEvents(organizationId: string, pageSize?: number | null, fromTimestamp?: string | null, toTimestamp?: string | null, continueToken?: string, stepBackToken?: string, eventType?: OrganizationEventType, targetType?: OrganizationEventTargetType, targetId?: string | null, subTargetType?: OrganizationEventSubTargetType, triggeredBy?: string, origin?: OrganizationEventOrigin, serviceProjectId?: string, serviceEnvironmentId?: string, includeAccessEvents?: boolean, options?: RawAxiosRequestConfig) {
+        return OrganizationEventApiFp(this.configuration).getOrganizationEvents(organizationId, pageSize, fromTimestamp, toTimestamp, continueToken, stepBackToken, eventType, targetType, targetId, subTargetType, triggeredBy, origin, serviceProjectId, serviceEnvironmentId, includeAccessEvents, options).then((request) => request(this.axios, this.basePath));
     }
 }
 
