@@ -65,6 +65,96 @@ export type APIVariableTypeEnum = typeof APIVariableTypeEnum[keyof typeof APIVar
 
 
 /**
+ * The kind of client that made the requests, as reported by the client: Qovery derives it from the request\'s user agent, which a client can set to anything, so treat it as a hint. The raw user agent is not stored. * `CHROME`, `FIREFOX`, `SAFARI`, `EDGE`: that web browser, as for the Console. * `OTHER_BROWSER`: another web browser. * `QOVERY_CLI`: the Qovery CLI. * `TERRAFORM_PROVIDER`: the Qovery Terraform provider. * `QOVERY_SKILL`: a coding agent running a Qovery skill (user agent `QoverySkill/<skill>`). * `QOVERY_LIVE`: Qovery\'s relay for the Console\'s live logs, shell and port-forward. Only requests from inside Qovery\'s infrastructure get it, and they have no IP address (`UNRESOLVED`). * `QOVERY_MCP`: Qovery\'s hosted MCP server, calling the API for an AI assistant. Only requests from inside Qovery\'s infrastructure get it, and they have no IP address (`UNRESOLVED`). * `CURL`: curl. * `SDK`: a program using a Qovery API client library or an HTTP library. * `OTHER`: any other client, or a request with no user agent.  New values can be added: show an unknown value as `OTHER`. 
+ * @export
+ * @enum {string}
+ */
+
+export const AccessHistoryClientFamily = {
+    CHROME: 'CHROME',
+    FIREFOX: 'FIREFOX',
+    SAFARI: 'SAFARI',
+    EDGE: 'EDGE',
+    OTHER_BROWSER: 'OTHER_BROWSER',
+    QOVERY_CLI: 'QOVERY_CLI',
+    TERRAFORM_PROVIDER: 'TERRAFORM_PROVIDER',
+    QOVERY_SKILL: 'QOVERY_SKILL',
+    QOVERY_LIVE: 'QOVERY_LIVE',
+    QOVERY_MCP: 'QOVERY_MCP',
+    CURL: 'CURL',
+    SDK: 'SDK',
+    OTHER: 'OTHER'
+} as const;
+
+export type AccessHistoryClientFamily = typeof AccessHistoryClientFamily[keyof typeof AccessHistoryClientFamily];
+
+
+/**
+ * The member or token that made the requests. It holds no email address and nothing of the token\'s value.
+ * @export
+ * @interface AccessHistoryCredential
+ */
+export interface AccessHistoryCredential {
+    /**
+     * 
+     * @type {AccessHistoryCredentialKind}
+     * @memberof AccessHistoryCredential
+     */
+    'kind': AccessHistoryCredentialKind;
+    /**
+     * The member\'s id, as \"List organization members\" returns it, or the token\'s id. Empty for Qovery staff, and for a token Qovery could not identify.
+     * @type {string}
+     * @memberof AccessHistoryCredential
+     */
+    'id': string;
+    /**
+     * The member\'s or the token\'s name when the requests were recorded, as the organization\'s audit log shows it. A later rename doesn\'t change it. Null for Qovery staff, or when no name was recorded.
+     * @type {string}
+     * @memberof AccessHistoryCredential
+     */
+    'name'?: string | null;
+    /**
+     * True when the token has been deleted since, false when it still exists. Null for members and Qovery staff, and for a token with an empty `id`.
+     * @type {boolean}
+     * @memberof AccessHistoryCredential
+     */
+    'deleted'?: boolean | null;
+}
+
+
+/**
+ * What reached the organization. * `MEMBER`: a person with their own Qovery account, whatever the client. * `API_TOKEN`: an organization API token. * `POLICY_TOKEN`: an organization policy API token. * `QOVERY_STAFF`: Qovery staff, such as Qovery support, shown with no name, IP address or client. Staff access is never shown as a member\'s, even with a token that names one.  New kinds can be added: show an unknown value as a generic credential. 
+ * @export
+ * @enum {string}
+ */
+
+export const AccessHistoryCredentialKind = {
+    MEMBER: 'MEMBER',
+    API_TOKEN: 'API_TOKEN',
+    POLICY_TOKEN: 'POLICY_TOKEN',
+    QOVERY_STAFF: 'QOVERY_STAFF'
+} as const;
+
+export type AccessHistoryCredentialKind = typeof AccessHistoryCredentialKind[keyof typeof AccessHistoryCredentialKind];
+
+
+/**
+ * Whether `ip_address` holds the client\'s IP address, and why not. * `RESOLVED`: `ip_address` is the address the requests came from, as Qovery\'s API saw it. * `UNRESOLVED`: Qovery could not see the client\'s address: a request Qovery relays from inside its own infrastructure (the Console\'s live logs, shell and port-forward, or the hosted MCP server), or one that reached the API by a path that doesn\'t carry the client\'s address. * `WITHHELD`: not stored. Qovery staff access. * `OVER_CAP`: an overflow row. In that hour, the member or token, or the whole organization, reached its limit of distinct IP addresses and clients, and the further requests are counted here without their address.  New values can be added: show an unknown value as an unknown address. 
+ * @export
+ * @enum {string}
+ */
+
+export const AccessHistoryIpStatus = {
+    RESOLVED: 'RESOLVED',
+    UNRESOLVED: 'UNRESOLVED',
+    WITHHELD: 'WITHHELD',
+    OVER_CAP: 'OVER_CAP'
+} as const;
+
+export type AccessHistoryIpStatus = typeof AccessHistoryIpStatus[keyof typeof AccessHistoryIpStatus];
+
+
+/**
  * 
  * @export
  * @interface AccountInfo
@@ -28263,6 +28353,273 @@ export interface Organization {
 }
 
 
+/**
+ * One page of the members and tokens of the organization\'s access history, with the period it covers.
+ * @export
+ * @interface OrganizationAccessHistoryCredentialResponseList
+ */
+export interface OrganizationAccessHistoryCredentialResponseList {
+    /**
+     * Start of the period used, after the default and the clamping to the retention. With a `continueToken`, the first page\'s `from`.
+     * @type {string}
+     * @memberof OrganizationAccessHistoryCredentialResponseList
+     */
+    'from': string;
+    /**
+     * End of the period used, after the default and the clamping to the retention. With a `continueToken`, the first page\'s `to`. Equal to `from` when clamping left the period empty.
+     * @type {string}
+     * @memberof OrganizationAccessHistoryCredentialResponseList
+     */
+    'to': string;
+    /**
+     * How many days of history are kept, 30. Older hours are deleted and never returned.
+     * @type {number}
+     * @memberof OrganizationAccessHistoryCredentialResponseList
+     */
+    'retention_days': number;
+    /**
+     * True when the period holds at least one overflow row: some requests past the hourly limits are counted without their IP address and client.
+     * @type {boolean}
+     * @memberof OrganizationAccessHistoryCredentialResponseList
+     */
+    'limit_reached': boolean;
+    /**
+     * Pass it as `continueToken` for the next page, with older results. Null on the last page.
+     * @type {string}
+     * @memberof OrganizationAccessHistoryCredentialResponseList
+     */
+    'next_page_token'?: string | null;
+    /**
+     * Pass it as `continueToken` for the previous page, with more recent results. Null on the first page.
+     * @type {string}
+     * @memberof OrganizationAccessHistoryCredentialResponseList
+     */
+    'previous_page_token'?: string | null;
+    /**
+     * 
+     * @type {Array<AccessHistoryCredential>}
+     * @memberof OrganizationAccessHistoryCredentialResponseList
+     */
+    'results': Array<AccessHistoryCredential>;
+}
+/**
+ * The requests of one member or token, from one IP address and one client family, in one clock hour (UTC). An overflow row (`overflow` true) counts the requests past the hour\'s limit of distinct IP addresses and clients: for one member or token, or, with `credential` null, for the whole organization.
+ * @export
+ * @interface OrganizationAccessHistoryEntry
+ */
+export interface OrganizationAccessHistoryEntry {
+    /**
+     * Who made the requests. Null on the organization\'s overflow row.
+     * @type {AccessHistoryCredential}
+     * @memberof OrganizationAccessHistoryEntry
+     */
+    'credential'?: AccessHistoryCredential | null;
+    /**
+     * The IPv4 or IPv6 address the requests came from, in canonical form (IPv6 as in RFC 5952: lowercase, zeros compressed; an IPv4-mapped IPv6 address as its IPv4 address). Null unless `ip_status` is `RESOLVED`.
+     * @type {string}
+     * @memberof OrganizationAccessHistoryEntry
+     */
+    'ip_address'?: string | null;
+    /**
+     * 
+     * @type {AccessHistoryIpStatus}
+     * @memberof OrganizationAccessHistoryEntry
+     */
+    'ip_status': AccessHistoryIpStatus;
+    /**
+     * The client that made the requests. Null for Qovery staff and on overflow rows.
+     * @type {AccessHistoryClientFamily}
+     * @memberof OrganizationAccessHistoryEntry
+     */
+    'client_family'?: AccessHistoryClientFamily | null;
+    /**
+     * Start of the clock hour the row counts, in UTC, on the hour.
+     * @type {string}
+     * @memberof OrganizationAccessHistoryEntry
+     */
+    'hour_start': string;
+    /**
+     * Time of the first request the row counts, in UTC, within its hour.
+     * @type {string}
+     * @memberof OrganizationAccessHistoryEntry
+     */
+    'first_seen_at': string;
+    /**
+     * Time of the last request the row counts, in UTC, within its hour.
+     * @type {string}
+     * @memberof OrganizationAccessHistoryEntry
+     */
+    'last_seen_at': string;
+    /**
+     * How many requests the row counts. Approximate: a retried write can count some requests twice, and a server that stops abruptly loses up to its last 30 seconds. During an incident whole periods can be missing, so the history can count fewer requests than were made.
+     * @type {number}
+     * @memberof OrganizationAccessHistoryEntry
+     */
+    'request_count': number;
+    /**
+     * True on an overflow row, whose `ip_status` is `OVER_CAP`: it counts the requests past the hour\'s limit of distinct IP addresses and clients.
+     * @type {boolean}
+     * @memberof OrganizationAccessHistoryEntry
+     */
+    'overflow': boolean;
+}
+
+
+/**
+ * The requests from one IP address over the period. Requests with no known address are grouped by `ip_status`, one item each, with `ip_address` null.
+ * @export
+ * @interface OrganizationAccessHistoryIpAddress
+ */
+export interface OrganizationAccessHistoryIpAddress {
+    /**
+     * The IPv4 or IPv6 address, in canonical form (IPv6 as in RFC 5952: lowercase, zeros compressed; an IPv4-mapped IPv6 address as its IPv4 address). Null unless `ip_status` is `RESOLVED`.
+     * @type {string}
+     * @memberof OrganizationAccessHistoryIpAddress
+     */
+    'ip_address'?: string | null;
+    /**
+     * 
+     * @type {AccessHistoryIpStatus}
+     * @memberof OrganizationAccessHistoryIpAddress
+     */
+    'ip_status': AccessHistoryIpStatus;
+    /**
+     * How many requests the item counts over the period. Approximate, as the `request_count` of each hourly row.
+     * @type {number}
+     * @memberof OrganizationAccessHistoryIpAddress
+     */
+    'request_count': number;
+    /**
+     * Time of the first request the item counts, in UTC.
+     * @type {string}
+     * @memberof OrganizationAccessHistoryIpAddress
+     */
+    'first_seen_at': string;
+    /**
+     * Time of the last request the item counts, in UTC.
+     * @type {string}
+     * @memberof OrganizationAccessHistoryIpAddress
+     */
+    'last_seen_at': string;
+    /**
+     * How many distinct members and tokens made the item\'s requests, Qovery staff counting as one. 0 for an `OVER_CAP` item that holds only the organization\'s overflow rows, which have no credential.
+     * @type {number}
+     * @memberof OrganizationAccessHistoryIpAddress
+     */
+    'credential_count': number;
+    /**
+     * The members and tokens of the item seen most recently, at most 3, most recent first. `credential_count` says how many there are in all. Empty when `credential_count` is 0.
+     * @type {Array<AccessHistoryCredential>}
+     * @memberof OrganizationAccessHistoryIpAddress
+     */
+    'credentials': Array<AccessHistoryCredential>;
+    /**
+     * Every client family of the item\'s requests, each once. Empty when none is recorded, as for Qovery staff and overflow rows.
+     * @type {Array<AccessHistoryClientFamily>}
+     * @memberof OrganizationAccessHistoryIpAddress
+     */
+    'client_families': Array<AccessHistoryClientFamily>;
+}
+
+
+/**
+ * One page of the IP addresses of the organization\'s access history, with the period it covers.
+ * @export
+ * @interface OrganizationAccessHistoryIpAddressResponseList
+ */
+export interface OrganizationAccessHistoryIpAddressResponseList {
+    /**
+     * Start of the period used, after the default and the clamping to the retention. With a `continueToken`, the first page\'s `from`.
+     * @type {string}
+     * @memberof OrganizationAccessHistoryIpAddressResponseList
+     */
+    'from': string;
+    /**
+     * End of the period used, after the default and the clamping to the retention. With a `continueToken`, the first page\'s `to`. Equal to `from` when clamping left the period empty.
+     * @type {string}
+     * @memberof OrganizationAccessHistoryIpAddressResponseList
+     */
+    'to': string;
+    /**
+     * How many days of history are kept, 30. Older hours are deleted and never returned.
+     * @type {number}
+     * @memberof OrganizationAccessHistoryIpAddressResponseList
+     */
+    'retention_days': number;
+    /**
+     * True when the period holds at least one overflow row: some requests past the hourly limits are counted without their IP address and client. Filters other than the period don\'t change it.
+     * @type {boolean}
+     * @memberof OrganizationAccessHistoryIpAddressResponseList
+     */
+    'limit_reached': boolean;
+    /**
+     * Pass it as `continueToken` for the next page, with older results. Null on the last page.
+     * @type {string}
+     * @memberof OrganizationAccessHistoryIpAddressResponseList
+     */
+    'next_page_token'?: string | null;
+    /**
+     * Pass it as `continueToken` for the previous page, with more recent results. Null on the first page.
+     * @type {string}
+     * @memberof OrganizationAccessHistoryIpAddressResponseList
+     */
+    'previous_page_token'?: string | null;
+    /**
+     * 
+     * @type {Array<OrganizationAccessHistoryIpAddress>}
+     * @memberof OrganizationAccessHistoryIpAddressResponseList
+     */
+    'results': Array<OrganizationAccessHistoryIpAddress>;
+}
+/**
+ * One page of the organization\'s access history, with the period it covers.
+ * @export
+ * @interface OrganizationAccessHistoryResponseList
+ */
+export interface OrganizationAccessHistoryResponseList {
+    /**
+     * Start of the period used, after the default and the clamping to the retention. With a `continueToken`, the first page\'s `from`.
+     * @type {string}
+     * @memberof OrganizationAccessHistoryResponseList
+     */
+    'from': string;
+    /**
+     * End of the period used, after the default and the clamping to the retention. With a `continueToken`, the first page\'s `to`. Equal to `from` when clamping left the period empty.
+     * @type {string}
+     * @memberof OrganizationAccessHistoryResponseList
+     */
+    'to': string;
+    /**
+     * How many days of history are kept, 30. Older hours are deleted and never returned.
+     * @type {number}
+     * @memberof OrganizationAccessHistoryResponseList
+     */
+    'retention_days': number;
+    /**
+     * True when the period holds at least one overflow row: some requests past the hourly limits are counted without their IP address and client. Filters other than the period don\'t change it.
+     * @type {boolean}
+     * @memberof OrganizationAccessHistoryResponseList
+     */
+    'limit_reached': boolean;
+    /**
+     * Pass it as `continueToken` for the next page, with older results. Null on the last page.
+     * @type {string}
+     * @memberof OrganizationAccessHistoryResponseList
+     */
+    'next_page_token'?: string | null;
+    /**
+     * Pass it as `continueToken` for the previous page, with more recent results. Null on the first page.
+     * @type {string}
+     * @memberof OrganizationAccessHistoryResponseList
+     */
+    'previous_page_token'?: string | null;
+    /**
+     * 
+     * @type {Array<OrganizationAccessHistoryEntry>}
+     * @memberof OrganizationAccessHistoryResponseList
+     */
+    'results': Array<OrganizationAccessHistoryEntry>;
+}
 /**
  * 
  * @export
@@ -81462,6 +81819,461 @@ export class OrganizationApi extends BaseAPI {
      */
     public trackSkillCall(organizationId: string, skillTrackingRequest: SkillTrackingRequest, userAgent?: string, options?: RawAxiosRequestConfig) {
         return OrganizationApiFp(this.configuration).trackSkillCall(organizationId, skillTrackingRequest, userAgent, options).then((request) => request(this.axios, this.basePath));
+    }
+}
+
+
+
+/**
+ * OrganizationAccessHistoryApi - axios parameter creator
+ * @export
+ */
+export const OrganizationAccessHistoryApiAxiosParamCreator = function (configuration?: Configuration) {
+    return {
+        /**
+         * Who reached the organization, from which IP address and with which client, hour by hour, over the last 30 days. Each result counts the requests of one member or token, from one IP address and one client family, in one clock hour (UTC).  * Only requests the API authorized on this organization are counted. Refused requests are   not: one refused for its IP address shows in the organization\'s events as   `IP_ALLOWLIST_REFUSED`. Calls of Qovery\'s own services, such as its deployment engine and   cluster agents, are not counted either. * The history is best-effort and `request_count` is approximate: a retried write can count   some requests twice, and a server that stops abruptly loses up to its last 30 seconds.   During an incident, such as the audit database being unavailable or a server overloaded,   whole periods can be missing: an hour with no row doesn\'t prove that nothing reached the   organization. * Requests Qovery relays from inside its own infrastructure have no IP address: the Console\'s   live logs, shell and port-forward (`QOVERY_LIVE`) and the hosted MCP server (`QOVERY_MCP`)   read `ip_status` `UNRESOLVED`. * Qovery staff access shows as `QOVERY_STAFF`, with no name, IP address or client. * Past a limit of distinct IP addresses and clients in an hour, for one member or token or   for the whole organization, the further requests are counted in an overflow row   (`overflow` true), and `limit_reached` is true. * The history keeps 30 days (`retention_days`). Older hours are deleted.  A row is in the period when its hour overlaps it: the hour starts before `to` and ends after `from`. Every filter is optional and they combine. Results are sorted by hour, most recent first; within an hour the order is stable from page to page, but it is not the order of `last_seen_at`. Requires the permission to manage the organization\'s members and roles (organization owner or admin), as listing its members does; anyone else gets 403. 
+         * @summary List the organization\'s access history
+         * @param {string} organizationId Organization ID
+         * @param {string} [from] Start of the period, inclusive. Defaults to 30 days before &#x60;to&#x60;. Clamped, as &#x60;to&#x60; is, to the retention, from 30 days before now to now, and not refused: the response\&#39;s &#x60;from&#x60; is the value used.
+         * @param {string} [to] End of the period, exclusive. Defaults to now. The period is worked out in this order: the defaults first, then &#x60;from&#x60; and &#x60;to&#x60; are each clamped to the retention, from 30 days before now to now. A period that clamping leaves empty, such as one that ends before the retention starts, returns an empty list with 200, not a 400. The only 400 is for &#x60;to&#x60; not after &#x60;from&#x60; as sent, when both are sent. The response\&#39;s &#x60;to&#x60; is the value used.
+         * @param {AccessHistoryCredentialKind} [credentialKind] Only list the requests of this kind of credential. Alone, it lists every member, or every token of that kind. The organization\&#39;s overflow rows have no credential, so this filter leaves them out.
+         * @param {string} [credentialId] Only list the requests of this member or token, by the &#x60;id&#x60; of its &#x60;credential&#x60;. Requires &#x60;credentialKind&#x60;, otherwise the request is refused with 400. An empty value selects the empty &#x60;id&#x60;: with &#x60;API_TOKEN&#x60; or &#x60;POLICY_TOKEN&#x60;, the tokens of that kind Qovery could not identify.
+         * @param {string} [ipAddress] Only list the requests from this IPv4 or IPv6 address. Qovery stores and returns addresses in canonical form (IPv6 as in RFC 5952: lowercase, zeros compressed) and normalizes this filter the same way, so any valid writing of an address matches. An IPv4-mapped IPv6 address is stored, returned and matched as its IPv4 address. A value that is not an IP address is refused with 400. Rows with no IP address never match.
+         * @param {AccessHistoryIpStatus} [ipStatus] Only list the rows with this &#x60;ip_status&#x60;. &#x60;UNRESOLVED&#x60; lists the requests whose IP address Qovery could not see.
+         * @param {AccessHistoryClientFamily} [clientFamily] Only list the requests from this client family.
+         * @param {number} [pageSize] The number of results per page.
+         * @param {string} [continueToken] Opaque token for another page: the &#x60;next_page_token&#x60; or &#x60;previous_page_token&#x60; of a page. Send the same filters with it. It keeps the first page\&#39;s period, whatever &#x60;from&#x60; and &#x60;to&#x60; say. It pins the results to the first page\&#39;s snapshot: rows first written after the first page was read stay off the later pages, so no row moves from one page to another. The counts of the rows already there can still grow.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        listOrganizationAccessHistory: async (organizationId: string, from?: string, to?: string, credentialKind?: AccessHistoryCredentialKind, credentialId?: string, ipAddress?: string, ipStatus?: AccessHistoryIpStatus, clientFamily?: AccessHistoryClientFamily, pageSize?: number, continueToken?: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'organizationId' is not null or undefined
+            assertParamExists('listOrganizationAccessHistory', 'organizationId', organizationId)
+            const localVarPath = `/organization/{organizationId}/accessHistory`
+                .replace(`{${"organizationId"}}`, encodeURIComponent(String(organizationId)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication ApiKeyAuth required
+            await setApiKeyToObject(localVarHeaderParameter, "Authorization", configuration)
+
+            // authentication bearerAuth required
+            // http bearer authentication required
+            await setBearerAuthToObject(localVarHeaderParameter, configuration)
+
+            if (from !== undefined) {
+                localVarQueryParameter['from'] = (from as any instanceof Date) ?
+                    (from as any).toISOString() :
+                    from;
+            }
+
+            if (to !== undefined) {
+                localVarQueryParameter['to'] = (to as any instanceof Date) ?
+                    (to as any).toISOString() :
+                    to;
+            }
+
+            if (credentialKind !== undefined) {
+                localVarQueryParameter['credentialKind'] = credentialKind;
+            }
+
+            if (credentialId !== undefined) {
+                localVarQueryParameter['credentialId'] = credentialId;
+            }
+
+            if (ipAddress !== undefined) {
+                localVarQueryParameter['ipAddress'] = ipAddress;
+            }
+
+            if (ipStatus !== undefined) {
+                localVarQueryParameter['ipStatus'] = ipStatus;
+            }
+
+            if (clientFamily !== undefined) {
+                localVarQueryParameter['clientFamily'] = clientFamily;
+            }
+
+            if (pageSize !== undefined) {
+                localVarQueryParameter['pageSize'] = pageSize;
+            }
+
+            if (continueToken !== undefined) {
+                localVarQueryParameter['continueToken'] = continueToken;
+            }
+
+
+    
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * The members and tokens that reached the organization in the period, each once, to choose the `credentialKind` and `credentialId` filters of the other access history operations. Members who left the organization and deleted tokens are included, with the name of their most recent row; `deleted` says which tokens no longer exist. Qovery staff show once, as `QOVERY_STAFF`. The organization\'s overflow rows have no credential and are left out.  Same period and retention as `listOrganizationAccessHistory`. Results are sorted by the latest hour each one was seen in, most recent first, then by kind and id. Requires the permission to manage the organization\'s members and roles (organization owner or admin), as listing its members does; anyone else gets 403. 
+         * @summary List the members and tokens of the organization\'s access history
+         * @param {string} organizationId Organization ID
+         * @param {string} [from] Start of the period, inclusive. Defaults to 30 days before &#x60;to&#x60;. Clamped, as &#x60;to&#x60; is, to the retention, from 30 days before now to now, and not refused: the response\&#39;s &#x60;from&#x60; is the value used.
+         * @param {string} [to] End of the period, exclusive. Defaults to now. The period is worked out in this order: the defaults first, then &#x60;from&#x60; and &#x60;to&#x60; are each clamped to the retention, from 30 days before now to now. A period that clamping leaves empty, such as one that ends before the retention starts, returns an empty list with 200, not a 400. The only 400 is for &#x60;to&#x60; not after &#x60;from&#x60; as sent, when both are sent. The response\&#39;s &#x60;to&#x60; is the value used.
+         * @param {number} [pageSize] The number of results per page.
+         * @param {string} [continueToken] Opaque token for another page: the &#x60;next_page_token&#x60; or &#x60;previous_page_token&#x60; of a page. It keeps the first page\&#39;s period, whatever &#x60;from&#x60; and &#x60;to&#x60; say. It pins the results to the first page\&#39;s snapshot: hourly rows first written after the first page was read don\&#39;t count on the later pages.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        listOrganizationAccessHistoryCredentials: async (organizationId: string, from?: string, to?: string, pageSize?: number, continueToken?: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'organizationId' is not null or undefined
+            assertParamExists('listOrganizationAccessHistoryCredentials', 'organizationId', organizationId)
+            const localVarPath = `/organization/{organizationId}/accessHistory/credentials`
+                .replace(`{${"organizationId"}}`, encodeURIComponent(String(organizationId)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication ApiKeyAuth required
+            await setApiKeyToObject(localVarHeaderParameter, "Authorization", configuration)
+
+            // authentication bearerAuth required
+            // http bearer authentication required
+            await setBearerAuthToObject(localVarHeaderParameter, configuration)
+
+            if (from !== undefined) {
+                localVarQueryParameter['from'] = (from as any instanceof Date) ?
+                    (from as any).toISOString() :
+                    from;
+            }
+
+            if (to !== undefined) {
+                localVarQueryParameter['to'] = (to as any instanceof Date) ?
+                    (to as any).toISOString() :
+                    to;
+            }
+
+            if (pageSize !== undefined) {
+                localVarQueryParameter['pageSize'] = pageSize;
+            }
+
+            if (continueToken !== undefined) {
+                localVarQueryParameter['continueToken'] = continueToken;
+            }
+
+
+    
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
+         * Every IP address that reached the organization in the period, one result per address: how many requests came from it, when, which members and tokens used it and with which clients. It groups the rows of `listOrganizationAccessHistory`, with the same filters, period, limits and retention: see that operation for what is counted. Filters apply before grouping: with `credentialId`, each address counts only that member\'s or token\'s requests.  Requests with no known IP address are grouped by `ip_status`, one result each, with `ip_address` null: `UNRESOLVED` (requests Qovery relays from inside its own infrastructure, such as the Console\'s live logs, shell and port-forward and the hosted MCP server), `WITHHELD` (Qovery staff) and `OVER_CAP` (overflow rows). `request_count` is approximate, and during an incident an address can be missing from the list even though it reached the organization.  Results are sorted by the latest hour each address was seen in, most recent first, then by `ip_status` and address. Requires the permission to manage the organization\'s members and roles (organization owner or admin), as listing its members does; anyone else gets 403. 
+         * @summary List the IP addresses of the organization\'s access history
+         * @param {string} organizationId Organization ID
+         * @param {string} [from] Start of the period, inclusive. Defaults to 30 days before &#x60;to&#x60;. Clamped, as &#x60;to&#x60; is, to the retention, from 30 days before now to now, and not refused: the response\&#39;s &#x60;from&#x60; is the value used.
+         * @param {string} [to] End of the period, exclusive. Defaults to now. The period is worked out in this order: the defaults first, then &#x60;from&#x60; and &#x60;to&#x60; are each clamped to the retention, from 30 days before now to now. A period that clamping leaves empty, such as one that ends before the retention starts, returns an empty list with 200, not a 400. The only 400 is for &#x60;to&#x60; not after &#x60;from&#x60; as sent, when both are sent. The response\&#39;s &#x60;to&#x60; is the value used.
+         * @param {AccessHistoryCredentialKind} [credentialKind] Only count the requests of this kind of credential. Alone, it counts every member, or every token of that kind. The organization\&#39;s overflow rows have no credential, so this filter leaves them out.
+         * @param {string} [credentialId] Only count the requests of this member or token, by the &#x60;id&#x60; of its &#x60;credential&#x60;. Requires &#x60;credentialKind&#x60;, otherwise the request is refused with 400. An empty value selects the empty &#x60;id&#x60;: with &#x60;API_TOKEN&#x60; or &#x60;POLICY_TOKEN&#x60;, the tokens of that kind Qovery could not identify.
+         * @param {string} [ipAddress] Only return this IPv4 or IPv6 address. Qovery stores and returns addresses in canonical form (IPv6 as in RFC 5952: lowercase, zeros compressed) and normalizes this filter the same way, so any valid writing of an address matches. An IPv4-mapped IPv6 address is stored, returned and matched as its IPv4 address. A value that is not an IP address is refused with 400. Requests with no IP address never match.
+         * @param {AccessHistoryIpStatus} [ipStatus] Only return the results with this &#x60;ip_status&#x60;. &#x60;UNRESOLVED&#x60; returns the one result for the requests whose IP address Qovery could not see.
+         * @param {AccessHistoryClientFamily} [clientFamily] Only count the requests from this client family.
+         * @param {number} [pageSize] The number of results per page.
+         * @param {string} [continueToken] Opaque token for another page: the &#x60;next_page_token&#x60; or &#x60;previous_page_token&#x60; of a page. Send the same filters with it. It keeps the first page\&#39;s period, whatever &#x60;from&#x60; and &#x60;to&#x60; say. It pins the results to the first page\&#39;s snapshot: hourly rows first written after the first page was read don\&#39;t count on the later pages.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        listOrganizationAccessHistoryIpAddresses: async (organizationId: string, from?: string, to?: string, credentialKind?: AccessHistoryCredentialKind, credentialId?: string, ipAddress?: string, ipStatus?: AccessHistoryIpStatus, clientFamily?: AccessHistoryClientFamily, pageSize?: number, continueToken?: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'organizationId' is not null or undefined
+            assertParamExists('listOrganizationAccessHistoryIpAddresses', 'organizationId', organizationId)
+            const localVarPath = `/organization/{organizationId}/accessHistory/ipAddresses`
+                .replace(`{${"organizationId"}}`, encodeURIComponent(String(organizationId)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            // authentication ApiKeyAuth required
+            await setApiKeyToObject(localVarHeaderParameter, "Authorization", configuration)
+
+            // authentication bearerAuth required
+            // http bearer authentication required
+            await setBearerAuthToObject(localVarHeaderParameter, configuration)
+
+            if (from !== undefined) {
+                localVarQueryParameter['from'] = (from as any instanceof Date) ?
+                    (from as any).toISOString() :
+                    from;
+            }
+
+            if (to !== undefined) {
+                localVarQueryParameter['to'] = (to as any instanceof Date) ?
+                    (to as any).toISOString() :
+                    to;
+            }
+
+            if (credentialKind !== undefined) {
+                localVarQueryParameter['credentialKind'] = credentialKind;
+            }
+
+            if (credentialId !== undefined) {
+                localVarQueryParameter['credentialId'] = credentialId;
+            }
+
+            if (ipAddress !== undefined) {
+                localVarQueryParameter['ipAddress'] = ipAddress;
+            }
+
+            if (ipStatus !== undefined) {
+                localVarQueryParameter['ipStatus'] = ipStatus;
+            }
+
+            if (clientFamily !== undefined) {
+                localVarQueryParameter['clientFamily'] = clientFamily;
+            }
+
+            if (pageSize !== undefined) {
+                localVarQueryParameter['pageSize'] = pageSize;
+            }
+
+            if (continueToken !== undefined) {
+                localVarQueryParameter['continueToken'] = continueToken;
+            }
+
+
+    
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+    }
+};
+
+/**
+ * OrganizationAccessHistoryApi - functional programming interface
+ * @export
+ */
+export const OrganizationAccessHistoryApiFp = function(configuration?: Configuration) {
+    const localVarAxiosParamCreator = OrganizationAccessHistoryApiAxiosParamCreator(configuration)
+    return {
+        /**
+         * Who reached the organization, from which IP address and with which client, hour by hour, over the last 30 days. Each result counts the requests of one member or token, from one IP address and one client family, in one clock hour (UTC).  * Only requests the API authorized on this organization are counted. Refused requests are   not: one refused for its IP address shows in the organization\'s events as   `IP_ALLOWLIST_REFUSED`. Calls of Qovery\'s own services, such as its deployment engine and   cluster agents, are not counted either. * The history is best-effort and `request_count` is approximate: a retried write can count   some requests twice, and a server that stops abruptly loses up to its last 30 seconds.   During an incident, such as the audit database being unavailable or a server overloaded,   whole periods can be missing: an hour with no row doesn\'t prove that nothing reached the   organization. * Requests Qovery relays from inside its own infrastructure have no IP address: the Console\'s   live logs, shell and port-forward (`QOVERY_LIVE`) and the hosted MCP server (`QOVERY_MCP`)   read `ip_status` `UNRESOLVED`. * Qovery staff access shows as `QOVERY_STAFF`, with no name, IP address or client. * Past a limit of distinct IP addresses and clients in an hour, for one member or token or   for the whole organization, the further requests are counted in an overflow row   (`overflow` true), and `limit_reached` is true. * The history keeps 30 days (`retention_days`). Older hours are deleted.  A row is in the period when its hour overlaps it: the hour starts before `to` and ends after `from`. Every filter is optional and they combine. Results are sorted by hour, most recent first; within an hour the order is stable from page to page, but it is not the order of `last_seen_at`. Requires the permission to manage the organization\'s members and roles (organization owner or admin), as listing its members does; anyone else gets 403. 
+         * @summary List the organization\'s access history
+         * @param {string} organizationId Organization ID
+         * @param {string} [from] Start of the period, inclusive. Defaults to 30 days before &#x60;to&#x60;. Clamped, as &#x60;to&#x60; is, to the retention, from 30 days before now to now, and not refused: the response\&#39;s &#x60;from&#x60; is the value used.
+         * @param {string} [to] End of the period, exclusive. Defaults to now. The period is worked out in this order: the defaults first, then &#x60;from&#x60; and &#x60;to&#x60; are each clamped to the retention, from 30 days before now to now. A period that clamping leaves empty, such as one that ends before the retention starts, returns an empty list with 200, not a 400. The only 400 is for &#x60;to&#x60; not after &#x60;from&#x60; as sent, when both are sent. The response\&#39;s &#x60;to&#x60; is the value used.
+         * @param {AccessHistoryCredentialKind} [credentialKind] Only list the requests of this kind of credential. Alone, it lists every member, or every token of that kind. The organization\&#39;s overflow rows have no credential, so this filter leaves them out.
+         * @param {string} [credentialId] Only list the requests of this member or token, by the &#x60;id&#x60; of its &#x60;credential&#x60;. Requires &#x60;credentialKind&#x60;, otherwise the request is refused with 400. An empty value selects the empty &#x60;id&#x60;: with &#x60;API_TOKEN&#x60; or &#x60;POLICY_TOKEN&#x60;, the tokens of that kind Qovery could not identify.
+         * @param {string} [ipAddress] Only list the requests from this IPv4 or IPv6 address. Qovery stores and returns addresses in canonical form (IPv6 as in RFC 5952: lowercase, zeros compressed) and normalizes this filter the same way, so any valid writing of an address matches. An IPv4-mapped IPv6 address is stored, returned and matched as its IPv4 address. A value that is not an IP address is refused with 400. Rows with no IP address never match.
+         * @param {AccessHistoryIpStatus} [ipStatus] Only list the rows with this &#x60;ip_status&#x60;. &#x60;UNRESOLVED&#x60; lists the requests whose IP address Qovery could not see.
+         * @param {AccessHistoryClientFamily} [clientFamily] Only list the requests from this client family.
+         * @param {number} [pageSize] The number of results per page.
+         * @param {string} [continueToken] Opaque token for another page: the &#x60;next_page_token&#x60; or &#x60;previous_page_token&#x60; of a page. Send the same filters with it. It keeps the first page\&#39;s period, whatever &#x60;from&#x60; and &#x60;to&#x60; say. It pins the results to the first page\&#39;s snapshot: rows first written after the first page was read stay off the later pages, so no row moves from one page to another. The counts of the rows already there can still grow.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async listOrganizationAccessHistory(organizationId: string, from?: string, to?: string, credentialKind?: AccessHistoryCredentialKind, credentialId?: string, ipAddress?: string, ipStatus?: AccessHistoryIpStatus, clientFamily?: AccessHistoryClientFamily, pageSize?: number, continueToken?: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<OrganizationAccessHistoryResponseList>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.listOrganizationAccessHistory(organizationId, from, to, credentialKind, credentialId, ipAddress, ipStatus, clientFamily, pageSize, continueToken, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['OrganizationAccessHistoryApi.listOrganizationAccessHistory']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * The members and tokens that reached the organization in the period, each once, to choose the `credentialKind` and `credentialId` filters of the other access history operations. Members who left the organization and deleted tokens are included, with the name of their most recent row; `deleted` says which tokens no longer exist. Qovery staff show once, as `QOVERY_STAFF`. The organization\'s overflow rows have no credential and are left out.  Same period and retention as `listOrganizationAccessHistory`. Results are sorted by the latest hour each one was seen in, most recent first, then by kind and id. Requires the permission to manage the organization\'s members and roles (organization owner or admin), as listing its members does; anyone else gets 403. 
+         * @summary List the members and tokens of the organization\'s access history
+         * @param {string} organizationId Organization ID
+         * @param {string} [from] Start of the period, inclusive. Defaults to 30 days before &#x60;to&#x60;. Clamped, as &#x60;to&#x60; is, to the retention, from 30 days before now to now, and not refused: the response\&#39;s &#x60;from&#x60; is the value used.
+         * @param {string} [to] End of the period, exclusive. Defaults to now. The period is worked out in this order: the defaults first, then &#x60;from&#x60; and &#x60;to&#x60; are each clamped to the retention, from 30 days before now to now. A period that clamping leaves empty, such as one that ends before the retention starts, returns an empty list with 200, not a 400. The only 400 is for &#x60;to&#x60; not after &#x60;from&#x60; as sent, when both are sent. The response\&#39;s &#x60;to&#x60; is the value used.
+         * @param {number} [pageSize] The number of results per page.
+         * @param {string} [continueToken] Opaque token for another page: the &#x60;next_page_token&#x60; or &#x60;previous_page_token&#x60; of a page. It keeps the first page\&#39;s period, whatever &#x60;from&#x60; and &#x60;to&#x60; say. It pins the results to the first page\&#39;s snapshot: hourly rows first written after the first page was read don\&#39;t count on the later pages.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async listOrganizationAccessHistoryCredentials(organizationId: string, from?: string, to?: string, pageSize?: number, continueToken?: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<OrganizationAccessHistoryCredentialResponseList>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.listOrganizationAccessHistoryCredentials(organizationId, from, to, pageSize, continueToken, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['OrganizationAccessHistoryApi.listOrganizationAccessHistoryCredentials']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
+         * Every IP address that reached the organization in the period, one result per address: how many requests came from it, when, which members and tokens used it and with which clients. It groups the rows of `listOrganizationAccessHistory`, with the same filters, period, limits and retention: see that operation for what is counted. Filters apply before grouping: with `credentialId`, each address counts only that member\'s or token\'s requests.  Requests with no known IP address are grouped by `ip_status`, one result each, with `ip_address` null: `UNRESOLVED` (requests Qovery relays from inside its own infrastructure, such as the Console\'s live logs, shell and port-forward and the hosted MCP server), `WITHHELD` (Qovery staff) and `OVER_CAP` (overflow rows). `request_count` is approximate, and during an incident an address can be missing from the list even though it reached the organization.  Results are sorted by the latest hour each address was seen in, most recent first, then by `ip_status` and address. Requires the permission to manage the organization\'s members and roles (organization owner or admin), as listing its members does; anyone else gets 403. 
+         * @summary List the IP addresses of the organization\'s access history
+         * @param {string} organizationId Organization ID
+         * @param {string} [from] Start of the period, inclusive. Defaults to 30 days before &#x60;to&#x60;. Clamped, as &#x60;to&#x60; is, to the retention, from 30 days before now to now, and not refused: the response\&#39;s &#x60;from&#x60; is the value used.
+         * @param {string} [to] End of the period, exclusive. Defaults to now. The period is worked out in this order: the defaults first, then &#x60;from&#x60; and &#x60;to&#x60; are each clamped to the retention, from 30 days before now to now. A period that clamping leaves empty, such as one that ends before the retention starts, returns an empty list with 200, not a 400. The only 400 is for &#x60;to&#x60; not after &#x60;from&#x60; as sent, when both are sent. The response\&#39;s &#x60;to&#x60; is the value used.
+         * @param {AccessHistoryCredentialKind} [credentialKind] Only count the requests of this kind of credential. Alone, it counts every member, or every token of that kind. The organization\&#39;s overflow rows have no credential, so this filter leaves them out.
+         * @param {string} [credentialId] Only count the requests of this member or token, by the &#x60;id&#x60; of its &#x60;credential&#x60;. Requires &#x60;credentialKind&#x60;, otherwise the request is refused with 400. An empty value selects the empty &#x60;id&#x60;: with &#x60;API_TOKEN&#x60; or &#x60;POLICY_TOKEN&#x60;, the tokens of that kind Qovery could not identify.
+         * @param {string} [ipAddress] Only return this IPv4 or IPv6 address. Qovery stores and returns addresses in canonical form (IPv6 as in RFC 5952: lowercase, zeros compressed) and normalizes this filter the same way, so any valid writing of an address matches. An IPv4-mapped IPv6 address is stored, returned and matched as its IPv4 address. A value that is not an IP address is refused with 400. Requests with no IP address never match.
+         * @param {AccessHistoryIpStatus} [ipStatus] Only return the results with this &#x60;ip_status&#x60;. &#x60;UNRESOLVED&#x60; returns the one result for the requests whose IP address Qovery could not see.
+         * @param {AccessHistoryClientFamily} [clientFamily] Only count the requests from this client family.
+         * @param {number} [pageSize] The number of results per page.
+         * @param {string} [continueToken] Opaque token for another page: the &#x60;next_page_token&#x60; or &#x60;previous_page_token&#x60; of a page. Send the same filters with it. It keeps the first page\&#39;s period, whatever &#x60;from&#x60; and &#x60;to&#x60; say. It pins the results to the first page\&#39;s snapshot: hourly rows first written after the first page was read don\&#39;t count on the later pages.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async listOrganizationAccessHistoryIpAddresses(organizationId: string, from?: string, to?: string, credentialKind?: AccessHistoryCredentialKind, credentialId?: string, ipAddress?: string, ipStatus?: AccessHistoryIpStatus, clientFamily?: AccessHistoryClientFamily, pageSize?: number, continueToken?: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<OrganizationAccessHistoryIpAddressResponseList>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.listOrganizationAccessHistoryIpAddresses(organizationId, from, to, credentialKind, credentialId, ipAddress, ipStatus, clientFamily, pageSize, continueToken, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['OrganizationAccessHistoryApi.listOrganizationAccessHistoryIpAddresses']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+    }
+};
+
+/**
+ * OrganizationAccessHistoryApi - factory interface
+ * @export
+ */
+export const OrganizationAccessHistoryApiFactory = function (configuration?: Configuration, basePath?: string, axios?: AxiosInstance) {
+    const localVarFp = OrganizationAccessHistoryApiFp(configuration)
+    return {
+        /**
+         * Who reached the organization, from which IP address and with which client, hour by hour, over the last 30 days. Each result counts the requests of one member or token, from one IP address and one client family, in one clock hour (UTC).  * Only requests the API authorized on this organization are counted. Refused requests are   not: one refused for its IP address shows in the organization\'s events as   `IP_ALLOWLIST_REFUSED`. Calls of Qovery\'s own services, such as its deployment engine and   cluster agents, are not counted either. * The history is best-effort and `request_count` is approximate: a retried write can count   some requests twice, and a server that stops abruptly loses up to its last 30 seconds.   During an incident, such as the audit database being unavailable or a server overloaded,   whole periods can be missing: an hour with no row doesn\'t prove that nothing reached the   organization. * Requests Qovery relays from inside its own infrastructure have no IP address: the Console\'s   live logs, shell and port-forward (`QOVERY_LIVE`) and the hosted MCP server (`QOVERY_MCP`)   read `ip_status` `UNRESOLVED`. * Qovery staff access shows as `QOVERY_STAFF`, with no name, IP address or client. * Past a limit of distinct IP addresses and clients in an hour, for one member or token or   for the whole organization, the further requests are counted in an overflow row   (`overflow` true), and `limit_reached` is true. * The history keeps 30 days (`retention_days`). Older hours are deleted.  A row is in the period when its hour overlaps it: the hour starts before `to` and ends after `from`. Every filter is optional and they combine. Results are sorted by hour, most recent first; within an hour the order is stable from page to page, but it is not the order of `last_seen_at`. Requires the permission to manage the organization\'s members and roles (organization owner or admin), as listing its members does; anyone else gets 403. 
+         * @summary List the organization\'s access history
+         * @param {string} organizationId Organization ID
+         * @param {string} [from] Start of the period, inclusive. Defaults to 30 days before &#x60;to&#x60;. Clamped, as &#x60;to&#x60; is, to the retention, from 30 days before now to now, and not refused: the response\&#39;s &#x60;from&#x60; is the value used.
+         * @param {string} [to] End of the period, exclusive. Defaults to now. The period is worked out in this order: the defaults first, then &#x60;from&#x60; and &#x60;to&#x60; are each clamped to the retention, from 30 days before now to now. A period that clamping leaves empty, such as one that ends before the retention starts, returns an empty list with 200, not a 400. The only 400 is for &#x60;to&#x60; not after &#x60;from&#x60; as sent, when both are sent. The response\&#39;s &#x60;to&#x60; is the value used.
+         * @param {AccessHistoryCredentialKind} [credentialKind] Only list the requests of this kind of credential. Alone, it lists every member, or every token of that kind. The organization\&#39;s overflow rows have no credential, so this filter leaves them out.
+         * @param {string} [credentialId] Only list the requests of this member or token, by the &#x60;id&#x60; of its &#x60;credential&#x60;. Requires &#x60;credentialKind&#x60;, otherwise the request is refused with 400. An empty value selects the empty &#x60;id&#x60;: with &#x60;API_TOKEN&#x60; or &#x60;POLICY_TOKEN&#x60;, the tokens of that kind Qovery could not identify.
+         * @param {string} [ipAddress] Only list the requests from this IPv4 or IPv6 address. Qovery stores and returns addresses in canonical form (IPv6 as in RFC 5952: lowercase, zeros compressed) and normalizes this filter the same way, so any valid writing of an address matches. An IPv4-mapped IPv6 address is stored, returned and matched as its IPv4 address. A value that is not an IP address is refused with 400. Rows with no IP address never match.
+         * @param {AccessHistoryIpStatus} [ipStatus] Only list the rows with this &#x60;ip_status&#x60;. &#x60;UNRESOLVED&#x60; lists the requests whose IP address Qovery could not see.
+         * @param {AccessHistoryClientFamily} [clientFamily] Only list the requests from this client family.
+         * @param {number} [pageSize] The number of results per page.
+         * @param {string} [continueToken] Opaque token for another page: the &#x60;next_page_token&#x60; or &#x60;previous_page_token&#x60; of a page. Send the same filters with it. It keeps the first page\&#39;s period, whatever &#x60;from&#x60; and &#x60;to&#x60; say. It pins the results to the first page\&#39;s snapshot: rows first written after the first page was read stay off the later pages, so no row moves from one page to another. The counts of the rows already there can still grow.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        listOrganizationAccessHistory(organizationId: string, from?: string, to?: string, credentialKind?: AccessHistoryCredentialKind, credentialId?: string, ipAddress?: string, ipStatus?: AccessHistoryIpStatus, clientFamily?: AccessHistoryClientFamily, pageSize?: number, continueToken?: string, options?: RawAxiosRequestConfig): AxiosPromise<OrganizationAccessHistoryResponseList> {
+            return localVarFp.listOrganizationAccessHistory(organizationId, from, to, credentialKind, credentialId, ipAddress, ipStatus, clientFamily, pageSize, continueToken, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * The members and tokens that reached the organization in the period, each once, to choose the `credentialKind` and `credentialId` filters of the other access history operations. Members who left the organization and deleted tokens are included, with the name of their most recent row; `deleted` says which tokens no longer exist. Qovery staff show once, as `QOVERY_STAFF`. The organization\'s overflow rows have no credential and are left out.  Same period and retention as `listOrganizationAccessHistory`. Results are sorted by the latest hour each one was seen in, most recent first, then by kind and id. Requires the permission to manage the organization\'s members and roles (organization owner or admin), as listing its members does; anyone else gets 403. 
+         * @summary List the members and tokens of the organization\'s access history
+         * @param {string} organizationId Organization ID
+         * @param {string} [from] Start of the period, inclusive. Defaults to 30 days before &#x60;to&#x60;. Clamped, as &#x60;to&#x60; is, to the retention, from 30 days before now to now, and not refused: the response\&#39;s &#x60;from&#x60; is the value used.
+         * @param {string} [to] End of the period, exclusive. Defaults to now. The period is worked out in this order: the defaults first, then &#x60;from&#x60; and &#x60;to&#x60; are each clamped to the retention, from 30 days before now to now. A period that clamping leaves empty, such as one that ends before the retention starts, returns an empty list with 200, not a 400. The only 400 is for &#x60;to&#x60; not after &#x60;from&#x60; as sent, when both are sent. The response\&#39;s &#x60;to&#x60; is the value used.
+         * @param {number} [pageSize] The number of results per page.
+         * @param {string} [continueToken] Opaque token for another page: the &#x60;next_page_token&#x60; or &#x60;previous_page_token&#x60; of a page. It keeps the first page\&#39;s period, whatever &#x60;from&#x60; and &#x60;to&#x60; say. It pins the results to the first page\&#39;s snapshot: hourly rows first written after the first page was read don\&#39;t count on the later pages.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        listOrganizationAccessHistoryCredentials(organizationId: string, from?: string, to?: string, pageSize?: number, continueToken?: string, options?: RawAxiosRequestConfig): AxiosPromise<OrganizationAccessHistoryCredentialResponseList> {
+            return localVarFp.listOrganizationAccessHistoryCredentials(organizationId, from, to, pageSize, continueToken, options).then((request) => request(axios, basePath));
+        },
+        /**
+         * Every IP address that reached the organization in the period, one result per address: how many requests came from it, when, which members and tokens used it and with which clients. It groups the rows of `listOrganizationAccessHistory`, with the same filters, period, limits and retention: see that operation for what is counted. Filters apply before grouping: with `credentialId`, each address counts only that member\'s or token\'s requests.  Requests with no known IP address are grouped by `ip_status`, one result each, with `ip_address` null: `UNRESOLVED` (requests Qovery relays from inside its own infrastructure, such as the Console\'s live logs, shell and port-forward and the hosted MCP server), `WITHHELD` (Qovery staff) and `OVER_CAP` (overflow rows). `request_count` is approximate, and during an incident an address can be missing from the list even though it reached the organization.  Results are sorted by the latest hour each address was seen in, most recent first, then by `ip_status` and address. Requires the permission to manage the organization\'s members and roles (organization owner or admin), as listing its members does; anyone else gets 403. 
+         * @summary List the IP addresses of the organization\'s access history
+         * @param {string} organizationId Organization ID
+         * @param {string} [from] Start of the period, inclusive. Defaults to 30 days before &#x60;to&#x60;. Clamped, as &#x60;to&#x60; is, to the retention, from 30 days before now to now, and not refused: the response\&#39;s &#x60;from&#x60; is the value used.
+         * @param {string} [to] End of the period, exclusive. Defaults to now. The period is worked out in this order: the defaults first, then &#x60;from&#x60; and &#x60;to&#x60; are each clamped to the retention, from 30 days before now to now. A period that clamping leaves empty, such as one that ends before the retention starts, returns an empty list with 200, not a 400. The only 400 is for &#x60;to&#x60; not after &#x60;from&#x60; as sent, when both are sent. The response\&#39;s &#x60;to&#x60; is the value used.
+         * @param {AccessHistoryCredentialKind} [credentialKind] Only count the requests of this kind of credential. Alone, it counts every member, or every token of that kind. The organization\&#39;s overflow rows have no credential, so this filter leaves them out.
+         * @param {string} [credentialId] Only count the requests of this member or token, by the &#x60;id&#x60; of its &#x60;credential&#x60;. Requires &#x60;credentialKind&#x60;, otherwise the request is refused with 400. An empty value selects the empty &#x60;id&#x60;: with &#x60;API_TOKEN&#x60; or &#x60;POLICY_TOKEN&#x60;, the tokens of that kind Qovery could not identify.
+         * @param {string} [ipAddress] Only return this IPv4 or IPv6 address. Qovery stores and returns addresses in canonical form (IPv6 as in RFC 5952: lowercase, zeros compressed) and normalizes this filter the same way, so any valid writing of an address matches. An IPv4-mapped IPv6 address is stored, returned and matched as its IPv4 address. A value that is not an IP address is refused with 400. Requests with no IP address never match.
+         * @param {AccessHistoryIpStatus} [ipStatus] Only return the results with this &#x60;ip_status&#x60;. &#x60;UNRESOLVED&#x60; returns the one result for the requests whose IP address Qovery could not see.
+         * @param {AccessHistoryClientFamily} [clientFamily] Only count the requests from this client family.
+         * @param {number} [pageSize] The number of results per page.
+         * @param {string} [continueToken] Opaque token for another page: the &#x60;next_page_token&#x60; or &#x60;previous_page_token&#x60; of a page. Send the same filters with it. It keeps the first page\&#39;s period, whatever &#x60;from&#x60; and &#x60;to&#x60; say. It pins the results to the first page\&#39;s snapshot: hourly rows first written after the first page was read don\&#39;t count on the later pages.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        listOrganizationAccessHistoryIpAddresses(organizationId: string, from?: string, to?: string, credentialKind?: AccessHistoryCredentialKind, credentialId?: string, ipAddress?: string, ipStatus?: AccessHistoryIpStatus, clientFamily?: AccessHistoryClientFamily, pageSize?: number, continueToken?: string, options?: RawAxiosRequestConfig): AxiosPromise<OrganizationAccessHistoryIpAddressResponseList> {
+            return localVarFp.listOrganizationAccessHistoryIpAddresses(organizationId, from, to, credentialKind, credentialId, ipAddress, ipStatus, clientFamily, pageSize, continueToken, options).then((request) => request(axios, basePath));
+        },
+    };
+};
+
+/**
+ * OrganizationAccessHistoryApi - object-oriented interface
+ * @export
+ * @class OrganizationAccessHistoryApi
+ * @extends {BaseAPI}
+ */
+export class OrganizationAccessHistoryApi extends BaseAPI {
+    /**
+     * Who reached the organization, from which IP address and with which client, hour by hour, over the last 30 days. Each result counts the requests of one member or token, from one IP address and one client family, in one clock hour (UTC).  * Only requests the API authorized on this organization are counted. Refused requests are   not: one refused for its IP address shows in the organization\'s events as   `IP_ALLOWLIST_REFUSED`. Calls of Qovery\'s own services, such as its deployment engine and   cluster agents, are not counted either. * The history is best-effort and `request_count` is approximate: a retried write can count   some requests twice, and a server that stops abruptly loses up to its last 30 seconds.   During an incident, such as the audit database being unavailable or a server overloaded,   whole periods can be missing: an hour with no row doesn\'t prove that nothing reached the   organization. * Requests Qovery relays from inside its own infrastructure have no IP address: the Console\'s   live logs, shell and port-forward (`QOVERY_LIVE`) and the hosted MCP server (`QOVERY_MCP`)   read `ip_status` `UNRESOLVED`. * Qovery staff access shows as `QOVERY_STAFF`, with no name, IP address or client. * Past a limit of distinct IP addresses and clients in an hour, for one member or token or   for the whole organization, the further requests are counted in an overflow row   (`overflow` true), and `limit_reached` is true. * The history keeps 30 days (`retention_days`). Older hours are deleted.  A row is in the period when its hour overlaps it: the hour starts before `to` and ends after `from`. Every filter is optional and they combine. Results are sorted by hour, most recent first; within an hour the order is stable from page to page, but it is not the order of `last_seen_at`. Requires the permission to manage the organization\'s members and roles (organization owner or admin), as listing its members does; anyone else gets 403. 
+     * @summary List the organization\'s access history
+     * @param {string} organizationId Organization ID
+     * @param {string} [from] Start of the period, inclusive. Defaults to 30 days before &#x60;to&#x60;. Clamped, as &#x60;to&#x60; is, to the retention, from 30 days before now to now, and not refused: the response\&#39;s &#x60;from&#x60; is the value used.
+     * @param {string} [to] End of the period, exclusive. Defaults to now. The period is worked out in this order: the defaults first, then &#x60;from&#x60; and &#x60;to&#x60; are each clamped to the retention, from 30 days before now to now. A period that clamping leaves empty, such as one that ends before the retention starts, returns an empty list with 200, not a 400. The only 400 is for &#x60;to&#x60; not after &#x60;from&#x60; as sent, when both are sent. The response\&#39;s &#x60;to&#x60; is the value used.
+     * @param {AccessHistoryCredentialKind} [credentialKind] Only list the requests of this kind of credential. Alone, it lists every member, or every token of that kind. The organization\&#39;s overflow rows have no credential, so this filter leaves them out.
+     * @param {string} [credentialId] Only list the requests of this member or token, by the &#x60;id&#x60; of its &#x60;credential&#x60;. Requires &#x60;credentialKind&#x60;, otherwise the request is refused with 400. An empty value selects the empty &#x60;id&#x60;: with &#x60;API_TOKEN&#x60; or &#x60;POLICY_TOKEN&#x60;, the tokens of that kind Qovery could not identify.
+     * @param {string} [ipAddress] Only list the requests from this IPv4 or IPv6 address. Qovery stores and returns addresses in canonical form (IPv6 as in RFC 5952: lowercase, zeros compressed) and normalizes this filter the same way, so any valid writing of an address matches. An IPv4-mapped IPv6 address is stored, returned and matched as its IPv4 address. A value that is not an IP address is refused with 400. Rows with no IP address never match.
+     * @param {AccessHistoryIpStatus} [ipStatus] Only list the rows with this &#x60;ip_status&#x60;. &#x60;UNRESOLVED&#x60; lists the requests whose IP address Qovery could not see.
+     * @param {AccessHistoryClientFamily} [clientFamily] Only list the requests from this client family.
+     * @param {number} [pageSize] The number of results per page.
+     * @param {string} [continueToken] Opaque token for another page: the &#x60;next_page_token&#x60; or &#x60;previous_page_token&#x60; of a page. Send the same filters with it. It keeps the first page\&#39;s period, whatever &#x60;from&#x60; and &#x60;to&#x60; say. It pins the results to the first page\&#39;s snapshot: rows first written after the first page was read stay off the later pages, so no row moves from one page to another. The counts of the rows already there can still grow.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof OrganizationAccessHistoryApi
+     */
+    public listOrganizationAccessHistory(organizationId: string, from?: string, to?: string, credentialKind?: AccessHistoryCredentialKind, credentialId?: string, ipAddress?: string, ipStatus?: AccessHistoryIpStatus, clientFamily?: AccessHistoryClientFamily, pageSize?: number, continueToken?: string, options?: RawAxiosRequestConfig) {
+        return OrganizationAccessHistoryApiFp(this.configuration).listOrganizationAccessHistory(organizationId, from, to, credentialKind, credentialId, ipAddress, ipStatus, clientFamily, pageSize, continueToken, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * The members and tokens that reached the organization in the period, each once, to choose the `credentialKind` and `credentialId` filters of the other access history operations. Members who left the organization and deleted tokens are included, with the name of their most recent row; `deleted` says which tokens no longer exist. Qovery staff show once, as `QOVERY_STAFF`. The organization\'s overflow rows have no credential and are left out.  Same period and retention as `listOrganizationAccessHistory`. Results are sorted by the latest hour each one was seen in, most recent first, then by kind and id. Requires the permission to manage the organization\'s members and roles (organization owner or admin), as listing its members does; anyone else gets 403. 
+     * @summary List the members and tokens of the organization\'s access history
+     * @param {string} organizationId Organization ID
+     * @param {string} [from] Start of the period, inclusive. Defaults to 30 days before &#x60;to&#x60;. Clamped, as &#x60;to&#x60; is, to the retention, from 30 days before now to now, and not refused: the response\&#39;s &#x60;from&#x60; is the value used.
+     * @param {string} [to] End of the period, exclusive. Defaults to now. The period is worked out in this order: the defaults first, then &#x60;from&#x60; and &#x60;to&#x60; are each clamped to the retention, from 30 days before now to now. A period that clamping leaves empty, such as one that ends before the retention starts, returns an empty list with 200, not a 400. The only 400 is for &#x60;to&#x60; not after &#x60;from&#x60; as sent, when both are sent. The response\&#39;s &#x60;to&#x60; is the value used.
+     * @param {number} [pageSize] The number of results per page.
+     * @param {string} [continueToken] Opaque token for another page: the &#x60;next_page_token&#x60; or &#x60;previous_page_token&#x60; of a page. It keeps the first page\&#39;s period, whatever &#x60;from&#x60; and &#x60;to&#x60; say. It pins the results to the first page\&#39;s snapshot: hourly rows first written after the first page was read don\&#39;t count on the later pages.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof OrganizationAccessHistoryApi
+     */
+    public listOrganizationAccessHistoryCredentials(organizationId: string, from?: string, to?: string, pageSize?: number, continueToken?: string, options?: RawAxiosRequestConfig) {
+        return OrganizationAccessHistoryApiFp(this.configuration).listOrganizationAccessHistoryCredentials(organizationId, from, to, pageSize, continueToken, options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * Every IP address that reached the organization in the period, one result per address: how many requests came from it, when, which members and tokens used it and with which clients. It groups the rows of `listOrganizationAccessHistory`, with the same filters, period, limits and retention: see that operation for what is counted. Filters apply before grouping: with `credentialId`, each address counts only that member\'s or token\'s requests.  Requests with no known IP address are grouped by `ip_status`, one result each, with `ip_address` null: `UNRESOLVED` (requests Qovery relays from inside its own infrastructure, such as the Console\'s live logs, shell and port-forward and the hosted MCP server), `WITHHELD` (Qovery staff) and `OVER_CAP` (overflow rows). `request_count` is approximate, and during an incident an address can be missing from the list even though it reached the organization.  Results are sorted by the latest hour each address was seen in, most recent first, then by `ip_status` and address. Requires the permission to manage the organization\'s members and roles (organization owner or admin), as listing its members does; anyone else gets 403. 
+     * @summary List the IP addresses of the organization\'s access history
+     * @param {string} organizationId Organization ID
+     * @param {string} [from] Start of the period, inclusive. Defaults to 30 days before &#x60;to&#x60;. Clamped, as &#x60;to&#x60; is, to the retention, from 30 days before now to now, and not refused: the response\&#39;s &#x60;from&#x60; is the value used.
+     * @param {string} [to] End of the period, exclusive. Defaults to now. The period is worked out in this order: the defaults first, then &#x60;from&#x60; and &#x60;to&#x60; are each clamped to the retention, from 30 days before now to now. A period that clamping leaves empty, such as one that ends before the retention starts, returns an empty list with 200, not a 400. The only 400 is for &#x60;to&#x60; not after &#x60;from&#x60; as sent, when both are sent. The response\&#39;s &#x60;to&#x60; is the value used.
+     * @param {AccessHistoryCredentialKind} [credentialKind] Only count the requests of this kind of credential. Alone, it counts every member, or every token of that kind. The organization\&#39;s overflow rows have no credential, so this filter leaves them out.
+     * @param {string} [credentialId] Only count the requests of this member or token, by the &#x60;id&#x60; of its &#x60;credential&#x60;. Requires &#x60;credentialKind&#x60;, otherwise the request is refused with 400. An empty value selects the empty &#x60;id&#x60;: with &#x60;API_TOKEN&#x60; or &#x60;POLICY_TOKEN&#x60;, the tokens of that kind Qovery could not identify.
+     * @param {string} [ipAddress] Only return this IPv4 or IPv6 address. Qovery stores and returns addresses in canonical form (IPv6 as in RFC 5952: lowercase, zeros compressed) and normalizes this filter the same way, so any valid writing of an address matches. An IPv4-mapped IPv6 address is stored, returned and matched as its IPv4 address. A value that is not an IP address is refused with 400. Requests with no IP address never match.
+     * @param {AccessHistoryIpStatus} [ipStatus] Only return the results with this &#x60;ip_status&#x60;. &#x60;UNRESOLVED&#x60; returns the one result for the requests whose IP address Qovery could not see.
+     * @param {AccessHistoryClientFamily} [clientFamily] Only count the requests from this client family.
+     * @param {number} [pageSize] The number of results per page.
+     * @param {string} [continueToken] Opaque token for another page: the &#x60;next_page_token&#x60; or &#x60;previous_page_token&#x60; of a page. Send the same filters with it. It keeps the first page\&#39;s period, whatever &#x60;from&#x60; and &#x60;to&#x60; say. It pins the results to the first page\&#39;s snapshot: hourly rows first written after the first page was read don\&#39;t count on the later pages.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof OrganizationAccessHistoryApi
+     */
+    public listOrganizationAccessHistoryIpAddresses(organizationId: string, from?: string, to?: string, credentialKind?: AccessHistoryCredentialKind, credentialId?: string, ipAddress?: string, ipStatus?: AccessHistoryIpStatus, clientFamily?: AccessHistoryClientFamily, pageSize?: number, continueToken?: string, options?: RawAxiosRequestConfig) {
+        return OrganizationAccessHistoryApiFp(this.configuration).listOrganizationAccessHistoryIpAddresses(organizationId, from, to, credentialKind, credentialId, ipAddress, ipStatus, clientFamily, pageSize, continueToken, options).then((request) => request(this.axios, this.basePath));
     }
 }
 
